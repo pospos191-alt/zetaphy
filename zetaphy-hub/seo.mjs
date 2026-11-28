@@ -249,8 +249,29 @@ export function allUrls() {
   return { hub: HUB_PAGES.map((p) => ORIGIN.hub + p), ...Object.fromEntries(Object.entries(SITES).map(([k, s]) => [k, s.pages.map((p) => ORIGIN[k] + p)])) };
 }
 
+/** Neuro's token report pages (zetaphy-neuro/scripts/build-reports.js) checked since `since`: every language of each,
+ *  plus the indexes and the feed, for IndexNow after a reports deploy. `store` is the neuro-reports branch's store.json. */
+export const REPORT_LANGS = ['en', 'th', 'zh', 'es', 'ko', 'ja', 'ru', 'vi', 'id'];
+export function reportUrls(store, { since = 0, max = 9000 } = {}) {
+  const page = (c, a, l) => `${ORIGIN.neuro}/reports/${c}/${a}/${l === 'en' ? '' : `${l}.html`}`;
+  const fresh = (store?.entries ?? []).filter((e) => /^[a-z]+$/.test(e.chain) && /^0x[0-9a-f]{40}$/.test(e.address) && Date.parse(e.checkedAt) >= since);
+  const chains = [...new Set(fresh.map((e) => e.chain))].sort();
+  const urls = [`${ORIGIN.neuro}/reports/`, `${ORIGIN.neuro}/reports/feed.xml`, ...chains.map((c) => `${ORIGIN.neuro}/reports/${c}/`)];
+  for (const e of fresh) for (const l of REPORT_LANGS) urls.push(page(e.chain, e.address, l));
+  return fresh.length ? urls.slice(0, max) : [];
+}
+
 async function indexNow() {
-  for (const [k, urlList] of Object.entries(allUrls())) {
+  const lists = allUrls();
+  // after a reports deploy: the pages checked in the last 7 hours (the run every 6 hours, with margin)
+  const storeFile = process.env.REPORTS_STORE;
+  if (storeFile) {
+    try {
+      const { readFileSync } = await import('node:fs');
+      lists.neuro = [...lists.neuro, ...reportUrls(JSON.parse(readFileSync(storeFile, 'utf8')), { since: Date.now() - 7 * 3600e3 })];
+    } catch (e) { console.log(`reports: not added (${e.message})`); }
+  }
+  for (const [k, urlList] of Object.entries(lists)) {
     const host = new URL(ORIGIN[k]).host;
     const res = await fetch('https://api.indexnow.org/indexnow', {
       method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' },

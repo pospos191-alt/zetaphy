@@ -8,7 +8,7 @@ import { build } from '../build.mjs';
 import { ABOUT } from '../about-content.mjs';
 import { LANG_CODES } from '../i18n.js';
 import { NET_TEXT } from '../network.js';
-import { ORIGIN, SITES, INDEXNOW_KEY, ITEM_ICONS, aboutPath, aboutPage, siteSeoFiles, allUrls } from '../seo.mjs';
+import { ORIGIN, SITES, INDEXNOW_KEY, ITEM_ICONS, aboutPath, aboutPage, siteSeoFiles, allUrls, reportUrls, REPORT_LANGS } from '../seo.mjs';
 
 const HERE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(HERE, '..');
@@ -129,4 +129,27 @@ test('logo and ZTPHY for search engines: the Organization logo on the home and a
   assert.match(txt, /^# ZETAPHY \(ZTPHY\)\n\n> /);
   for (const s of ['3659', 'ML-DSA-44', 'Neuro', ZTPHY_CONTRACTS[0].address, ABOUT.en.notice]) assert.ok(txt.includes(s), s);
   assert.equal(readFileSync(join(build(), 'llms.txt'), 'utf8'), txt);
+});
+
+test('reportUrls: the Neuro report pages checked since a time, every language, plus indexes and feed (IndexNow)', async () => {
+  const { LANG_ORDER } = await import('../../zetaphy-neuro/scripts/build-reports.js');
+  assert.deepEqual(REPORT_LANGS, LANG_ORDER, 'the same 9 languages as the report builder');
+  const A = '0x' + 'ab'.repeat(20), B = '0x' + 'cd'.repeat(20);
+  const store = { entries: [
+    { chain: 'bsc', address: A, checkedAt: '2026-11-28T12:00:00Z' },
+    { chain: 'base', address: B, checkedAt: '2026-11-20T12:00:00Z' },
+    { chain: 'BAD/..', address: A, checkedAt: '2026-11-28T12:00:00Z' },
+  ] };
+  const urls = reportUrls(store, { since: Date.parse('2026-11-28T00:00:00Z') });
+  assert.equal(urls.length, 3 + 9);
+  const set = new Set(urls);
+  for (const want of [`https://neuro.sawasdeecoin.com/reports/bsc/${A}/`, `https://neuro.sawasdeecoin.com/reports/bsc/${A}/th.html`, 'https://neuro.sawasdeecoin.com/reports/feed.xml', 'https://neuro.sawasdeecoin.com/reports/bsc/']) assert.ok(set.has(want), want);
+  // every URL is Neuro's origin and a report path of a fresh, well-formed entry (old and malformed entries left out)
+  for (const u of urls) {
+    const { origin, pathname } = new URL(u);
+    assert.equal(origin, 'https://neuro.sawasdeecoin.com');
+    assert.match(pathname, new RegExp(`^/reports/(feed\\.xml|bsc/(${A}/([a-z]{2}\\.html)?)?)?$`));
+  }
+  assert.deepEqual(reportUrls({ entries: [] }), []);
+  assert.equal(reportUrls(store, { max: 5 }).length, 5);
 });
