@@ -24,6 +24,9 @@ const shortAddr = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const ZERO = '0x0000000000000000000000000000000000000000';
 const SLIPS = [10, 50, 100, 300]; // bps presets
 const PREFS = 'zetaphy-dex:xswap';
+/** How long one RPC may take before the next one (or "no answer") is used. */
+export const RPC_TIMEOUT_MS = 6000;
+const withTimeout = (p, ms) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error('no answer')), ms))]);
 const QUOTE_EVERY = 15_000, MARKET_EVERY = 60_000;
 export const NATIVE_ID = 'zetaphy';
 
@@ -60,15 +63,19 @@ export function createSwapPage(ctx) {
   const tt = (k, v = {}) => (TEXT[state.lang]?.[k] ?? TEXT.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => String({ ...vars(current), ...v }[x] ?? ''));
 
   // ------------------------------------------------------------------ the market's chain over JSON-RPC
+  // each RPC gets RPC_TIMEOUT_MS: a node that never answers moves on to the next one instead of holding the page
+  // (an unanswered request left the network picker "finding…" for good)
   async function rpcOn(m, method, params) {
     let err;
     for (const url of m.chain.rpc) {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), RPC_TIMEOUT_MS);
       try {
-        const r = await fetchFn(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+        const r = await fetchFn(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: ac.signal });
         const j = await r.json();
         if (j.error) throw Object.assign(new Error(j.error.message ?? 'rpc error'), { data: j.error.data });
         return j.result;
-      } catch (e) { err = e; if (e.data !== undefined) throw e; }
+      } catch (e) { err = ac.signal.aborted ? new Error(`${new URL(url).host}: no answer`) : e; if (e.data !== undefined) throw e; } finally { clearTimeout(timer); }
     }
     throw err;
   }
@@ -88,7 +95,8 @@ export function createSwapPage(ctx) {
         f.status = exists ? 'open' : 'none';
       } catch { f.status = m.pool ? 'open' : 'unknown'; f.pool = f.pool ?? m.pool; } // RPC down: a pinned pool is still offered (and checked before any quote)
     });
-    const native = (async () => { try { nativeOpen = !!(await ctx.native?.available()); } catch { nativeOpen = false; } })();
+    // ZETAPHY's own AMM: bounded too (its RPC answering late must not hold the other networks back)
+    const native = (async () => { try { nativeOpen = !!(await withTimeout(ctx.native?.available(), RPC_TIMEOUT_MS * 2)); } catch { nativeOpen = false; } })();
     await Promise.all([...jobs, native]);
   }
 
