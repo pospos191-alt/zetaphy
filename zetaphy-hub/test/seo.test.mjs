@@ -142,9 +142,14 @@ test('reportUrls: the Neuro report pages checked since a time, every language, p
   ] };
   const urls = reportUrls(store, { since: Date.parse('2026-11-28T00:00:00Z') });
   assert.equal(urls.length, 3 + 9);
-  assert.ok(urls.includes(`https://neuro.sawasdeecoin.com/reports/bsc/${A}/`) && urls.includes(`https://neuro.sawasdeecoin.com/reports/bsc/${A}/th.html`));
-  assert.ok(urls.includes('https://neuro.sawasdeecoin.com/reports/feed.xml') && urls.includes('https://neuro.sawasdeecoin.com/reports/bsc/'));
-  assert.ok(!urls.some((u) => u.includes(B) || u.includes('BAD')), 'old and malformed entries left out');
+  const set = new Set(urls);
+  for (const want of [`https://neuro.sawasdeecoin.com/reports/bsc/${A}/`, `https://neuro.sawasdeecoin.com/reports/bsc/${A}/th.html`, 'https://neuro.sawasdeecoin.com/reports/feed.xml', 'https://neuro.sawasdeecoin.com/reports/bsc/']) assert.ok(set.has(want), want);
+  // every URL is Neuro's origin and a report path of a fresh, well-formed entry (old and malformed entries left out)
+  for (const u of urls) {
+    const { origin, pathname } = new URL(u);
+    assert.equal(origin, 'https://neuro.sawasdeecoin.com');
+    assert.match(pathname, new RegExp(`^/reports/(feed\\.xml|bsc/(${A}/([a-z]{2}\\.html)?)?)?$`));
+  }
   assert.deepEqual(reportUrls({ entries: [] }), []);
   assert.equal(reportUrls(store, { max: 5 }).length, 5);
 });
