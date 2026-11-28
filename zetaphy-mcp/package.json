@@ -6,7 +6,7 @@
   "license": "BUSL-1.1",
   "bin": { "zetaphy-mcp": "server.js" },
   "main": "server.js",
-  "files": ["server.js", "README.md", "README.th.md"],
+  "files": ["server.js", "server.json", "README.md", "README.th.md"],
   "dependencies": { "@zetaphy/sdk": "0.1.0" },
   "engines": { "node": ">=18" },
   "repository": { "type": "git", "url": "https://github.com/pospos191-alt/zetaphy", "directory": "zetaphy-mcp" },
