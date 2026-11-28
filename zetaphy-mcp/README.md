@@ -35,7 +35,8 @@ Transport: stdio, one JSON-RPC message per line; protocol versions 2025-06-18, 2
 ## Publishing (the owner)
 
 1. `@zetaphy/sdk` first (`cd zetaphy-sdk && npm publish --access public`), then `cd zetaphy-mcp && npm publish --access public`.
-2. List it where agents look for tools, all free: the official MCP Registry (`mcp-publisher` with the `mcpName`
+2. Glama reads `glama.json` (repository root: the maintainer) and Smithery `zetaphy-mcp/smithery.yaml` (the start command).
+3. List it where agents look for tools, all free: the official MCP Registry (`mcp-publisher` with the `mcpName`
    in package.json), Smithery, Glama, mcp.so and the `awesome-mcp-servers` list (a pull request).
 
 Licence: BUSL-1.1 with the Additional Use Grant for apps that connect to an Official ZETAPHY Network (LICENSE).

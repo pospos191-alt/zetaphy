@@ -1,0 +1,9 @@
+# Smithery (smithery.ai): how to start ZETAPHY Neuro's MCP server. Local stdio, no configuration, no key.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties: {}
+  commandFunction: |-
+    (config) => ({ command: 'npx', args: ['-y', '@zetaphy/mcp'] })
+  exampleConfig: {}
