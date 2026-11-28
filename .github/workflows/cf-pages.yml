@@ -170,5 +170,10 @@ jobs:
           node-version: "22"
       # Bing, Yandex, Seznam and Naver recrawl every page after a deploy (public key file on each site; no secret).
       # Google does not use IndexNow: it reads sitemap.xml (robots.txt) and Search Console (zetaphy-hub/README.md).
+      # Neuro's token report pages checked in the last 7 hours (neuro-reports.yml) are pinged too, from its store.json.
       - name: IndexNow ping
-        run: node zetaphy-hub/seo.mjs --indexnow || echo "::warning::IndexNow ping failed (search engines will still recrawl on their own)"
+        run: |
+          if git fetch -q --depth=1 origin neuro-reports 2>/dev/null && git show FETCH_HEAD:store.json > "$RUNNER_TEMP/store.json"; then
+            export REPORTS_STORE="$RUNNER_TEMP/store.json"
+          fi
+          node zetaphy-hub/seo.mjs --indexnow || echo "::warning::IndexNow ping failed (search engines will still recrawl on their own)"
