@@ -32,7 +32,8 @@ Claude Code: `claude mcp add zetaphy-neuro -- npx -y @zetaphy/mcp` ถ้าใ�
 ## เผยแพร่ (เจ้าของโปรเจกต์ทำ)
 
 1. เผยแพร่ `@zetaphy/sdk` ก่อน (`cd zetaphy-sdk && npm publish --access public`) แล้วจึงเผยแพร่ `cd zetaphy-mcp && npm publish --access public`
-2. ลงรายชื่อในที่ที่ AI agent ใช้หาเครื่องมือ ทั้งหมดฟรี: MCP Registry ทางการ (ใช้ `mcp-publisher` กับ `mcpName` ใน
+2. Glama อ่านไฟล์ `glama.json` ที่ root ของ repo (ระบุเจ้าของ) และ Smithery อ่านไฟล์ `zetaphy-mcp/smithery.yaml` (คำสั่งเริ่ม server)
+3. ลงรายชื่อในที่ที่ AI agent ใช้หาเครื่องมือ ทั้งหมดฟรี: MCP Registry ทางการ (ใช้ `mcp-publisher` กับ `mcpName` ใน
    package.json), Smithery, Glama, mcp.so และรายการ `awesome-mcp-servers` (ส่งเป็น pull request)
 
 สัญญาอนุญาต: BUSL-1.1 พร้อม Additional Use Grant สำหรับแอปที่เชื่อมต่อกับ Official ZETAPHY Network (LICENSE)
