@@ -53,7 +53,7 @@ const GT_TRADES = { data: [
   { attributes: { block_timestamp: new Date((NOW - 60) * 1000).toISOString(), from_token_address: B.USDT.address.toLowerCase(), to_token_address: B.ZTPHY.address.toLowerCase(), from_token_amount: '1', to_token_amount: '9500', price_to_in_usd: '0.000105', price_from_in_usd: '1', volume_in_usd: '1', tx_hash: '0x' + 'cd'.repeat(32), tx_from_address: USER } },
   { attributes: { block_timestamp: new Date((NOW - 600) * 1000).toISOString(), from_token_address: B.ZTPHY.address.toLowerCase(), to_token_address: B.USDT.address.toLowerCase(), from_token_amount: '5000', to_token_amount: '0.49', price_from_in_usd: '0.000098', price_to_in_usd: '1', volume_in_usd: '0.49', tx_hash: '0x' + 'ef'.repeat(32), tx_from_address: USER } }] };
 
-async function open(browser, server, node, walletLog, startChain = '0xe4b', { gecko = true, base = null, zetaphyPairs = 0n } = {}) {
+async function open(browser, server, node, walletLog, startChain = '0xe4b', { gecko = true, base = null, zetaphyPairs = 0n, hang = [] } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const problems = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
@@ -65,12 +65,14 @@ async function open(browser, server, node, walletLog, startChain = '0xe4b', { ge
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ jsonrpc: '2.0', id: req.id, result }) });
   });
   for (const url of B.BSC.rpc) await page.route(`${url}/**`, (route) => {
+    if (hang.includes(url)) return; // never answered (a node that hangs)
     const req = JSON.parse(route.request().postData());
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ jsonrpc: '2.0', id: req.id, result: node.handle(req) }) });
   });
   // Base: no ZTPHY pool yet unless the test gives a Base node
   const BASE = M.marketById('base');
   for (const url of BASE.chain.rpc) await page.route(`${url}/**`, (route) => {
+    if (hang.includes(url)) return;
     const req = JSON.parse(route.request().postData());
     const result = base ? base.handle(req) : req.method === 'eth_call' ? '0x' + word(0) : null;
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ jsonrpc: '2.0', id: req.id, result }) });
@@ -282,6 +284,20 @@ test('Swap page: Base shows up by itself once its ZTPHY pool exists; USDC (6 dec
     await page.click('[data-net="zetaphy"]');
     await page.waitForSelector('#zp-swap:not([hidden])');
     assert.equal(await page.isHidden('#mx-root'), true);
+    assert.deepEqual(problems, []);
+  } finally { await browser.close(); await server.close(); }
+});
+
+test('Swap page: an RPC that never answers does not hold the network picker; the next RPC of each chain is used', { timeout: 120_000 }, async () => {
+  const server = await servePage();
+  const browser = await chromium.launch(chromiumOptions());
+  try {
+    const node = bscNode(), base = baseNode(), log = [];
+    const hang = [B.BSC.rpc[0], M.marketById('base').chain.rpc[0]];
+    const t0 = Date.now();
+    const { page, problems } = await open(browser, server, node, log, '0xe4b', { base, hang });
+    assert.deepEqual(await page.$$eval('#mx-nets [data-net]', (b) => b.map((x) => x.dataset.net)), ['bsc', 'base']);
+    assert.ok(Date.now() - t0 < 60_000, 'the picker came back after the timeout, not never');
     assert.deepEqual(problems, []);
   } finally { await browser.close(); await server.close(); }
 });
