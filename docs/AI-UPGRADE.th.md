@@ -6,15 +6,18 @@ English: [AI-UPGRADE.md](AI-UPGRADE.md)
 
 | สถานะ | จำนวน | ข้อ |
 |---|---|---|
-| ใช้ได้จริง | 26 | 1–3, 5–10, 14–17, 19–27, 29, 30, 34, 35 |
+| ใช้ได้จริง | 28 | 1–3, 5–10, 14–30, 34, 35 |
 | ระดับเชน (อยู่ในโหนด, v5 เปิดตั้งแต่บล็อก 1) | 5 | 11, 12, 13, 31, 33 |
 | โหมดฝึก | 1 | 4 |
-| ยังไม่ deploy | 3 | 18, 28, 32 |
+| ยังไม่ deploy | 1 | 32 |
 
 ทุกขั้นด้านล่างรันบน Oracle Cloud Shell หรือบน validator ไม่ใช่บนคอมของคุณ ข้อเสนอแต่ละอันต้องวางมัดจำ
 (ได้คืนเมื่อผ่าน) และต้องรอโหวตกับ timelock 48 ชม.
 
-## 1. ข้อ 18 และ 28: NeuroOracleSender
+## 1. ข้อ 18 และ 28: NeuroOracleSender (เสร็จแล้ว)
+
+deploy เมื่อ 2026-11-29 ที่ `0xbf783121F375a27bB724f7D69CA2e58b14204f7A` (governance คือ timelock ยังไม่มีปลายทาง)
+ขั้นตอนด้านล่างคือวิธีที่ใช้
 
 Hyperlane Mailbox ของ ZETAPHY mainnet คือ `0x9FC59F469454FD27813Da94DF5803D603340E91c`
 (`zetaphy-chain/hyperlane/mainnet/registry/chains/zetaphy/addresses.yaml`) ขั้น launch ใหม่ `aioracle` จะเพิ่ม

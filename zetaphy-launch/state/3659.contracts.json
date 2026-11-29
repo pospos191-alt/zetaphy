@@ -27,6 +27,7 @@
     "timelock": "0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA",
     "neuroAttest": "0x16706E3Fdbb7d472ABf801fFfbDb139e405a6d9A",
     "neuroAnchor": "0x160E9275A2d1782b7Ea4F66029e909Dbb263BBF2",
+    "neuroOracleSender": "0xbf783121F375a27bB724f7D69CA2e58b14204f7A",
     "modelRegistry": "0x8d759449027fbcB080fa2dEb246c9842F5417f2c",
     "neuroScore": "0xec0a0baCB2674CEB659096EE1F8870044BCf087e",
     "modelEpochs": "0x76D40c327d6F13387feF29bf5fF754Ba9110079C",
@@ -58,14 +59,13 @@
     "factory": "0xc0800dBEbFFC80120f5DC0E6f2a603C00F6AF391",
     "marketplace": "0x0402d6E7af2912D002EfCa7543eb44A3EB3Bbc14"
   },
-  "aiItemsWithContracts": [1, 2, 3, 5, 6, 7, 9, 10, 14, 15, 16, 17, 19, 23, 24, 25, 26, 27, 29, 30, 34, 35],
+  "aiItemsWithContracts": [1, 2, 3, 5, 6, 7, 9, 10, 14, 15, 16, 17, 18, 19, 23, 24, 25, 26, 27, 28, 29, 30, 34, 35],
   "skipped": {
     "hackInsurance": "HackInsurance is testnet only by its own terms: an unaudited parametric insurance pool into which \"no real money may ever be put\" (AI map item 32 stays \"not deployed\")",
     "immuneVaccines": "ImmuneVaccines says TESTNET ONLY in its own source, and one of its three confirmations is HackInsurance, which is not on mainnet",
     "immuneMirror": "ImmuneMirror lives on each other chain (that chain's Mailbox and our ISM), not on ZETAPHY",
     "pqSettlement": "not a contract the hub calls (the Quantum tab uses QuantumRescue only); the testnet record keeps it for the settlement prototype",
     "circuitBreaker": "self-healing (docs/future/self-healing.md), not part of the immune tab: guardian bonds from runners, left for its own step",
-    "immuneBroadcaster": "no Hyperlane Mailbox on this chain (deploy config ai.mailbox)",
-    "neuroOracleSender": "no Hyperlane Mailbox on this chain (deploy config ai.mailbox)"
+    "immuneBroadcaster": "no Hyperlane Mailbox on this chain (deploy config ai.mailbox)"
   }
 }

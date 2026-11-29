@@ -6,15 +6,18 @@ Status on mainnet, from the addresses in `zetaphy-launch/state/3659.contracts.js
 
 | Status | Count | Items |
 |---|---|---|
-| Works now | 26 | 1–3, 5–10, 14–17, 19–27, 29, 30, 34, 35 |
+| Works now | 28 | 1–3, 5–10, 14–30, 34, 35 |
 | Chain level (in the node; v5 is on from block 1) | 5 | 11, 12, 13, 31, 33 |
 | Practice | 1 | 4 |
-| Not deployed | 3 | 18, 28, 32 |
+| Not deployed | 1 | 32 |
 
 Every step below runs on Oracle Cloud Shell or on the validator, not on your own computer. Each proposal needs the
 deposit (returned when it passes), the vote, and the timelock's 48 h.
 
-## 1. Items 18 and 28: NeuroOracleSender
+## 1. Items 18 and 28: NeuroOracleSender (done)
+
+Deployed on 2026-11-29 at `0xbf783121F375a27bB724f7D69CA2e58b14204f7A` (governance the timelock, no receiver yet).
+The steps below are how it was done.
 
 ZETAPHY mainnet's Hyperlane Mailbox is `0x9FC59F469454FD27813Da94DF5803D603340E91c`
 (`zetaphy-chain/hyperlane/mainnet/registry/chains/zetaphy/addresses.yaml`). The new launch step `aioracle` adds
