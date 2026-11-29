@@ -39,13 +39,14 @@
 //   zetaphy pq native token-balance <token 0x…>   its balance of an ERC-20
 //   zetaphy pq native stake | unstake <zetaphyvaloper1…> <amount> [--gas 500000]   delegate to a validator, or undelegate
 //   zetaphy pq native rewards <zetaphyvaloper1…>   withdraw staking rewards
+//   zetaphy pq native vote <proposal id> <yes | no | abstain | no_with_veto>   vote through the gov precompile 0x…0805
 //   zetaphy pq native deploy <init code 0x…> [--value <ZETAPHY>] [--gas <EVM gas, default 3000000>]   create a contract; prints its address
 //                                      (EVM logs of these calls are not in eth_getLogs)
 //   zetaphy pq native lock-ecdsa [<controller zetaphy1… or 0x…>] --yes   PERMANENT: hand this machine's ECDSA key's account
 //                                      (~/.zetaphy/worker.key) to an ML-DSA-44 account (default: this pq native account);
 //                                      an EVM tx to 0x…5051, after which the chain refuses the ECDSA key
 //   zetaphy pq native ... --as <owner 0x… or zetaphy1…>   act for a quantum-locked account this one controls
-//                                      (send, call, token-send, token-balance, stake, unstake, rewards, deploy; --gas is then EVM gas)
+//                                      (send, call, token-send, token-balance, stake, unstake, rewards, vote, deploy; --gas is then EVM gas)
 //   zetaphy pq native handover <owner> <new controller>   hand control of a locked account to another ML-DSA-44 account
 //   zetaphy pq verify-block <height> [--rpc <CometBFT RPC, default http://127.0.0.1:26657>] [--keys pinned.json] [--chain-id ID] [--json]
 //                                      check block <height>'s ML-DSA-44 vote certificate (in block height+1); exits 1 if not verified.
@@ -271,7 +272,7 @@ import { createRelay } from './src/relay.js';
 import { gate1 } from './src/gate.js';
 import { loadOrCreatePq, sealPqSeed, VARIANT as PQ_VARIANT } from './src/pq.js';
 import { pqClient, pqAddress, normalizeAddress, validatorAddress, parseZeta, formatZeta, quantumLockTx, DEFAULT_GAS_LIMIT, DEFAULT_EVM_GAS_LIMIT,
-  DEFAULT_STAKING_GAS_LIMIT, DEFAULT_DEPLOY_GAS_LIMIT, DEFAULT_PRECOMPILE_GAS_LIMIT, MIN_EVM_GAS_LIMIT, MAX_EVM_GAS_LIMIT } from './src/pqtx.js';
+  DEFAULT_STAKING_GAS_LIMIT, DEFAULT_DEPLOY_GAS_LIMIT, DEFAULT_PRECOMPILE_GAS_LIMIT, MIN_EVM_GAS_LIMIT, MAX_EVM_GAS_LIMIT, govVoteCall, VOTE_OPTIONS, bytesToHex } from './src/pqtx.js';
 import { pqSubmitter, cometTxResult, deliverHyperlane } from './src/pqsubmit.js';
 import { createLaneWatcher, laneControl } from './src/lane.js';
 import { verifyBlock, exportVoteKeys } from './src/pqcert.js';
@@ -836,6 +837,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, writ
       stake: ['<zetaphyvaloper1…> <amount> [--gas N] [--as <owner>]', 2, 2],
       unstake: ['<zetaphyvaloper1…> <amount> [--gas N] [--as <owner>]', 2, 2],
       rewards: ['<zetaphyvaloper1…> [--gas N] [--as <owner>]', 1, 1],
+      vote: ['<proposal id> <yes | no | abstain | no_with_veto> [--gas <EVM gas, default 300000>] [--as <owner>]', 2, 2],
       deploy: ['<init code 0x…> [--value <ZETAPHY>] [--gas <EVM gas, default 3000000>] [--as <owner>]', 1, 1],
       handover: ['<owner 0x… or zetaphy1…> <new controller zetaphy1… or 0x…> [--gas N]', 2, 2],
       'lock-ecdsa': ['[<controller zetaphy1… or 0x…>] --yes', 0, 1],
@@ -858,7 +860,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, writ
     if (opt.gas != null && !/^[1-9]\d*$/.test(String(opt.gas))) throw new Error('--gas must be a whole number');
     if (opt.value != null && !['call', 'deploy'].includes(sub)) throw new Error('--value is only for "pq native call" and "pq native deploy"');
     if (opt.value === true) throw new Error('--value needs an amount in ZETAPHY');
-    const AS = [undefined, 'send', 'call', 'token-send', 'token-balance', 'stake', 'unstake', 'rewards', 'deploy'];
+    const AS = [undefined, 'send', 'call', 'token-send', 'token-balance', 'stake', 'unstake', 'rewards', 'vote', 'deploy'];
     if (opt.as != null && !AS.includes(sub)) throw new Error(`--as is not for "pq native ${sub}"`);
     if (opt.as === true) throw new Error('--as needs the address of a quantum-locked account (0x… or zetaphy1…)');
     const asOwner = opt.as != null ? normalizeAddress(String(opt.as)) : null;
@@ -884,10 +886,15 @@ export async function main(argv = process.argv.slice(2), env = process.env, writ
       args = { validator: validatorAddress(a1) };
       if (sub !== 'rewards') args.value = zetaArg(a2);
     }
+    if (sub === 'vote') {
+      if (!/^[1-9]\d*$/.test(String(a1))) throw new Error('proposal id must be a whole number from 1');
+      args = { proposalId: BigInt(a1), option: String(a2).toLowerCase().replace(/-/g, '_') };
+      if (!Object.hasOwn(VOTE_OPTIONS, args.option)) throw new Error(`vote option must be one of ${Object.keys(VOTE_OPTIONS).join(', ')}`);
+    }
     if (sub === 'handover') args = { owner: normalizeAddress(a1), controller: normalizeAddress(a2) };
     if (sub === 'lock-ecdsa' && a1 != null) args = { controller: normalizeAddress(a1) };
     // --gas is EVM gas for calls, token sends and deploys, and for everything done --as an owner (a MsgEVMCall).
-    const evmGas = ['call', 'token-send', 'deploy'].includes(sub) || (asOwner && sub);
+    const evmGas = ['call', 'token-send', 'deploy', 'vote'].includes(sub) || (asOwner && sub);
     if (evmGas && gas != null && (gas < MIN_EVM_GAS_LIMIT || gas > MAX_EVM_GAS_LIMIT)) {
       throw new Error(`--gas (EVM gas) must be between ${MIN_EVM_GAS_LIMIT} and ${MAX_EVM_GAS_LIMIT}`);
     }
@@ -995,6 +1002,15 @@ export async function main(argv = process.argv.slice(2), env = process.env, writ
         } });
       write(`sent ${tokenAmount(units, t.decimals)} ${t.symbol} to ${args.to} from ${fromText}, fee ${formatZeta(r.fee)} ZETAPHY, ${signed}`);
       landed(r); noLogs();
+      return 0;
+    }
+    if (sub === 'vote') {
+      // Through the gov precompile (msg.sender = the voter), so it works the same with and without --as.
+      const v = govVoteCall({ voter: from.hex, proposalId: args.proposalId, option: args.option });
+      const r = await client.callEVM({ ...signer, ...as, to: v.to, data: '0x' + bytesToHex(v.data), evmGasLimit: gas ?? DEFAULT_PRECOMPILE_GAS_LIMIT,
+        checkResult: (ret) => { if (ret && ret !== '0x' && BigInt(ret) === 0n) throw new Error('the gov precompile refused the vote (returned false), so nothing was sent'); } });
+      write(`voted ${args.option} on proposal ${args.proposalId} as ${fromText} (through the gov precompile 0x…0805), fee ${formatZeta(r.fee)} ZETAPHY, ${signed}`);
+      landed(r);
       return 0;
     }
     // Staking: a Cosmos message, or with --as the staking/distribution precompile called as the owner.

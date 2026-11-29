@@ -16,7 +16,7 @@ import { MsgDelegate, MsgUndelegate } from 'cosmjs-types/cosmos/staking/v1beta1/
 import { MsgWithdrawDelegatorReward } from 'cosmjs-types/cosmos/distribution/v1beta1/tx';
 import { Interface, getCreateAddress } from 'ethers';
 import {
-  msgEVMDeploy, msgQuantumLock, encodeMsgQuantumLock, createAddress, stakingCall, quantumLockTx, MSG_QUANTUM_LOCK_TYPE_URL, PQ_LOCK_ADDRESS,
+  msgEVMDeploy, msgQuantumLock, encodeMsgQuantumLock, createAddress, stakingCall, govVoteCall, GOV_PRECOMPILE, VOTE_OPTIONS, quantumLockTx, MSG_QUANTUM_LOCK_TYPE_URL, PQ_LOCK_ADDRESS,
   STAKING_PRECOMPILE, DISTRIBUTION_PRECOMPILE, DEFAULT_DEPLOY_GAS_LIMIT, DEFAULT_PRECOMPILE_GAS_LIMIT,
   buildSendTx, buildTx, buildTxWith, messageFromIntent, msgSend, msgDelegate, msgUndelegate, msgWithdrawRewards, msgEVMCall, encodeMsgEVMCall, validatorAddress,
   MSG_DELEGATE_TYPE_URL, MSG_UNDELEGATE_TYPE_URL, MSG_WITHDRAW_REWARD_TYPE_URL, MSG_EVM_CALL_TYPE_URL, VALOPER_PREFIX,
@@ -335,7 +335,7 @@ const TOKEN_BALANCE = 1234500000n;
 const RUNTIME = '0x6080'; // what eth_call answers for any init code
 function fakeEthCall({ to, data }) {
   if (!to) return RUNTIME; // a contract creation returns the runtime code
-  if (to === STAKING_PRECOMPILE || to === DISTRIBUTION_PRECOMPILE) return '0x' + '00'.repeat(31) + '01';
+  if (to === STAKING_PRECOMPILE || to === DISTRIBUTION_PRECOMPILE || to === GOV_PRECOMPILE) return '0x' + '00'.repeat(31) + '01';
   if (to.toLowerCase() !== TOKEN) return '0x';
   const tx = ERC20.parseTransaction({ data });
   if (tx.name === 'decimals') return ERC20.encodeFunctionResult('decimals', [6]);
@@ -552,7 +552,7 @@ test('CLI: zetaphy pq native and pq native send', async () => {
   }
 });
 
-test('CLI: pq native call, token-send, token-balance, stake, unstake, rewards', async () => {
+test('CLI: pq native call, token-send, token-balance, stake, unstake, rewards, vote', async () => {
   const node = fakeNode();
   const answer = async ({ id, method, params }) => {
     if (method === 'eth_chainId') return { jsonrpc: '2.0', id, result: '0x12e4e' };
@@ -607,6 +607,11 @@ test('CLI: pq native call, token-send, token-balance, stake, unstake, rewards', 
       [['rewards'], /usage: zetaphy pq native rewards/],
       [['rewards', VALOPER, '5'], /usage: zetaphy pq native rewards/],
       [['frobnicate'], /usage: zetaphy pq native \[send \| call/],
+      [['vote', '6'], /usage: zetaphy pq native vote/],
+      [['vote', '0', 'yes'], /proposal id must be a whole number/],
+      [['vote', '6.5', 'yes'], /proposal id must be a whole number/],
+      [['vote', '6', 'maybe'], /vote option must be one of yes, abstain, no, no_with_veto/],
+      [['vote', '6', 'yes', '--gas', '20000'], /between 21000 and 10000000/],
     ];
     for (const [args, re] of bad) await assert.rejects(run(...args), re, args.join(' '));
     assert.equal(sends(), 0);
@@ -662,6 +667,16 @@ test('CLI: pq native call, token-send, token-balance, stake, unstake, rewards', 
     t = lastTx();
     assert.deepEqual(MsgWithdrawDelegatorReward.decode(t.body.messages[0].value), { delegatorAddress: ME.bech32, validatorAddress: VALOPER });
     assert.match(lines.join('\n'), /withdrew staking rewards/);
+
+    // Vote: a MsgEVMCall to the gov precompile, voter = this account (the precompile wants msg.sender = voter).
+    lines.length = 0;
+    assert.equal(await run('vote', '6', 'No-With-Veto'), 0);
+    t = lastTx();
+    const vm = decodeMsgEVMCall(t.body.messages[0].value);
+    assert.equal(vm.to, GOV_PRECOMPILE);
+    assert.equal(vm.gasLimit, DEFAULT_PRECOMPILE_GAS_LIMIT);
+    assert.equal('0x' + bytesToHex(vm.data), new Interface(['function vote(address,uint64,uint8,string)']).encodeFunctionData('vote', [ME.hex, 6n, 4, '']));
+    assert.match(lines.join('\n'), /voted no_with_veto on proposal 6 as zetaphy1/);
   } finally {
     server.close();
   }
@@ -826,6 +841,14 @@ test('client: as_owner send, call, token transfer and staking: checked against q
   m = decodeMsgEVMCall(lastSent(node).msg.value);
   assert.equal(m.to, DISTRIBUTION_PRECOMPILE);
   assert.equal(m.asOwner, OWNER);
+  // A gov vote for the owner (what "pq native vote --as" sends): voter = owner, run as the owner.
+  const vote = govVoteCall({ voter: OWNER, proposalId: 6n, option: 'yes' });
+  await c.callEVM({ publicKey, sign, to: vote.to, data: '0x' + bytesToHex(vote.data), evmGasLimit: DEFAULT_PRECOMPILE_GAS_LIMIT, asOwner: OWNER });
+  m = decodeMsgEVMCall(lastSent(node).msg.value);
+  assert.equal(m.to, GOV_PRECOMPILE);
+  assert.equal(m.asOwner, OWNER);
+  assert.deepEqual(m.data, vote.data);
+  assert.equal(node.calls.filter((x) => x.method === 'eth_call').at(-1).params[0].from, normalizeAddress(OWNER).hex, 'the vote is simulated as the owner');
   // A delegation larger than the owner's balance is refused before signing.
   await assert.rejects(pqClient(fakeNode({ accounts: lockedToMe, balance: 10n ** 18n }).rpcCall).delegate({ publicKey, sign, validator: VALOPER, amount: 10n ** 19n, asOwner: OWNER }), /does not have enough/);
 
@@ -1099,4 +1122,23 @@ test('client with signTx: a signer that signs anything else, refuses, or answers
   const sigOnly = async (req) => ({ signature: (await snapLike([])(req)).signature });
   await c.send({ publicKey, signTx: sigOnly, to: OTHER, amount: 3n });
   assert.equal(sentCount(node), 1);
+});
+
+test('govVoteCall: calldata for the gov precompile vote matches ethers (and the hub)', () => {
+  const G = new Interface(['function vote(address voter, uint64 proposalId, uint8 option, string metadata) returns (bool)']);
+  assert.equal(GOV_PRECOMPILE, '0x0000000000000000000000000000000000000805');
+  assert.equal(G.getFunction('vote').selector, '0x9ec4d363', 'same selector as zetaphy-hub/chainlib.js');
+  assert.deepEqual(VOTE_OPTIONS, { yes: 1, abstain: 2, no: 3, no_with_veto: 4 });
+  const v = govVoteCall({ voter: OWNER, proposalId: 6n, option: 'yes' });
+  assert.equal(v.to, GOV_PRECOMPILE);
+  assert.equal('0x' + bytesToHex(v.data), G.encodeFunctionData('vote', [OWNER_HEX, 6n, 1, '']));
+  for (const [name, n] of Object.entries(VOTE_OPTIONS)) {
+    assert.equal('0x' + bytesToHex(govVoteCall({ voter: OWNER_HEX, proposalId: 7, option: name }).data), G.encodeFunctionData('vote', [OWNER_HEX, 7n, n, '']));
+  }
+  assert.equal('0x' + bytesToHex(govVoteCall({ voter: OWNER_HEX, proposalId: 2n, option: 'No-With-Veto', metadata: 'why' }).data),
+    G.encodeFunctionData('vote', [OWNER_HEX, 2n, 4, 'why']));
+  assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 0n, option: 'yes' }), /proposal id/);
+  assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 2n ** 64n, option: 'yes' }), /proposal id/);
+  assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 1n, option: 'maybe' }), /vote option/);
+  assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 1n, option: 0 }), /vote option/);
 });

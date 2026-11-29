@@ -884,6 +884,7 @@ zetaphy pq native send 0x... 1.5 --as 0x<owner>                # โอน ZETAP
 zetaphy pq native token-send 0x<token> 0x... 12.5 --as 0x<owner>
 zetaphy pq native stake zetaphyvaloper1... 100 --as 0x<owner>  # ผ่าน staking precompile 0x…0800
 zetaphy pq native rewards zetaphyvaloper1... --as 0x<owner>    # ผ่าน distribution precompile 0x…0801
+zetaphy pq native vote 7 yes --as 0x<owner>                   # ผ่าน gov precompile 0x…0805: ทางเดียวที่บัญชีที่ล็อกแล้วยังโหวตได้
 zetaphy pq native call|deploy|unstake|token-balance ... --as 0x<owner>
 
 # ยกการควบคุมต่อให้บัญชี ML-DSA-44 อีกบัญชี (ผู้ควบคุมปัจจุบันเป็นคนเซ็น)

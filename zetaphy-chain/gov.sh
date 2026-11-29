@@ -749,7 +749,9 @@ case "${1:-}" in
     # (zetaphy pq native ... --as <this account>).
     ctrl=${2:?controller: zetaphy1… or 0x… of an ML-DSA-44 account that has sent a tx}
     send tx quantum-lock "$ctrl"
-    echo "$FROM is now controlled by $ctrl" ;;
+    echo "$FROM is now controlled by $ctrl"
+    echo "from now on \"gov.sh vote\" with this key is refused; vote from the controller's machine instead:"
+    echo "  zetaphy pq native vote <proposal id> yes --as $FROM" ;;
   vote-key)
     # To replace the key: move pq_vote_key.seed to pq_vote_key.seed.old, put
     # the new seed in pq_vote_key.seed (64 hex characters), then run this.

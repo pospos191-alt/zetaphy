@@ -260,6 +260,43 @@ export function aiSteps() {
   }));
 }
 
+/**
+ * `aioracle`: NeuroOracleSender (AI map items 18 and 28) for a mainnet launched before ai.mailbox was set. The aiassist
+ * step deploys it when the Mailbox is in the config from the start; a finished step does not run again, so this one
+ * (always run, idempotent) adds it later: nothing when it exists already (aiassist's or an earlier run's) or when the
+ * config has no Mailbox. Governance is the timelock in the constructor; no receiver until a vote adds one (setReceiver).
+ */
+export function aiOracleStep() {
+  const have = (o) => o.neuroOracleSender;
+  return {
+    name: 'aioracle', always: true,
+    describe: 'NeuroOracleSender (items 18, 28) once ai.mailbox names this chain\'s Hyperlane Mailbox, for a mainnet launched without one; nothing if it is there',
+    plan: (ctx, o = {}) => {
+      if (have(o)) return { deploys: [], calls: [`(checks) NeuroOracleSender ${have(o)} is there already`] };
+      if (!ctx.mainnet.ai.mailbox) return { deploys: [], calls: [], skipped: [['neuroOracleSender', 'no Hyperlane Mailbox on this chain (deploy config ai.mailbox): items 18 and 28 stay "not deployed"']] };
+      const R = refs(o, {});
+      return { deploys: [dep('neuroOracleSender', 'NeuroOracleSender', [R.threatRegistry, R.neuroJobs, ctx.mainnet.ai.mailbox, R.timelock], { note: `${TL}; no receiver until governance adds one (setReceiver)` })], calls: [] };
+    },
+    async run(ctx, state) {
+      const o = outputs(state);
+      const st = (state.steps.aioracle ??= {});
+      const r = (st.partial ??= {});
+      const known = have(o) ?? r.neuroOracleSender;
+      if (known && (await ctx.provider.getCode(known)) !== '0x') { ctx.log(`  NeuroOracleSender ${known} (there already)`); return { neuroOracleSender: getAddress(known) }; }
+      const mb = ctx.mainnet.ai.mailbox;
+      if (!mb) { ctx.log('  NeuroOracleSender: skipped (no ai.mailbox in the deploy config)'); return {}; }
+      afterHandover(state);
+      if ((await ctx.provider.getCode(mb)) === '0x') throw new Error(`ai.mailbox ${mb}: no contract there`);
+      const k = await deployOne(ctx, signer(ctx), dep('neuroOracleSender', 'NeuroOracleSender', [o.threatRegistry, o.neuroJobs, mb, o.timelock]));
+      r.neuroOracleSender = getAddress(k.target);
+      ctx.saveState?.(state);
+      if (!same(await k.governance(), o.timelock)) throw new Error('NeuroOracleSender: governance is not the timelock');
+      ctx.log(`  NeuroOracleSender ${r.neuroOracleSender}: governance the timelock; no receiver until a vote adds one (setReceiver)`);
+      return { neuroOracleSender: r.neuroOracleSender };
+    },
+  };
+}
+
 // ---------- the on-chain check (called by verifyMainnet) ----------
 
 const AI_CONTRACT = { modelRegistry: 'ModelRegistry', neuroScore: 'NeuroScore', modelEpochs: 'ModelEpochs', signalBoard: 'SignalBoard', federatedRounds: 'FederatedRounds',

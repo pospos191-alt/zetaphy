@@ -165,7 +165,7 @@ test('mainnet.example.json: every key is known; its placeholders (addresses, the
 test('the mainnet steps: the gate-8 set, the handover, then the rest of the testnet\'s systems, a check last; no testnet-only contract', () => {
   const names = mainnetSteps().map((s) => s.name);
   assert.deepEqual(names, ['guardian', 'neuro', 'threats', 'reports', 'bridge', 'dex', 'bounty', 'wire', 'timelock', 'handover',
-    'identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, ...APP_STEPS, 'contracts', 'verify']);
+    'identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'contracts', 'verify']);
   // the testnet-only steps do not exist on mainnet: each is listed in the plan as skipped, with its reason
   for (const t of ['stable', 'configs', 'snap', 'skill']) {
     assert.ok(!names.includes(t), t);
@@ -246,7 +246,7 @@ test('the plan of a resume after the gate-8 set: only the added steps, their con
     dex: done({ dex: { contracts: { factory: W(), router: W(), wnative: ctx.dexWnative } } }), bounty: done({ zetaphyBounty: W() }), wire: done(), timelock: done({ timelock: W() }), handover: done(), verify: done() } };
   const plan = await mainnetPlan(ctx, state, mainnetSteps());
   const text = plan.lines.join('\n');
-  assert.deepEqual(plan.todo, ['identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, ...APP_STEPS, 'contracts']);
+  assert.deepEqual(plan.todo, ['identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'contracts']);
   for (const c of ['NeuroIdentity', 'NeuroValidation', 'RewardVault', 'QuantumWalletFactory', 'ComputeMarket', 'ZetaphyDlmmFactory', 'ZetaphyDlmmRouter', 'NFTFactory', 'NFTMarketplace', 'TwapRecorder', 'ZetaphyPythRelay', 'ZetaphyOracle']) {
     assert.match(text, new RegExp(`deploy ${c}\\(`), c);
   }
@@ -502,6 +502,30 @@ test('the deploy config section "ai": defaults, the deployer in no AI role, plac
 test('an AI step refuses to run before the handover', async () => {
   const ctx = { address: W(), evmChainId: 3659n, mainnet: mainnetConfig(goodConfig()), log: () => {} };
   for (const n of AI_STEPS) await assert.rejects(mainnetSteps().find((s) => s.name === n).run(ctx, { steps: {} }), /the handover has not run yet/, n);
+});
+
+test('aioracle: NeuroOracleSender added to a launched mainnet once ai.mailbox is set; nothing when it is there or there is no Mailbox', async () => {
+  const me = W(), timelock = W(), jobs = W(), reg = W(), mb = W(), sender = W();
+  const step = mainnetSteps().find((s) => s.name === 'aioracle');
+  assert.equal(step.always, true, 'runs on every resume (a finished aiassist step does not run again)');
+  const base = { address: me, evmChainId: 3659n, log: () => {} };
+  const noMb = { ...base, mainnet: mainnetConfig(goodConfig()) };
+  const withMb = { ...base, mainnet: mainnetConfig(goodConfig({ ai: { mailbox: mb } })) };
+  const o = { timelock, neuroJobs: jobs, threatRegistry: reg };
+  // the plan
+  assert.deepEqual(step.plan(noMb, o).deploys, []);
+  assert.match(step.plan(noMb, o).skipped[0][1], /no Hyperlane Mailbox/);
+  const d = step.plan(withMb, o).deploys;
+  assert.deepEqual(d.map((x) => x.name), ['NeuroOracleSender']);
+  assert.deepEqual(d[0].args, [reg, jobs, mb, timelock], 'ThreatRegistry, NeuroJobs, the Mailbox, governance = the timelock');
+  assert.deepEqual(step.plan(withMb, { ...o, neuroOracleSender: sender }).deploys, [], 'there already: nothing to deploy');
+  // the run, without sending anything
+  const code = (addrs) => ({ getCode: async (a) => (addrs.includes(a) ? '0x6000' : '0x') });
+  const state = (out) => ({ steps: { handover: { doneAt: 'x', out: { timelock, neuroJobs: jobs, threatRegistry: reg } }, ...(out ? { aiassist: { doneAt: 'x', out } } : {}) } });
+  assert.deepEqual(await step.run({ ...withMb, provider: code([sender]) }, state({ neuroOracleSender: sender })), { neuroOracleSender: sender }, 'deployed by aiassist: kept');
+  assert.deepEqual(await step.run({ ...noMb, provider: code([]) }, state()), {}, 'no Mailbox: skipped, nothing sent');
+  await assert.rejects(step.run({ ...withMb, provider: code([]) }, { steps: {} }), /the handover has not run yet/);
+  await assert.rejects(step.run({ ...withMb, provider: code([]) }, state()), /ai.mailbox .*: no contract there/);
 });
 
 // ---------- the hub's offline, audit, quantum and immune tabs' contracts (src/mainnetapps.js) ----------
