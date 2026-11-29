@@ -43,7 +43,7 @@ const HUB_FILES = ['index.html', 'walletbar.js', 'wallet-safety.js', 'wallet-saf
   'work.js', 'work-i18n.js', 'work-core.js', 'work-worker.js', 'train-core.js', 'train-worker.js', 'fuzz-core.js', 'fuzz-hook.js', 'vendor/evm.js', 'bounties/vulnerable-vault.json', 'bounties/sample-scan.json', 'agents.js', 'agents-lib.js', 'agents-i18n.js', 'intent-core.js', 'assist.js', 'assist-i18n.js', 'govassist.js', 'presign.js', 'presign-probe.js', 'pqattest.js', 'embed.css', 'logo.svg', 'favicon.svg', 'og.png', 'about/about.css', 'flow.js', 'flow-i18n.js', 'aimap.js', 'aichain.js', 'aichain-i18n.js', 'offline.js', 'offline-core.js', 'offline-i18n.js', 'offline-cash.js', 'offline-cash-i18n.js', 'cash-core.js', 'mesh-frames.js', 'audit.js', 'audit-core.js', 'audit-i18n.js', 'audit.html', 'audits.html', 'aas.css', 'aas-core.js', 'aas-i18n.js', 'aas-page.js', 'aas-verify.js', 'aas-directory.js', 'quantum.js', 'quantum-core.js', 'quantum-i18n.js', 'airdrop.js', 'airdrop-i18n.js', 'airdrop-core.js', 'mainnet.js', 'mainnet-i18n.js', 'network.js', 'faucet-core.js', 'faucet-i18n.js', 'zkid.js', 'zkid-i18n.js', 'zkid-core.js', 'zkid-poseidon.js', 'zkid-worker.js', 'zkid/manifest.json', 'zkid/identity.wasm', 'zkid/identity.zkey', 'vendor/qrcode.js', 'zearly.svg', 'zearly-256.png', 'zetaphy-256.png', 'zetaphy-32.png', 'zetaphy-32.svg', 'txguard.js', 'pqsnap.js', 'count.js', 'count.html', 'count-page.js', 'count.css',
   'airdrop-link.html', 'airdrop-link.js', 'airdrop-link-core.js', 'airdrop-link-i18n.js', 'airdrop-link.css', 'rpc.js',
   'got-ztphy.html', 'got-ztphy.js', 'got-ztphy-core.js', 'got-ztphy-i18n.js', 'got-ztphy.css',
-  'create-token.html', 'create-token.js', 'create-token-core.js', 'create-token-i18n.js'];
+  'create-token.html', 'create-token.js', 'create-token-core.js', 'create-token-i18n.js', 'build.html', 'build-page.js', 'build-i18n.js'];
 
 /**
  * The Audit Directory's fallback copy of the public certificate registry (docs/future/audit-as-a-service.md): the
@@ -363,7 +363,7 @@ export function build() {
 const SHELL_SKIP = new Set(['vendor/snarkjs.min.js', 'vendor/evm.js', 'vendor/ledger-hid.js', 'og.png', 'zearly-256.png', 'zetaphy-256.png', 'zetaphy-32.png', 'zetaphy-32.svg']);
 const SHELL_EXTRA = ['wallet/vendor/pqwallet.js', 'hub-config.json'];
 export function shellFiles(dir) {
-  const own = HUB_FILES.filter((f) => /\.(js|css|svg)$/.test(f) && !SHELL_SKIP.has(f) && !/^(validators|forecasts|ceremony|got-ztphy|create-token|aas[-.]|audits?\.html)/.test(f) && !/-worker\.js$/.test(f));
+  const own = HUB_FILES.filter((f) => /\.(js|css|svg)$/.test(f) && !SHELL_SKIP.has(f) && !/^(validators|forecasts|ceremony|got-ztphy|create-token|build[-.]|aas[-.]|audits?\.html)/.test(f) && !/-worker\.js$/.test(f));
   const out = new Set([...own, ...SHELL_EXTRA]);
   const queue = [...out].filter((f) => f.endsWith('.js'));
   while (queue.length) {

@@ -31,3 +31,4 @@ textarea { overflow-wrap: anywhere; resize: vertical; margin-top: .5rem; }
 .note { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .risk { background: var(--warn); border-left: 4px solid var(--warnLine); border-radius: .5rem; padding: .25rem 1rem; margin: 1rem 0; }
 a { color: var(--btn); }
+pre { overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .7rem; font-size: .8rem; white-space: pre; }

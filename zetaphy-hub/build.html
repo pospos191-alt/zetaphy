@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Build on ZETAPHY</title>
+<meta name="description" content="Deploy contracts on ZETAPHY mainnet (EVM, chain id 3659) with Remix, Hardhat, Foundry or ethers. Create a safe token without code, check contracts with Neuro, use @zetaphy/sdk and @zetaphy/mcp.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/build.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZETAPHY">
+<meta property="og:title" content="Build on ZETAPHY">
+<meta property="og:description" content="An EVM chain anyone can deploy on: chain id 3659, RPC https://rpc.sawasdeecoin.com.">
+<meta property="og:url" content="https://app.sawasdeecoin.com/build.html">
+<meta property="og:image" content="https://app.sawasdeecoin.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<script type="module" src="build-page.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Build on ZETAPHY</h1>
+  <p class="lede" data-t="lede"></p>
+
+  <section aria-labelledby="h-net">
+    <h2 id="h-net" data-t="netTitle"></h2>
+    <p data-t="netBody"></p>
+    <pre class="mono">Network name: ZETAPHY
+RPC URL:      https://rpc.sawasdeecoin.com
+Chain ID:     3659 (0xe4b)
+Symbol:       ZTPHY (18 decimals)
+Explorer:     https://explorer.sawasdeecoin.com/?network=mainnet</pre>
+    <div id="wallets" class="row"></div>
+    <p id="addState" class="state" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="h-gas">
+    <h2 id="h-gas" data-t="gasTitle"></h2>
+    <p data-t="gasBody"></p>
+    <p><a class="btn ghost" href="./?tab=earn" data-t="gasLink"></a></p>
+  </section>
+
+  <section aria-labelledby="h-nocode">
+    <h2 id="h-nocode" data-t="noCodeTitle"></h2>
+    <p data-t="noCodeBody"></p>
+    <p><a class="btn" href="create-token.html" data-t="noCodeLink"></a></p>
+  </section>
+
+  <section aria-labelledby="h-tools">
+    <h2 id="h-tools" data-t="toolsTitle"></h2>
+    <p data-t="remix"></p>
+    <p data-t="hardhat"></p>
+    <pre class="mono">networks: {
+  zetaphy: {
+    url: "https://rpc.sawasdeecoin.com",
+    chainId: 3659,
+    accounts: [process.env.PRIVATE_KEY], // never commit a key
+  },
+},</pre>
+    <p data-t="foundry"></p>
+    <pre class="mono">forge create src/MyToken.sol:MyToken \
+  --rpc-url https://rpc.sawasdeecoin.com \
+  --chain 3659 --interactive --broadcast</pre>
+    <p data-t="ethers"></p>
+    <pre class="mono">const provider = new ethers.JsonRpcProvider(
+  "https://rpc.sawasdeecoin.com", 3659, { staticNetwork: true });</pre>
+  </section>
+
+  <section aria-labelledby="h-ideas">
+    <h2 id="h-ideas" data-t="ideasTitle"></h2>
+    <ul>
+      <li data-t="ideas1"></li>
+      <li data-t="ideas2"></li>
+      <li data-t="ideas3"></li>
+      <li data-t="ideas4"></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-safe">
+    <h2 id="h-safe" data-t="safeTitle"></h2>
+    <p data-t="safe1"></p>
+    <p data-t="safe2"></p>
+    <p><a href="https://neuro.sawasdeecoin.com/web/" target="_blank" rel="noopener noreferrer" data-t="neuroLink"></a></p>
+  </section>
+
+  <section aria-labelledby="h-dev">
+    <h2 id="h-dev" data-t="devTitle"></h2>
+    <p><a href="https://www.npmjs.com/package/@zetaphy/sdk" target="_blank" rel="noopener noreferrer" data-t="dev1"></a></p>
+    <p><a href="https://www.npmjs.com/package/@zetaphy/mcp" target="_blank" rel="noopener noreferrer" data-t="dev2"></a></p>
+    <p><a href="https://github.com/pospos191-alt/zetaphy" target="_blank" rel="noopener noreferrer" data-t="code"></a></p>
+  </section>
+
+  <p><a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>
