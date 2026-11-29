@@ -34,7 +34,7 @@ English: [README.md](README.md) · [PRIVACY.md](PRIVACY.md)
 ```
 npm test                 # ตรวจแบบ static + unit test
 npm run test:browser     # ทดสอบใน Chromium (CHROMIUM_PATH ไม่ใส่ก็ได้)
-npm run zip              # dist/neuro-guard-0.1.0.zip สำหรับอัปโหลดขึ้น Chrome Web Store / Firefox Add-ons
+npm run zip              # dist/neuro-guard-firefox-0.1.0.zip (Firefox Add-ons) และ dist/neuro-guard-chromium-0.1.0.zip (Edge Add-ons, Chrome Web Store)
 ```
 
 ## เผยแพร่ (เจ้าของโปรเจกต์ทำ)

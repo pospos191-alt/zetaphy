@@ -11,7 +11,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const ext = new URL("..", import.meta.url).pathname;
+// EXT_DIR: test an unpacked build instead (e.g. the unzipped dist/neuro-guard-chromium-*.zip)
+const ext = process.env.EXT_DIR || new URL("..", import.meta.url).pathname;
 const A = "0x" + "ab".repeat(20), B = "0x" + "12".repeat(20);
 const shot = process.env.SHOT;
 const dir = mkdtempSync(join(tmpdir(), "ng-"));
