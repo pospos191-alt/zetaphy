@@ -1,0 +1,11 @@
+{
+  "network": "zetaphy-mainnet",
+  "chainId": 3659,
+  "safeTokenFactory": "0xEB9c91Dcb22905740F89D99433B752805566A749",
+  "deployTx": "0xc1685ab5cc095ee029b3fd237f460af318d8a5310ce51f516938273dd31d0433",
+  "deployBlock": 275007,
+  "deployer": "0x11391e190692be087792c6e34fb699828b6bfc4e",
+  "runtimeCodeHash": "0x965ae0ec9fee1641e6440e9ad6d084111656cd90739d25facbbdad4a8e150265",
+  "solc": "0.8.26+commit.8a97fa7a",
+  "deployedAt": "2026-11-29T14:30:47.702Z"
+}
