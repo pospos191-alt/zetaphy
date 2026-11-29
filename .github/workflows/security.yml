@@ -117,6 +117,7 @@ jobs:
       ui: ${{ steps.f.outputs.ui }}
       neuro: ${{ steps.f.outputs.neuro }}
       verify: ${{ steps.f.outputs.verify }}
+      create: ${{ steps.f.outputs.create }}
       network: ${{ steps.f.outputs.network }}
       wallet: ${{ steps.f.outputs.wallet }}
       snap: ${{ steps.f.outputs.snap }}
@@ -163,12 +164,13 @@ jobs:
           out ui '^(test-ui/|programs/swd_amm/src/)'
           out neuro '^(zetaphy-neuro/|zetaphy-extension/)'
           out verify '^(zetaphy-verify/|zetaphy-neuro/src/)'
+          out create '^(zetaphy-create/|zetaphy-neuro/src/)'
           out network '^(zetaphy-network/|zetaphy-sdk/|zetaphy-mcp/|zetaphy-neuro/src/|zetaphy-chain/horcrux/|zetaphy-chain/join-validator\.sh$|zetaphy-chain/gov\.sh$)'
           out wallet '^(zetaphy-wallet/|zetaphy-network/src/(pqtx|pqcert|vaccine)\.js$|zetaphy-neuro/src/(fingerprint|bytecode)\.js$|zetaphy-chain/wallets/)'
           out explorer '^(zetaphy-explorer/|zetaphy-network/src/((pqcert|pqtx|vaccine)\.js|starklc/.*)$)'
           out dex '^(zetaphy-dex/|zetaphy-network/(src/vaccine\.js|artifacts/ThreatRegistry\.json)$)'
           out nft '^(zetaphy-nft/|zetaphy-network/(src/vaccine\.js|artifacts/ThreatRegistry\.json)$)'
-          out hub '^(zetaphy-hub/|zetaphy-wallet/|zetaphy-dex/web/|zetaphy-nft/web/|zetaphy-explorer/|zetaphy-neuro/(web|src)/|zetaphy-network/src/(immune|qsafe)/|zetaphy-network/artifacts/(ProvenVerdicts|QuantumRescue)\.json$|zetaphy-network/test/fixtures/(neuroscore-zk|audit-report)\.json$|zetaphy-chain/hyperlane/(saphan-(chains|routes)|immune-network)\.json$)'
+          out hub '^(zetaphy-hub/|zetaphy-create/(contracts|artifacts|deployments)/|zetaphy-wallet/|zetaphy-dex/web/|zetaphy-nft/web/|zetaphy-explorer/|zetaphy-neuro/(web|src)/|zetaphy-network/src/(immune|qsafe)/|zetaphy-network/artifacts/(ProvenVerdicts|QuantumRescue)\.json$|zetaphy-network/test/fixtures/(neuroscore-zk|audit-report)\.json$|zetaphy-chain/hyperlane/(saphan-(chains|routes)|immune-network)\.json$)'
           out snap '^(zetaphy-snap/|zetaphy-network/src/pqtx\.js$)'
           out launch '^(zetaphy-launch/|zetaphy-network/(src/|artifacts/|package(-lock)?\.json$)|zetaphy-(dex|nft)/web/deployments\.json$|zetaphy-explorer/config\.json$|zetaphy-wallet/index\.html$|zetaphy-snap/snap\.config\.js$)'
           # the DLMM devnet test (in the zetaphy-chain job, which builds zetaphyd): when the DLMM contracts, their CLI or test change
@@ -268,6 +270,30 @@ jobs:
       - name: Neuro Guard extension in Chromium (sites and summary.json served locally)
         working-directory: zetaphy-extension
         run: node test/e2e.playwright.mjs
+
+  zetaphy-create:
+    name: zetaphy-create (safe token factory)
+    needs: changes
+    if: needs.changes.outputs.create == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install (the factory, and Neuro for its own reading of a made token)
+        run: npm ci --no-audit --no-fund --prefix zetaphy-create && npm ci --no-audit --no-fund --prefix zetaphy-neuro
+
+      - name: Unit tests (reproducible build, in-memory EVM, permit, Neuro reads a made token)
+        working-directory: zetaphy-create
+        run: npm test
 
   zetaphy-verify:
     name: zetaphy-verify (unit tests)
