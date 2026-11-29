@@ -32,7 +32,7 @@ import { Contract, ContractFactory, encodeBytes32String, formatEther, formatUnit
 import { outputs, assertNoSecrets } from './runner.js';
 import { later, isLater, real, ref, resolveArgs, dep, deployOne } from './plan.js';
 import { addedPlans, addedSteps, verifyAdded, MAINNET_EXCLUDED } from './mainnetall.js';
-import { aiConfig, aiRoleHolders, aiPlans, aiSteps, verifyAi, contractsStep } from './mainnetai.js';
+import { aiConfig, aiRoleHolders, aiPlans, aiSteps, aiOracleStep, verifyAi, contractsStep } from './mainnetai.js';
 import { appsConfig, appsRoleHolders, appPlans, appSteps, verifyApps } from './mainnetapps.js';
 import { launchSteps, art, NET, haveCode, signer, wait, same, bridgeOpen, BRIDGE_GATES, adminRoles, guardianRoles, ROOT, GOV_MODULE, EVM_CHAIN_ID as TESTNET_EVM_CHAIN_ID } from './steps.js';
 
@@ -299,6 +299,7 @@ function mainnetPlans() {
     verify: () => ({ deploys: [], calls: ['(checks) every role on every contract of this run: the timelock, the guardian multisig, the gov module or nobody; never an EOA or the deployer'] }),
     ...addedPlans(),
     ...aiPlans(),
+    aioracle: aiOracleStep().plan,
     ...appPlans(),
     contracts: contractsStep().plan,
   };
@@ -450,6 +451,7 @@ export function mainnetSteps() {
     ...addedSteps(),
     // the AI map's contracts (src/mainnetai.js), then the addresses the web apps read
     ...aiSteps(),
+    aiOracleStep(),
     // the hub's offline, audit, quantum and immune tabs' contracts (src/mainnetapps.js)
     ...appSteps(),
     contractsStep(),
