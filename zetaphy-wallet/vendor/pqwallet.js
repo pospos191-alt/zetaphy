@@ -682,6 +682,7 @@ var MAX_CONSENT_SECONDS = 86400;
 var PQ_LOCK_ADDRESS = "0x0000000000000000000000000000000000005051";
 var STAKING_PRECOMPILE = "0x0000000000000000000000000000000000000800";
 var DISTRIBUTION_PRECOMPILE = "0x0000000000000000000000000000000000000801";
+var GOV_PRECOMPILE = "0x0000000000000000000000000000000000000805";
 var MLDSA_PUBKEY_TYPE = "mldsa44";
 var SIGN_MODE_DIRECT = 1;
 var DEFAULT_GAS_LIMIT = 400000n;
@@ -1113,6 +1114,17 @@ function stakingCall({ action, delegator, validator, amount, prefix = PREFIX }) 
   const args = [["address", toChecksumHex(addressBytes(delegator, prefix))], ["string", validatorAddress(validator, prefix + "valoper")]];
   if (action !== "withdrawRewards") args.push(["uint256", positive(amount, "amount")]);
   return { to: action === "withdrawRewards" ? DISTRIBUTION_PRECOMPILE : STAKING_PRECOMPILE, data: abiCall(sig, args) };
+}
+var VOTE_OPTIONS = { yes: 1, abstain: 2, no: 3, no_with_veto: 4 };
+function govVoteCall({ voter, proposalId, option, metadata = "", prefix = PREFIX }) {
+  const id2 = BigInt(proposalId);
+  if (id2 <= 0n || id2 >= 2n ** 64n) throw new Error("proposal id must be a whole number from 1 (uint64)");
+  const opt = typeof option === "string" ? VOTE_OPTIONS[option.toLowerCase().replace(/-/g, "_")] : option;
+  if (![1, 2, 3, 4].includes(opt)) throw new Error(`vote option must be one of ${Object.keys(VOTE_OPTIONS).join(", ")}`);
+  return { to: GOV_PRECOMPILE, data: abiCall(
+    "vote(address,uint64,uint8,string)",
+    [["address", toChecksumHex(addressBytes(voter, prefix))], ["uint64", id2], ["uint8", opt], ["string", metadata]]
+  ) };
 }
 function buildTx({
   publicKey,
@@ -4666,6 +4678,7 @@ export {
   DISCLAIMER,
   DISTRIBUTION_PRECOMPILE,
   EVM_CALL_GAS_OVERHEAD,
+  GOV_PRECOMPILE,
   MAX_CONSENT_SECONDS,
   MAX_EVM_GAS_LIMIT,
   MIN_EVM_GAS_LIMIT,
@@ -4692,6 +4705,7 @@ export {
   STAKING_PRECOMPILE,
   THREAT_SEL,
   VALOPER_PREFIX,
+  VOTE_OPTIONS,
   addressBytes,
   addressKey,
   buildSendTx,
@@ -4727,6 +4741,7 @@ export {
   encodeTxRaw,
   formatZeta,
   fromBech32,
+  govVoteCall,
   headerHash,
   hexToBytes2 as hexToBytes,
   keccak_256,
