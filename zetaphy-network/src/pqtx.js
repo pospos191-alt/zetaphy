@@ -50,6 +50,8 @@ export const PQ_LOCK_ADDRESS = '0x0000000000000000000000000000000000005051';
 /** Cosmos EVM's staking and distribution precompiles (how a locked account stakes, through as_owner). */
 export const STAKING_PRECOMPILE = '0x0000000000000000000000000000000000000800';
 export const DISTRIBUTION_PRECOMPILE = '0x0000000000000000000000000000000000000801';
+/** cosmos/evm gov precompile: vote(address voter, uint64 proposalId, uint8 option, string metadata). */
+export const GOV_PRECOMPILE = '0x0000000000000000000000000000000000000805';
 /** zetaphy_pqAccount's pubKeyType for an ML-DSA-44 account. */
 export const MLDSA_PUBKEY_TYPE = 'mldsa44';
 export const SIGN_MODE_DIRECT = 1;
@@ -585,6 +587,23 @@ export function stakingCall({ action, delegator, validator, amount, prefix = PRE
   const args = [['address', toChecksumHex(addressBytes(delegator, prefix))], ['string', validatorAddress(validator, prefix + 'valoper')]];
   if (action !== 'withdrawRewards') args.push(['uint256', positive(amount, 'amount')]);
   return { to: action === 'withdrawRewards' ? DISTRIBUTION_PRECOMPILE : STAKING_PRECOMPILE, data: abiCall(sig, args) };
+}
+
+/** Gov vote options as the gov precompile numbers them (cosmos.gov.v1 VoteOption). */
+export const VOTE_OPTIONS = { yes: 1, abstain: 2, no: 3, no_with_veto: 4 };
+
+/**
+ * { to, data } for the gov precompile's vote(voter, proposalId, option, metadata). The precompile
+ * requires msg.sender = voter, so a controller votes for a quantum-locked account with as_owner = voter
+ * (the only way such an account can still vote: its own key is refused for every tx).
+ */
+export function govVoteCall({ voter, proposalId, option, metadata = '', prefix = PREFIX }) {
+  const id = BigInt(proposalId);
+  if (id <= 0n || id >= 2n ** 64n) throw new Error('proposal id must be a whole number from 1 (uint64)');
+  const opt = typeof option === 'string' ? VOTE_OPTIONS[option.toLowerCase().replace(/-/g, '_')] : option;
+  if (![1, 2, 3, 4].includes(opt)) throw new Error(`vote option must be one of ${Object.keys(VOTE_OPTIONS).join(', ')}`);
+  return { to: GOV_PRECOMPILE, data: abiCall('vote(address,uint64,uint8,string)',
+    [['address', toChecksumHex(addressBytes(voter, prefix))], ['uint64', id], ['uint8', opt], ['string', metadata]]) };
 }
 
 // ---- build and sign ----
