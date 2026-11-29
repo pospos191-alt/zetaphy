@@ -552,6 +552,28 @@ test('CLI: zetaphy pq native and pq native send', async () => {
   }
 });
 
+test('CLI: pq native works on mainnet (3659) and expects zetaphy_3659-1 there; other chains refused', async () => {
+  const serve = (evmId, cosmosId) => createServer(async (req, res) => {
+    let body = '';
+    for await (const c of req) body += c;
+    const { id, method, params } = JSON.parse(body);
+    const result = method === 'eth_chainId' ? evmId
+      : method === 'zetaphy_pqAccount' ? (() => { const a = normalizeAddress(params[0]); return { address: a.bech32, hex: a.hex, chainId: cosmosId, denom: DENOM, exists: false, accountNumber: null, sequence: null }; })()
+        : method === 'eth_getBalance' ? '0x0' : null;
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id, result }));
+  });
+  const { main } = await import('../cli.js');
+  const run = async (srv, env = {}) => {
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const lines = [];
+    try { await main(['pq', 'native', '--rpc', `http://127.0.0.1:${srv.address().port}`], env, (l) => lines.push(l)); return lines.join('\n'); } finally { srv.close(); }
+  };
+  assert.match(await run(serve('0xe4b', 'zetaphy_3659-1')), /native PQ account[\s\S]*not on chain yet/, 'mainnet: works');
+  await assert.rejects(run(serve('0xe4b', CHAIN_ID)), /the node is on zetaphy_77390-1, not zetaphy_3659-1/, 'mainnet RPC: the mainnet chain id is expected');
+  assert.match(await run(serve('0xe4b', 'zetaphy_9-1'), { ZETAPHY_CHAIN_ID: 'zetaphy_9-1' }), /native PQ account/, 'ZETAPHY_CHAIN_ID wins');
+  await assert.rejects(run(serve('0x1', 'x')), /that RPC is chain 1/, 'another chain: refused');
+});
+
 test('CLI: pq native call, token-send, token-balance, stake, unstake, rewards, vote', async () => {
   const node = fakeNode();
   const answer = async ({ id, method, params }) => {

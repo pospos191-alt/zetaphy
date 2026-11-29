@@ -355,6 +355,7 @@ export function neuroCall(action, value) {
 const EVM_CHAIN_ID = 77390n;
 /** ZETAPHY mainnet (zetaphy_3659-1). */
 const MAINNET_EVM_CHAIN_ID = 3659n;
+const MAINNET_COSMOS_CHAIN_ID = 'zetaphy_3659-1';
 export const MAINNET_RPC = 'https://129-221-199-191.sslip.io';
 /**
  * The commands whose contracts are deployed on mainnet (NeuroJobs, NeuroControl, RewardVault in
@@ -899,11 +900,13 @@ export async function main(argv = process.argv.slice(2), env = process.env, writ
       throw new Error(`--gas (EVM gas) must be between ${MIN_EVM_GAS_LIMIT} and ${MAX_EVM_GAS_LIMIT}`);
     }
 
-    const provider = await connectRpc(s);
+    // Native PQ accounts are a chain feature: mainnet (3659) or a local devnet.
+    const provider = await connectRpc(s, { chains: RUNNER_CHAINS });
     // lock-ecdsa to a given controller needs no ML-DSA seed on this machine.
     const pq = sub === 'lock-ecdsa' && args.controller ? null : loadOrCreatePq();
-    // ZETAPHY_CHAIN_ID: the Cosmos chain id to expect (default zetaphy_77390-1, a local devnet's; mainnet: zetaphy_3659-1).
-    const client = pqClient((method, params) => provider.send(method, params), process.env.ZETAPHY_CHAIN_ID ? { chainId: process.env.ZETAPHY_CHAIN_ID } : {});
+    // The Cosmos chain id to expect: ZETAPHY_CHAIN_ID, else mainnet's (zetaphy_3659-1) on chain 3659, else a devnet's (zetaphy_77390-1).
+    const cosmosChainId = env.ZETAPHY_CHAIN_ID ?? ((await provider.getNetwork()).chainId === MAINNET_EVM_CHAIN_ID ? MAINNET_COSMOS_CHAIN_ID : undefined);
+    const client = pqClient((method, params) => provider.send(method, params), cosmosChainId ? { chainId: cosmosChainId } : {});
     const me = pq ? pqAddress(pq.publicKeyBytes) : null;
     const signer = pq ? { publicKey: pq.publicKeyBytes, sign: pq.signBytes } : null;
     const signed = `signed with ML-DSA-${PQ_VARIANT}`;
