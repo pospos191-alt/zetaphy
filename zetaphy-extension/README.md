@@ -36,7 +36,7 @@ manifest.json          MV3 (Chrome service worker + Firefox background scripts)
 src/detect.js          pure: page URL -> token or pool, pool API answer -> token, summary.json validation, card words (9 languages)
 src/background.js      the only network code (10-minute memory cache)
 src/content.js         the card
-scripts/check.mjs      static checks;  scripts/zip.sh  the store upload (dist/neuro-guard-<version>.zip)
+scripts/check.mjs      static checks;  scripts/zip.sh  the store uploads (dist/neuro-guard-firefox-<version>.zip, dist/neuro-guard-chromium-<version>.zip)
 test/extension.test.mjs  unit tests (the service worker in a VM with a fake chrome and fetch)
 test/e2e.playwright.mjs  the unpacked extension in Chromium with the sites and summary.json served locally
 ```
@@ -44,7 +44,7 @@ test/e2e.playwright.mjs  the unpacked extension in Chromium with the sites and s
 ```
 npm test                 # check + unit tests
 npm run test:browser     # Chromium (CHROMIUM_PATH optional)
-npm run zip              # dist/neuro-guard-0.1.0.zip for the Chrome Web Store / Firefox Add-ons
+npm run zip              # dist/neuro-guard-firefox-0.1.0.zip (Firefox Add-ons), dist/neuro-guard-chromium-0.1.0.zip (Edge Add-ons, Chrome Web Store)
 ```
 
 ## Publishing (the owner)
