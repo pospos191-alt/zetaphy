@@ -17,6 +17,9 @@ ok(!m.optional_host_permissions && !m.externally_connectable && !m.web_accessibl
 const SITES = ["https://dexscreener.com/*", "https://www.geckoterminal.com/*", "https://pancakeswap.finance/*", "https://app.uniswap.org/*", "https://etherscan.io/*", "https://bscscan.com/*", "https://basescan.org/*", "https://arbiscan.io/*"];
 ok(m.content_scripts.length === 1 && JSON.stringify(m.content_scripts[0].matches) === JSON.stringify(SITES), "content script sites changed: update scripts/check.mjs, README and PRIVACY together");
 ok(m.description.length <= 132, "description longer than 132 (Chrome Web Store)");
+// Firefox requires the data a new add-on sends to be declared: the token / pool address of the page it runs on.
+ok(JSON.stringify(m.browser_specific_settings?.gecko?.data_collection_permissions) === JSON.stringify({ required: ["browsingActivity"] }),
+  "gecko.data_collection_permissions must declare exactly { required: [\"browsingActivity\"] } (the page's token address is sent)");
 const files = [m.background.service_worker, ...m.background.scripts, ...Object.values(m.icons), ...m.content_scripts.flatMap((c) => c.js)];
 for (const f of files) ok(existsSync(root + f), `missing file ${f}`);
 
