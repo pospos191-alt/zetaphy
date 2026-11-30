@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Use ZETAPHY AI</title>
+<meta name="description" content="Use Neuro, ZETAPHY's open token checker, from anywhere: the web, a browser add-on, AI assistants (MCP), apps (JSON, SDK, RSS), smart contracts (ThreatRegistry, the AI precompile) and other chains. Free, no key.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/ai.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZETAPHY">
+<meta property="og:title" content="Use ZETAPHY AI">
+<meta property="og:description" content="Neuro's token checks for people, AI assistants, apps and smart contracts. Free, no key.">
+<meta property="og:url" content="https://app.sawasdeecoin.com/ai.html">
+<meta property="og:image" content="https://app.sawasdeecoin.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<script type="module" src="ai-page.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Use ZETAPHY AI</h1>
+  <p class="lede" data-t="lede"></p>
+
+  <section aria-labelledby="h-web">
+    <h2 id="h-web" data-t="webTitle"></h2>
+    <p data-t="webBody"></p>
+    <p><a class="btn" href="https://neuro.sawasdeecoin.com/web/" target="_blank" rel="noopener noreferrer" data-t="webLink"></a>
+       <a class="btn ghost" href="https://neuro.sawasdeecoin.com/reports/" target="_blank" rel="noopener noreferrer" data-t="reportsLink"></a></p>
+  </section>
+
+  <section aria-labelledby="h-ext">
+    <h2 id="h-ext" data-t="extTitle"></h2>
+    <p data-t="extBody"></p>
+    <p><a href="https://github.com/pospos191-alt/zetaphy/tree/main/zetaphy-extension" target="_blank" rel="noopener noreferrer" data-t="extLink"></a></p>
+  </section>
+
+  <section aria-labelledby="h-mcp">
+    <h2 id="h-mcp" data-t="mcpTitle"></h2>
+    <p data-t="mcpBody"></p>
+    <pre class="mono">{ "mcpServers": { "zetaphy-neuro": { "command": "npx", "args": ["-y", "@zetaphy/mcp"] } } }</pre>
+    <p data-t="mcpClaude"></p>
+    <pre class="mono">claude mcp add zetaphy-neuro -- npx -y @zetaphy/mcp</pre>
+  </section>
+
+  <section aria-labelledby="h-app">
+    <h2 id="h-app" data-t="appTitle"></h2>
+    <p data-t="appBody"></p>
+    <pre class="mono">const r = await fetch(`https://neuro.sawasdeecoin.com/reports/bsc/${address}/summary.json`);
+if (r.ok) {
+  const { level, en } = await r.json();   // level, en.title, en.lines
+}</pre>
+    <p data-t="appSdk"></p>
+    <pre class="mono">import { createNeuro } from '@zetaphy/sdk';      // npm i @zetaphy/sdk
+const neuro = createNeuro();
+await neuro.isFlagged({ chainId: 56, address: token }); // { flagged, reason }</pre>
+    <p data-t="appRss"></p>
+    <pre class="mono">https://neuro.sawasdeecoin.com/reports/feed.xml</pre>
+  </section>
+
+  <section aria-labelledby="h-sol">
+    <h2 id="h-sol" data-t="solTitle"></h2>
+    <p data-t="solBody"></p>
+    <pre class="mono">import "@zetaphy/sdk/contracts/IThreatRegistry.sol";
+
+(bool flagged, ) = IThreatRegistry(0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139)
+    .isContractFlagged(token);
+require(!flagged, "flagged by Neuro");</pre>
+    <p data-t="solAi"></p>
+    <pre class="mono">import "@zetaphy/sdk/contracts/IAiModel.sol";
+
+uint16 bps = IAiModel(0x0000000000000000000000000000000000000902).score(features);</pre>
+    <p data-t="solJobs"></p>
+  </section>
+
+  <section aria-labelledby="h-x">
+    <h2 id="h-x" data-t="xTitle"></h2>
+    <p data-t="xBody"></p>
+  </section>
+
+  <section aria-labelledby="h-note">
+    <h2 id="h-note" data-t="noteTitle"></h2>
+    <p data-t="noteBody"></p>
+    <p><a href="https://github.com/pospos191-alt/zetaphy" target="_blank" rel="noopener noreferrer" data-t="code"></a></p>
+  </section>
+
+  <p><a href="build.html" data-t="build"></a> · <a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>

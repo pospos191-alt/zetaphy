@@ -8,7 +8,7 @@ export const BT = {
     toolsTitle: '4. Deploy your own contracts', remix: 'Remix (in the browser): Environment = Injected Provider, wallet on ZETAPHY, then Deploy.', hardhat: 'Hardhat: add the network to hardhat.config.js:', foundry: 'Foundry:', ethers: 'ethers.js:',
     ideasTitle: 'What people build', ideas1: 'Tokens and community coins (ERC-20).', ideas2: 'NFTs and game items (ERC-721, ERC-1155).', ideas3: 'Games: keep items and scores in contracts, the game itself on the web. For randomness use a commit-reveal scheme, never block values alone.', ideas4: 'DeFi: ZETAPHY\'s DEX (factory and router are on mainnet) for pools.',
     safeTitle: 'Make it trusted', safe1: 'Neuro checks every contract for free. Give up owner powers you do not need; buyers see it.', safe2: 'Verify your source so anyone can read it.', neuroLink: 'Check a contract with Neuro',
-    devTitle: 'For apps and AI agents', dev1: '@zetaphy/sdk: ZETAPHY\'s on-chain threat flags and Neuro checks from any app.', dev2: '@zetaphy/mcp: Neuro for AI assistants (Claude, Cursor, VS Code).', code: 'Source code on GitHub', back: 'Back to the app',
+    devTitle: 'For apps and AI agents', dev1: '@zetaphy/sdk: ZETAPHY\'s on-chain threat flags and Neuro checks from any app.', dev2: '@zetaphy/mcp: Neuro for AI assistants (Claude, Cursor, VS Code).', aiLink: 'Every way to use Neuro (web, MCP, apps, contracts)', code: 'Source code on GitHub', back: 'Back to the app',
   },
   th: {
     title: 'สร้างบน ZETAPHY', lede: 'ZETAPHY mainnet เป็นเชน EVM ใครก็ deploy contract ได้ ไม่ต้องขออนุญาต ใช้เครื่องมือเดิมที่คุ้นเคยได้เลย',
@@ -18,7 +18,7 @@ export const BT = {
     toolsTitle: '4. Deploy contract ของคุณเอง', remix: 'Remix (ในเบราว์เซอร์): Environment = Injected Provider ตั้งกระเป๋าเป็น ZETAPHY แล้วกด Deploy', hardhat: 'Hardhat: เพิ่มเครือข่ายใน hardhat.config.js:', foundry: 'Foundry:', ethers: 'ethers.js:',
     ideasTitle: 'คนสร้างอะไรกันบ้าง', ideas1: 'เหรียญและเหรียญชุมชน (ERC-20)', ideas2: 'NFT และไอเทมเกม (ERC-721, ERC-1155)', ideas3: 'เกม: เก็บไอเทมและคะแนนใน contract ตัวเกมอยู่บนเว็บ ถ้าต้องสุ่มให้ใช้แบบ commit-reveal ห้ามใช้ค่าจากบล็อกอย่างเดียว', ideas4: 'DeFi: ใช้ DEX ของ ZETAPHY (factory และ router อยู่บน mainnet แล้ว) เปิด pool',
     safeTitle: 'ทำให้คนเชื่อถือ', safe1: 'Neuro ตรวจทุก contract ฟรี สละสิทธิ์เจ้าของที่ไม่จำเป็น ผู้ซื้อจะเห็น', safe2: 'Verify source code ให้ทุกคนอ่านได้', neuroLink: 'ตรวจ contract ด้วย Neuro',
-    devTitle: 'สำหรับแอปและ AI agent', dev1: '@zetaphy/sdk: ธงภัยคุกคามบนเชน ZETAPHY และการตรวจของ Neuro จากแอปใดก็ได้', dev2: '@zetaphy/mcp: Neuro สำหรับผู้ช่วย AI (Claude, Cursor, VS Code)', code: 'โค้ดบน GitHub', back: 'กลับไปที่แอป',
+    devTitle: 'สำหรับแอปและ AI agent', dev1: '@zetaphy/sdk: ธงภัยคุกคามบนเชน ZETAPHY และการตรวจของ Neuro จากแอปใดก็ได้', dev2: '@zetaphy/mcp: Neuro สำหรับผู้ช่วย AI (Claude, Cursor, VS Code)', aiLink: 'ทุกวิธีใช้ Neuro (เว็บ, MCP, แอป, สัญญา)', code: 'โค้ดบน GitHub', back: 'กลับไปที่แอป',
   },
   zh: {
     title: '在 ZETAPHY 上构建', lede: 'ZETAPHY 主网是 EVM 链：任何人都可以部署合约，无需许可。使用你熟悉的工具即可。',
@@ -28,7 +28,7 @@ export const BT = {
     toolsTitle: '4. 部署你自己的合约', remix: 'Remix（浏览器中）：Environment = Injected Provider，钱包切到 ZETAPHY，然后 Deploy。', hardhat: 'Hardhat：在 hardhat.config.js 中添加网络：', foundry: 'Foundry：', ethers: 'ethers.js：',
     ideasTitle: '大家在构建什么', ideas1: '代币和社区币（ERC-20）。', ideas2: 'NFT 和游戏道具（ERC-721、ERC-1155）。', ideas3: '游戏：道具和分数放在合约中，游戏本身在网页上。需要随机数时使用 commit-reveal，切勿只用区块数据。', ideas4: 'DeFi：使用 ZETAPHY 的 DEX（工厂和路由已在主网）创建池子。',
     safeTitle: '让它值得信任', safe1: 'Neuro 免费检查每个合约。放弃不需要的所有者权限，买家会看到。', safe2: '验证你的源代码，让任何人都能阅读。', neuroLink: '用 Neuro 检查合约',
-    devTitle: '面向应用和 AI 代理', dev1: '@zetaphy/sdk：从任何应用读取 ZETAPHY 链上威胁标记和 Neuro 检查。', dev2: '@zetaphy/mcp：面向 AI 助手（Claude、Cursor、VS Code）的 Neuro。', code: 'GitHub 上的源代码', back: '返回应用',
+    devTitle: '面向应用和 AI 代理', dev1: '@zetaphy/sdk：从任何应用读取 ZETAPHY 链上威胁标记和 Neuro 检查。', dev2: '@zetaphy/mcp：面向 AI 助手（Claude、Cursor、VS Code）的 Neuro。', aiLink: '使用 Neuro 的所有方式（网页、MCP、应用、合约）', code: 'GitHub 上的源代码', back: '返回应用',
   },
   es: {
     title: 'Construye en ZETAPHY', lede: 'La mainnet de ZETAPHY es una cadena EVM: cualquiera puede desplegar contratos, sin permiso. Usa las herramientas que ya conoces.',
@@ -38,7 +38,7 @@ export const BT = {
     toolsTitle: '4. Despliega tus propios contratos', remix: 'Remix (en el navegador): Environment = Injected Provider, billetera en ZETAPHY y luego Deploy.', hardhat: 'Hardhat: añade la red en hardhat.config.js:', foundry: 'Foundry:', ethers: 'ethers.js:',
     ideasTitle: 'Qué se construye', ideas1: 'Tokens y monedas comunitarias (ERC-20).', ideas2: 'NFT y objetos de juego (ERC-721, ERC-1155).', ideas3: 'Juegos: objetos y puntuaciones en contratos, el juego en la web. Para aleatoriedad usa commit-reveal, nunca solo datos del bloque.', ideas4: 'DeFi: el DEX de ZETAPHY (factory y router están en mainnet) para pools.',
     safeTitle: 'Hazlo confiable', safe1: 'Neuro revisa cualquier contrato gratis. Renuncia a los poderes de dueño que no necesites; los compradores lo verán.', safe2: 'Verifica tu código fuente para que cualquiera pueda leerlo.', neuroLink: 'Revisar un contrato con Neuro',
-    devTitle: 'Para apps y agentes de IA', dev1: '@zetaphy/sdk: las alertas on-chain de ZETAPHY y las revisiones de Neuro desde cualquier app.', dev2: '@zetaphy/mcp: Neuro para asistentes de IA (Claude, Cursor, VS Code).', code: 'Código fuente en GitHub', back: 'Volver a la app',
+    devTitle: 'Para apps y agentes de IA', dev1: '@zetaphy/sdk: las alertas on-chain de ZETAPHY y las revisiones de Neuro desde cualquier app.', dev2: '@zetaphy/mcp: Neuro para asistentes de IA (Claude, Cursor, VS Code).', aiLink: 'Todas las formas de usar Neuro (web, MCP, apps, contratos)', code: 'Código fuente en GitHub', back: 'Volver a la app',
   },
   ko: {
     title: 'ZETAPHY에서 만들기', lede: 'ZETAPHY 메인넷은 EVM 체인입니다: 누구나 허가 없이 컨트랙트를 배포할 수 있습니다. 익숙한 도구를 그대로 쓰세요.',
@@ -48,7 +48,7 @@ export const BT = {
     toolsTitle: '4. 직접 컨트랙트 배포', remix: 'Remix (브라우저): Environment = Injected Provider, 지갑을 ZETAPHY로 하고 Deploy.', hardhat: 'Hardhat: hardhat.config.js에 네트워크 추가:', foundry: 'Foundry:', ethers: 'ethers.js:',
     ideasTitle: '무엇을 만드나요', ideas1: '토큰과 커뮤니티 코인 (ERC-20).', ideas2: 'NFT와 게임 아이템 (ERC-721, ERC-1155).', ideas3: '게임: 아이템과 점수는 컨트랙트에, 게임은 웹에. 무작위가 필요하면 commit-reveal을 쓰고 블록 값만 쓰지 마세요.', ideas4: 'DeFi: ZETAPHY DEX (팩토리와 라우터가 메인넷에 있음)로 풀 만들기.',
     safeTitle: '신뢰받게 만들기', safe1: 'Neuro가 모든 컨트랙트를 무료로 검사합니다. 필요 없는 소유자 권한은 포기하세요. 구매자가 봅니다.', safe2: '누구나 읽을 수 있게 소스를 검증하세요.', neuroLink: 'Neuro로 컨트랙트 검사',
-    devTitle: '앱과 AI 에이전트용', dev1: '@zetaphy/sdk: 어떤 앱에서든 ZETAPHY 온체인 위협 표시와 Neuro 검사.', dev2: '@zetaphy/mcp: AI 어시스턴트(Claude, Cursor, VS Code)용 Neuro.', code: 'GitHub 소스 코드', back: '앱으로 돌아가기',
+    devTitle: '앱과 AI 에이전트용', dev1: '@zetaphy/sdk: 어떤 앱에서든 ZETAPHY 온체인 위협 표시와 Neuro 검사.', dev2: '@zetaphy/mcp: AI 어시스턴트(Claude, Cursor, VS Code)용 Neuro.', aiLink: 'Neuro를 사용하는 모든 방법 (웹, MCP, 앱, 컨트랙트)', code: 'GitHub 소스 코드', back: '앱으로 돌아가기',
   },
   ja: {
     title: 'ZETAPHY で開発する', lede: 'ZETAPHY メインネットは EVM チェーンです：誰でも許可なくコントラクトをデプロイできます。いつものツールをそのまま使えます。',
@@ -58,7 +58,7 @@ export const BT = {
     toolsTitle: '4. 自分のコントラクトをデプロイ', remix: 'Remix（ブラウザー）：Environment = Injected Provider、ウォレットを ZETAPHY にして Deploy。', hardhat: 'Hardhat：hardhat.config.js にネットワークを追加：', foundry: 'Foundry：', ethers: 'ethers.js：',
     ideasTitle: '何が作られているか', ideas1: 'トークンとコミュニティコイン（ERC-20）。', ideas2: 'NFT とゲームアイテム（ERC-721、ERC-1155）。', ideas3: 'ゲーム：アイテムとスコアはコントラクトに、ゲーム本体はウェブに。乱数は commit-reveal を使い、ブロックの値だけに頼らないでください。', ideas4: 'DeFi：ZETAPHY の DEX（ファクトリーとルーターはメインネットにあります）でプール。',
     safeTitle: '信頼されるために', safe1: 'Neuro はどのコントラクトも無料でチェックします。不要なオーナー権限は放棄しましょう。購入者に見えます。', safe2: 'ソースを検証して誰でも読めるようにしましょう。', neuroLink: 'Neuro でコントラクトをチェック',
-    devTitle: 'アプリと AI エージェント向け', dev1: '@zetaphy/sdk：どのアプリからでも ZETAPHY のオンチェーン脅威フラグと Neuro チェック。', dev2: '@zetaphy/mcp：AI アシスタント（Claude、Cursor、VS Code）向け Neuro。', code: 'GitHub のソースコード', back: 'アプリに戻る',
+    devTitle: 'アプリと AI エージェント向け', dev1: '@zetaphy/sdk：どのアプリからでも ZETAPHY のオンチェーン脅威フラグと Neuro チェック。', dev2: '@zetaphy/mcp：AI アシスタント（Claude、Cursor、VS Code）向け Neuro。', aiLink: 'Neuro のすべての使い方（ウェブ、MCP、アプリ、コントラクト）', code: 'GitHub のソースコード', back: 'アプリに戻る',
   },
   ru: {
     title: 'Разработка на ZETAPHY', lede: 'Mainnet ZETAPHY — это EVM-сеть: любой может развернуть контракт без разрешения. Используйте привычные инструменты.',
@@ -68,7 +68,7 @@ export const BT = {
     toolsTitle: '4. Свои контракты', remix: 'Remix (в браузере): Environment = Injected Provider, кошелёк в ZETAPHY, затем Deploy.', hardhat: 'Hardhat: добавьте сеть в hardhat.config.js:', foundry: 'Foundry:', ethers: 'ethers.js:',
     ideasTitle: 'Что строят', ideas1: 'Токены и монеты сообществ (ERC-20).', ideas2: 'NFT и игровые предметы (ERC-721, ERC-1155).', ideas3: 'Игры: предметы и очки в контрактах, сама игра — в вебе. Для случайности используйте commit-reveal, а не только данные блока.', ideas4: 'DeFi: DEX ZETAPHY (фабрика и роутер уже в mainnet) для пулов.',
     safeTitle: 'Заслужите доверие', safe1: 'Neuro бесплатно проверяет любой контракт. Откажитесь от ненужных прав владельца — покупатели это увидят.', safe2: 'Верифицируйте исходный код, чтобы его мог прочитать любой.', neuroLink: 'Проверить контракт в Neuro',
-    devTitle: 'Для приложений и ИИ-агентов', dev1: '@zetaphy/sdk: ончейн-метки угроз ZETAPHY и проверки Neuro из любого приложения.', dev2: '@zetaphy/mcp: Neuro для ИИ-ассистентов (Claude, Cursor, VS Code).', code: 'Исходный код на GitHub', back: 'Назад в приложение',
+    devTitle: 'Для приложений и ИИ-агентов', dev1: '@zetaphy/sdk: ончейн-метки угроз ZETAPHY и проверки Neuro из любого приложения.', dev2: '@zetaphy/mcp: Neuro для ИИ-ассистентов (Claude, Cursor, VS Code).', aiLink: 'Все способы пользоваться Neuro (сайт, MCP, приложения, контракты)', code: 'Исходный код на GitHub', back: 'Назад в приложение',
   },
   vi: {
     title: 'Xây dựng trên ZETAPHY', lede: 'Mainnet ZETAPHY là chuỗi EVM: ai cũng có thể triển khai hợp đồng, không cần xin phép. Dùng công cụ bạn đã quen.',
@@ -78,6 +78,6 @@ export const BT = {
     toolsTitle: '4. Triển khai hợp đồng của bạn', remix: 'Remix (trong trình duyệt): Environment = Injected Provider, ví ở ZETAPHY, rồi Deploy.', hardhat: 'Hardhat: thêm mạng vào hardhat.config.js:', foundry: 'Foundry:', ethers: 'ethers.js:',
     ideasTitle: 'Mọi người xây gì', ideas1: 'Token và đồng cộng đồng (ERC-20).', ideas2: 'NFT và vật phẩm game (ERC-721, ERC-1155).', ideas3: 'Game: vật phẩm và điểm trong hợp đồng, game chạy trên web. Cần ngẫu nhiên thì dùng commit-reveal, đừng chỉ dùng giá trị khối.', ideas4: 'DeFi: DEX của ZETAPHY (factory và router đã có trên mainnet) để tạo pool.',
     safeTitle: 'Tạo sự tin cậy', safe1: 'Neuro kiểm tra mọi hợp đồng miễn phí. Bỏ các quyền chủ sở hữu không cần thiết; người mua sẽ thấy.', safe2: 'Xác minh mã nguồn để ai cũng đọc được.', neuroLink: 'Kiểm tra hợp đồng bằng Neuro',
-    devTitle: 'Cho ứng dụng và AI agent', dev1: '@zetaphy/sdk: cờ đe dọa on-chain của ZETAPHY và kiểm tra Neuro từ bất kỳ ứng dụng nào.', dev2: '@zetaphy/mcp: Neuro cho trợ lý AI (Claude, Cursor, VS Code).', code: 'Mã nguồn trên GitHub', back: 'Quay lại ứng dụng',
+    devTitle: 'Cho ứng dụng và AI agent', dev1: '@zetaphy/sdk: cờ đe dọa on-chain của ZETAPHY và kiểm tra Neuro từ bất kỳ ứng dụng nào.', dev2: '@zetaphy/mcp: Neuro cho trợ lý AI (Claude, Cursor, VS Code).', aiLink: 'Mọi cách dùng Neuro (web, MCP, ứng dụng, hợp đồng)', code: 'Mã nguồn trên GitHub', back: 'Quay lại ứng dụng',
   },
 };

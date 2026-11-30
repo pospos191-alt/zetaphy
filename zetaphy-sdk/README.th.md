@@ -34,3 +34,15 @@ const job = await neuro.waitForJob(id);                         // { status: 'do
 ถ้าจะนำโค้ดของ Neuro ไปรันเป็นเครือข่ายแยก หรือทำบริการคู่แข่งที่ไม่ผ่าน ZETAPHY ต้องขอสัญญาอนุญาตเชิงพาณิชย์จากเจ้าของ
 
 วันที่ 24 ต.ค. 2030 โค้ดจะเปลี่ยนเป็น GPL-2.0-or-later
+
+## Interface ภาษา Solidity (สำหรับ contract บน ZETAPHY)
+
+`contracts/IThreatRegistry.sol` (เช็กว่า contract, ที่อยู่บนเชนอื่น หรือ code hash ถูกตั้งธงหรือไม่ และเพราะอะไร) และ
+`contracts/IAiModel.sol` (AI precompile `0x…0902`: `score(features)` เป็น basis point และ `model()`) พร้อมที่อยู่บน
+mainnet เป็นค่าคงที่:
+
+```solidity
+import "@zetaphy/sdk/contracts/IThreatRegistry.sol";
+(bool flagged, ) = IThreatRegistry(0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139).isContractFlagged(token);
+require(!flagged, "flagged by Neuro");
+```
