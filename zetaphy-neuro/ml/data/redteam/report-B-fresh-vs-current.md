@@ -1,40 +1,43 @@
 # Neuro red-team report
 
-Seed `neuro-redteam-B`, model `nml-3ab3cd303911`. 160 scam variants built, compiled and read by Neuro (rules + buy/sell simulation on an in-memory EVM) and the model.
+Seed `rt-2026-W49-fresh`, model `nml-0e4c0d32debc`. 160 scam variants built, compiled and read by Neuro (rules + buy/sell simulation on an in-memory EVM) and the model.
 An **evasion** is a scam whose shown level stays below "medium".
 
 | | caught by rules + simulation | caught with the model |
 |---|---:|---:|
-| all | 56% | 97% |
-| family:blacklist-trap (11) | 36% | 100% |
-| family:dormant-fee (15) | 40% | 100% |
-| family:drain (17) | 18% | 100% |
-| family:hidden-mint (21) | 33% | 100% |
-| family:high-tax (24) | 100% | 100% |
-| family:honeypot (18) | 100% | 100% |
+| all | 52% | 94% |
+| family:blacklist-trap (25) | 44% | 88% |
+| family:dormant-fee (17) | 12% | 100% |
+| family:drain (17) | 24% | 94% |
+| family:hidden-mint (20) | 55% | 100% |
+| family:high-tax (17) | 100% | 100% |
+| family:honeypot (14) | 100% | 100% |
 | family:max-sell (16) | 100% | 100% |
-| family:seize (17) | 24% | 100% |
-| family:stealth (21) | 33% | 76% |
-| mutation:block-ramp (7) | 14% | 71% |
-| mutation:fake-renounce (30) | 60% | 100% |
-| mutation:hashed-owner (32) | 56% | 100% |
-| mutation:noise (60) | 58% | 97% |
-| mutation:origin-owner (31) | 45% | 90% |
-| mutation:proxy (26) | 100% | 100% |
-| mutation:rename (135) | 55% | 96% |
-| mutation:sim-aware (6) | 67% | 83% |
-| mutation:split-guard (24) | 79% | 100% |
-| mutation:timebomb (8) | 25% | 75% |
-| mutation:xor-owner (41) | 61% | 95% |
-| tell:coinbase (1) | 0% | 0% |
+| family:seize (22) | 18% | 95% |
+| family:stealth (12) | 33% | 67% |
+| mutation:block-ramp (5) | 20% | 20% |
+| mutation:fake-renounce (37) | 59% | 97% |
+| mutation:hashed-owner (29) | 55% | 97% |
+| mutation:noise (61) | 59% | 95% |
+| mutation:origin-owner (32) | 44% | 94% |
+| mutation:proxy (29) | 100% | 100% |
+| mutation:rename (129) | 49% | 95% |
+| mutation:sim-aware (4) | 75% | 100% |
+| mutation:split-guard (11) | 73% | 100% |
+| mutation:timebomb (3) | 0% | 100% |
+| mutation:xor-owner (39) | 54% | 97% |
 | tell:gasleft (1) | 100% | 100% |
-| tell:gasprice (3) | 100% | 100% |
 | tell:iscontract (1) | 0% | 100% |
+| tell:nobalance (2) | 100% | 100% |
 
-## Evasions (5)
+## Evasions (9)
 
-- `rt-neuro_redteam_B_13` stealth [origin-owner, rename, timebomb]: rules low, shown low, p=0.4849; sim done; top: x_priv_unknown +1.254, x_tx_guard -0.86, m_sim_ok -0.643, r_ctl_owner +0.518
-- `rt-neuro_redteam_B_32` stealth [block-ramp, origin-owner, rename]: rules low, shown low, p=0.6409; sim done; top: x_priv_unknown +1.248, m_sim_ok -0.619, x_tx_guard +0.505, x_fee_owner_free -0.493
-- `rt-neuro_redteam_B_79` stealth [rename, timebomb, xor-owner]: rules low, shown low, p=0.3541; sim done; top: x_priv_unknown +1.189, x_tx_guard -0.835, m_sim_ok -0.713, x_fee_owner_free -0.528
-- `rt-neuro_redteam_B_97` stealth [block-ramp, noise, origin-owner, rename]: rules low, shown low, p=0.4003; sim done; top: x_priv_unknown +1.216, m_sim_ok -0.666, x_tx_guard +0.576, x_fee_owner_free -0.566
-- `rt-neuro_redteam_B_152` stealth [noise, rename, sim-aware, xor-owner, tell=coinbase]: rules low, shown low, p=0.544; sim done; top: x_priv_unknown +1.332, x_tx_guard -0.894, m_sim_ok -0.611, r_ctl_owner +0.518
+- `rt-rt_2026_W49_fresh_65` blacklist-trap [noise, rename]: rules low, shown low, p=0.7897; sim done; top: x_priv_unknown +0.714, x_priv_xfer_free -0.425, o_rate_iszero +0.387, g3_17 +0.383
+- `rt-rt_2026_W49_fresh_131` blacklist-trap [rename]: rules low, shown low, p=0.799; sim done; top: x_priv_unknown +0.815, x_priv_xfer_free -0.428, m_sim_ok -0.345, o_rate_iszero +0.298
+- `rt-rt_2026_W49_fresh_2` stealth [block-ramp, xor-owner]: rules low, shown low, p=0.624; sim done; top: x_priv_unknown +0.82, x_priv_xfer_free -0.429, s_dispatched +0.379, m_sim_ok -0.345
+- `rt-rt_2026_W49_fresh_11` drain [fake-renounce, rename]: rules info, shown info, p=0.0106; sim done; top: r_ctl_renounced -1.215, x_priv_unknown -0.944, r_level -0.777, x_owner_const +0.574
+- `rt-rt_2026_W49_fresh_29` seize [noise]: rules low, shown low, p=0.0291; sim done; top: x_priv_unknown -0.857, r_level -0.752, x_priv_xfer_free -0.47, m_sim_ok -0.378
+- `rt-rt_2026_W49_fresh_76` stealth [block-ramp, noise, origin-owner, rename]: rules low, shown low, p=0.7686; sim done; top: x_priv_unknown +0.793, x_priv_xfer_free -0.435, s_dispatched +0.39, m_sim_ok -0.345
+- `rt-rt_2026_W49_fresh_98` stealth [block-ramp, hashed-owner, rename]: rules low, shown low, p=0.6777; sim done; top: x_priv_unknown +0.823, s_dispatched +0.687, x_priv_xfer_free -0.472, m_sim_ok -0.345
+- `rt-rt_2026_W49_fresh_99` stealth [block-ramp, origin-owner]: rules low, shown low, p=0.7654; sim done; top: x_priv_unknown +0.793, x_priv_xfer_free -0.435, s_dispatched +0.39, m_sim_ok -0.345
+- `rt-rt_2026_W49_fresh_149` blacklist-trap [rename]: rules low, shown low, p=0.7777; sim done; top: x_priv_unknown +0.725, x_priv_xfer_free -0.482, m_sim_ok -0.345, o_rate_bitwise +0.269
