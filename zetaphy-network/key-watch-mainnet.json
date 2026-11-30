@@ -200,6 +200,11 @@
           "kind": "contract"
         },
         {
+          "address": "0xbf783121F375a27bB724f7D69CA2e58b14204f7A",
+          "label": "neuroOracleSender",
+          "kind": "contract"
+        },
+        {
           "address": "0x8d759449027fbcB080fa2dEb246c9842F5417f2c",
           "label": "modelRegistry",
           "kind": "contract"
