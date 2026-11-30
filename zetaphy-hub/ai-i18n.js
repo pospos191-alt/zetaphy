@@ -9,7 +9,7 @@ export const AT = {
     appTitle: '4. In your app', appBody: 'Every checked token has a public JSON file. No key, no sign-up:', appSdk: 'The SDK adds ZETAPHY\'s on-chain flags and checks requested on chain:', appRss: 'New checks as a feed (RSS / Atom):',
     solTitle: '5. In smart contracts on ZETAPHY', solBody: 'Your contract can refuse a token or address that Neuro\'s runners flagged, before a swap or a deposit:', solAi: 'The AI precompile runs Neuro\'s model inside every node, so its score is part of consensus (it answers once governance has set the model):', solJobs: 'Need a fresh check? Request one on chain from NeuroJobs (a small ZTPHY fee); several runners must agree on the verdict.',
     xTitle: '6. On other chains', xBody: 'NeuroOracleSender, on ZETAPHY mainnet, sends Neuro\'s flags to other chains through Hyperlane. Receivers on Base and BNB Chain come next, so contracts there can read Neuro too.',
-    noteTitle: 'Good to know', noteBody: 'Neuro\'s results are automated code analysis, not investment advice and not an accusation. Every result can be checked again from the code. A contract owner can ask for a correction.', code: 'Source code on GitHub',
+    noteTitle: 'Good to know', noteBody: 'Neuro\'s results are automated code analysis, not investment advice and not an accusation. Every result can be checked again from the code. A contract owner can ask for a correction.', accLink: 'How accurate is Neuro? (test results, including weak spots)', code: 'Source code on GitHub',
     build: 'Build on ZETAPHY', back: 'Back to the app',
   },
   th: {
@@ -21,7 +21,7 @@ export const AT = {
     appTitle: '4. ในแอปของคุณ', appBody: 'ทุกเหรียญที่ตรวจแล้วมีไฟล์ JSON สาธารณะ ไม่ต้องมี key ไม่ต้องสมัคร:', appSdk: 'SDK เพิ่มธงภัยคุกคามบนเชน ZETAPHY และการขอตรวจบนเชน:', appRss: 'ผลตรวจใหม่แบบ feed (RSS / Atom):',
     solTitle: '5. ใน smart contract บน ZETAPHY', solBody: 'สัญญาของคุณปฏิเสธเหรียญหรือที่อยู่ที่ runner ของ Neuro ตั้งธงไว้ได้ ก่อน swap หรือก่อนรับฝาก:', solAi: 'AI precompile รันโมเดลของ Neuro ในทุกโหนด คะแนนจึงเป็นส่วนหนึ่งของฉันทามติ (ใช้ได้เมื่อ governance ตั้งโมเดลแล้ว):', solJobs: 'ต้องการผลตรวจใหม่? ขอบนเชนผ่าน NeuroJobs (ค่าธรรมเนียม ZTPHY เล็กน้อย) runner หลายรายต้องเห็นตรงกัน',
     xTitle: '6. บนเชนอื่น', xBody: 'NeuroOracleSender บน ZETAPHY mainnet ส่งธงของ Neuro ไปเชนอื่นผ่าน Hyperlane ตัวรับบน Base และ BNB Chain จะตามมา เพื่อให้สัญญาบนเชนนั้นอ่านผลของ Neuro ได้',
-    noteTitle: 'ควรรู้', noteBody: 'ผลของ Neuro คือการวิเคราะห์โค้ดอัตโนมัติ ไม่ใช่คำแนะนำการลงทุนและไม่ใช่การกล่าวหา ทุกผลตรวจซ้ำได้จากโค้ด เจ้าของสัญญาขอแก้ไขได้', code: 'โค้ดบน GitHub',
+    noteTitle: 'ควรรู้', noteBody: 'ผลของ Neuro คือการวิเคราะห์โค้ดอัตโนมัติ ไม่ใช่คำแนะนำการลงทุนและไม่ใช่การกล่าวหา ทุกผลตรวจซ้ำได้จากโค้ด เจ้าของสัญญาขอแก้ไขได้', accLink: 'Neuro แม่นแค่ไหน? (ผลทดสอบ รวมจุดที่ยังอ่อน)', code: 'โค้ดบน GitHub',
     build: 'สร้างบน ZETAPHY', back: 'กลับไปที่แอป',
   },
   zh: {
@@ -33,7 +33,7 @@ export const AT = {
     appTitle: '4. 在你的应用中', appBody: '每个已检查的代币都有公开的 JSON 文件。无需密钥，无需注册：', appSdk: 'SDK 增加 ZETAPHY 链上标记和链上请求检查：', appRss: '新检查的订阅源 (RSS / Atom)：',
     solTitle: '5. 在 ZETAPHY 的智能合约中', solBody: '你的合约可以在兑换或存款前拒绝被 Neuro 运行者标记的代币或地址：', solAi: 'AI 预编译在每个节点内运行 Neuro 的模型，因此其分数是共识的一部分（治理设置模型后即可使用）：', solJobs: '需要新的检查？在链上通过 NeuroJobs 请求（少量 ZTPHY 费用）；多个运行者必须对结论达成一致。',
     xTitle: '6. 在其他链上', xBody: 'ZETAPHY 主网上的 NeuroOracleSender 通过 Hyperlane 把 Neuro 的标记发送到其他链。Base 和 BNB Chain 上的接收端即将推出，让那里的合约也能读取 Neuro。',
-    noteTitle: '须知', noteBody: 'Neuro 的结果是自动化的代码分析，不是投资建议，也不是指控。每个结果都可以从代码重新验证。合约所有者可以申请更正。', code: 'GitHub 上的源代码',
+    noteTitle: '须知', noteBody: 'Neuro 的结果是自动化的代码分析，不是投资建议，也不是指控。每个结果都可以从代码重新验证。合约所有者可以申请更正。', accLink: 'Neuro 有多准确？（测试结果，包括弱点）', code: 'GitHub 上的源代码',
     build: '在 ZETAPHY 上构建', back: '返回应用',
   },
   es: {
@@ -45,7 +45,7 @@ export const AT = {
     appTitle: '4. En tu app', appBody: 'Cada token revisado tiene un archivo JSON público. Sin clave, sin registro:', appSdk: 'El SDK añade las marcas en cadena de ZETAPHY y revisiones solicitadas en cadena:', appRss: 'Revisiones nuevas como feed (RSS / Atom):',
     solTitle: '5. En contratos inteligentes en ZETAPHY', solBody: 'Tu contrato puede rechazar un token o dirección marcado por los runners de Neuro, antes de un swap o un depósito:', solAi: 'El precompilado de IA ejecuta el modelo de Neuro dentro de cada nodo, así su puntuación es parte del consenso (responde cuando la gobernanza ha fijado el modelo):', solJobs: '¿Necesitas una revisión nueva? Pídela en cadena a NeuroJobs (una pequeña comisión en ZTPHY); varios runners deben coincidir en el veredicto.',
     xTitle: '6. En otras cadenas', xBody: 'NeuroOracleSender, en la mainnet de ZETAPHY, envía las marcas de Neuro a otras cadenas mediante Hyperlane. Los receptores en Base y BNB Chain vienen después, para que los contratos allí también lean Neuro.',
-    noteTitle: 'Bueno saber', noteBody: 'Los resultados de Neuro son análisis automático de código, no consejo de inversión ni una acusación. Cada resultado puede comprobarse de nuevo desde el código. El dueño de un contrato puede pedir una corrección.', code: 'Código fuente en GitHub',
+    noteTitle: 'Bueno saber', noteBody: 'Los resultados de Neuro son análisis automático de código, no consejo de inversión ni una acusación. Cada resultado puede comprobarse de nuevo desde el código. El dueño de un contrato puede pedir una corrección.', accLink: '¿Qué tan preciso es Neuro? (resultados, incluidos los puntos débiles)', code: 'Código fuente en GitHub',
     build: 'Construye en ZETAPHY', back: 'Volver a la app',
   },
   ko: {
@@ -57,7 +57,7 @@ export const AT = {
     appTitle: '4. 앱에서', appBody: '검사된 모든 토큰에는 공개 JSON 파일이 있습니다. 키도 가입도 필요 없습니다:', appSdk: 'SDK는 ZETAPHY 온체인 플래그와 온체인 검사 요청을 더합니다:', appRss: '새 검사 피드 (RSS / Atom):',
     solTitle: '5. ZETAPHY의 스마트 컨트랙트에서', solBody: '컨트랙트는 스왑이나 입금 전에 Neuro 러너가 표시한 토큰이나 주소를 거부할 수 있습니다:', solAi: 'AI 프리컴파일은 모든 노드 안에서 Neuro의 모델을 실행하므로 점수가 합의의 일부입니다 (거버넌스가 모델을 설정하면 응답합니다):', solJobs: '새 검사가 필요하세요? NeuroJobs에 온체인으로 요청하세요 (소액의 ZTPHY 수수료). 여러 러너가 판정에 동의해야 합니다.',
     xTitle: '6. 다른 체인에서', xBody: 'ZETAPHY 메인넷의 NeuroOracleSender는 Hyperlane을 통해 Neuro의 플래그를 다른 체인으로 보냅니다. Base와 BNB Chain의 수신자가 다음으로 추가되어 그곳의 컨트랙트도 Neuro를 읽을 수 있게 됩니다.',
-    noteTitle: '알아두세요', noteBody: 'Neuro의 결과는 자동화된 코드 분석이며 투자 조언이나 비난이 아닙니다. 모든 결과는 코드에서 다시 확인할 수 있습니다. 컨트랙트 소유자는 수정을 요청할 수 있습니다.', code: 'GitHub 소스 코드',
+    noteTitle: '알아두세요', noteBody: 'Neuro의 결과는 자동화된 코드 분석이며 투자 조언이나 비난이 아닙니다. 모든 결과는 코드에서 다시 확인할 수 있습니다. 컨트랙트 소유자는 수정을 요청할 수 있습니다.', accLink: 'Neuro는 얼마나 정확한가요? (약점을 포함한 테스트 결과)', code: 'GitHub 소스 코드',
     build: 'ZETAPHY에서 빌드하기', back: '앱으로 돌아가기',
   },
   ja: {
@@ -69,7 +69,7 @@ export const AT = {
     appTitle: '4. アプリで', appBody: 'チェック済みの各トークンには公開 JSON ファイルがあります。キーも登録も不要です：', appSdk: 'SDK は ZETAPHY のオンチェーンフラグとオンチェーンでのチェック依頼を追加します：', appRss: '新しいチェックのフィード (RSS / Atom)：',
     solTitle: '5. ZETAPHY のスマートコントラクトで', solBody: 'あなたのコントラクトは、スワップや入金の前に Neuro のランナーがフラグを付けたトークンやアドレスを拒否できます：', solAi: 'AI プリコンパイルはすべてのノード内で Neuro のモデルを実行するため、スコアはコンセンサスの一部です（ガバナンスがモデルを設定すると応答します）：', solJobs: '新しいチェックが必要ですか？NeuroJobs にオンチェーンで依頼してください（少額の ZTPHY 手数料）。複数のランナーが判定で一致する必要があります。',
     xTitle: '6. 他のチェーンで', xBody: 'ZETAPHY メインネット上の NeuroOracleSender は Hyperlane を通じて Neuro のフラグを他のチェーンへ送ります。次は Base と BNB Chain の受信側で、そこのコントラクトも Neuro を読めるようになります。',
-    noteTitle: '知っておくこと', noteBody: 'Neuro の結果は自動化されたコード分析であり、投資助言でも告発でもありません。すべての結果はコードから再確認できます。コントラクトの所有者は訂正を求められます。', code: 'GitHub のソースコード',
+    noteTitle: '知っておくこと', noteBody: 'Neuro の結果は自動化されたコード分析であり、投資助言でも告発でもありません。すべての結果はコードから再確認できます。コントラクトの所有者は訂正を求められます。', accLink: 'Neuro はどれくらい正確？（弱点を含むテスト結果）', code: 'GitHub のソースコード',
     build: 'ZETAPHY で構築する', back: 'アプリに戻る',
   },
   ru: {
@@ -81,7 +81,7 @@ export const AT = {
     appTitle: '4. В вашем приложении', appBody: 'У каждого проверенного токена есть публичный JSON-файл. Без ключа и регистрации:', appSdk: 'SDK добавляет ончейн-метки ZETAPHY и запросы проверок в сети:', appRss: 'Новые проверки лентой (RSS / Atom):',
     solTitle: '5. В смарт-контрактах на ZETAPHY', solBody: 'Ваш контракт может отклонить токен или адрес, помеченный раннерами Neuro, перед обменом или депозитом:', solAi: 'ИИ-прекомпайл запускает модель Neuro внутри каждого узла, поэтому её оценка — часть консенсуса (работает после того, как управление установит модель):', solJobs: 'Нужна свежая проверка? Запросите её в сети у NeuroJobs (небольшая комиссия в ZTPHY); несколько раннеров должны согласиться с вердиктом.',
     xTitle: '6. В других сетях', xBody: 'NeuroOracleSender в мейннете ZETAPHY отправляет метки Neuro в другие сети через Hyperlane. Следующими будут получатели в Base и BNB Chain, чтобы контракты там тоже могли читать Neuro.',
-    noteTitle: 'Полезно знать', noteBody: 'Результаты Neuro — автоматический анализ кода, а не инвестиционный совет и не обвинение. Каждый результат можно перепроверить по коду. Владелец контракта может запросить исправление.', code: 'Исходный код на GitHub',
+    noteTitle: 'Полезно знать', noteBody: 'Результаты Neuro — автоматический анализ кода, а не инвестиционный совет и не обвинение. Каждый результат можно перепроверить по коду. Владелец контракта может запросить исправление.', accLink: 'Насколько точен Neuro? (результаты тестов, включая слабые места)', code: 'Исходный код на GitHub',
     build: 'Создавайте на ZETAPHY', back: 'Назад в приложение',
   },
   vi: {
@@ -93,7 +93,7 @@ export const AT = {
     appTitle: '4. Trong ứng dụng của bạn', appBody: 'Mỗi token đã kiểm tra có một tệp JSON công khai. Không cần khóa, không cần đăng ký:', appSdk: 'SDK bổ sung cờ on-chain của ZETAPHY và yêu cầu kiểm tra trên chuỗi:', appRss: 'Các lần kiểm tra mới dạng feed (RSS / Atom):',
     solTitle: '5. Trong hợp đồng thông minh trên ZETAPHY', solBody: 'Hợp đồng của bạn có thể từ chối token hoặc địa chỉ bị các runner của Neuro gắn cờ, trước khi hoán đổi hoặc gửi tiền:', solAi: 'Precompile AI chạy mô hình của Neuro trong mọi nút, nên điểm số là một phần của đồng thuận (hoạt động khi quản trị đã đặt mô hình):', solJobs: 'Cần kiểm tra mới? Yêu cầu trên chuỗi từ NeuroJobs (phí ZTPHY nhỏ); nhiều runner phải đồng ý về kết luận.',
     xTitle: '6. Trên chuỗi khác', xBody: 'NeuroOracleSender trên mainnet ZETAPHY gửi cờ của Neuro sang chuỗi khác qua Hyperlane. Bộ nhận trên Base và BNB Chain sẽ đến tiếp theo, để hợp đồng ở đó cũng đọc được Neuro.',
-    noteTitle: 'Cần biết', noteBody: 'Kết quả của Neuro là phân tích mã tự động, không phải lời khuyên đầu tư và không phải lời buộc tội. Mọi kết quả có thể kiểm tra lại từ mã. Chủ hợp đồng có thể yêu cầu chỉnh sửa.', code: 'Mã nguồn trên GitHub',
+    noteTitle: 'Cần biết', noteBody: 'Kết quả của Neuro là phân tích mã tự động, không phải lời khuyên đầu tư và không phải lời buộc tội. Mọi kết quả có thể kiểm tra lại từ mã. Chủ hợp đồng có thể yêu cầu chỉnh sửa.', accLink: 'Neuro chính xác đến đâu? (kết quả kiểm tra, kể cả điểm yếu)', code: 'Mã nguồn trên GitHub',
     build: 'Xây dựng trên ZETAPHY', back: 'Quay lại ứng dụng',
   },
 };
