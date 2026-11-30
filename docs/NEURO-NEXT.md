@@ -1,0 +1,56 @@
+# Neuro: the next upgrade, measured
+
+Thai: [NEURO-NEXT.th.md](NEURO-NEXT.th.md)
+
+Neuro's own test results are public at `app.sawasdeecoin.com/neuro-accuracy.html` (from
+`zetaphy-neuro/ml/metrics.json`). This plan starts from what they show, and each step says how its success is measured.
+
+## Where Neuro is weaker today
+
+| Finding (model nml-3ab3cd303911) | Number | Meaning |
+|---|---|---|
+| Test contracts are generated, not real | 1,200 of 1,867 rows are `synthetic-sol` | Real-world accuracy is lower than the held-out test (AUC 1.0) and is **not measured yet** |
+| New trick, family `dormant-fee` | 66.2% caught at 1% false alarms | A fee that switches on later can be missed if the trick is new |
+| Rules alone, family `blacklist-trap` | 37.9% (71.2% with the model) | Blacklists hidden behind a later switch get few rule warnings |
+| Rules warn on safe contracts | 22.8% of safe test contracts | A warning means "look closer", not proof; too many warnings teach people to ignore them |
+
+## Two kinds of change
+
+| Kind | What it touches | How it reaches the network |
+|---|---|---|
+| **Model** | `zetaphy-neuro/ml/` (training data, model.json) | The weekly `neuro-ml.yml` run retrains and opens a PR only when the new model is better; no vote |
+| **Code** (rules, chains, readers) | `zetaphy-neuro/src/` | A new skill id: one governance vote and the 48 h timelock (`scripts/neuro-skill-proposal.js`), as proposal #6 |
+
+Batch code changes so the network votes once per round.
+
+## Steps
+
+### 1. Measure real-world accuracy (model side, no vote)
+- Build a labelled set from real chains: tokens ThreatRegistry flagged on mainnet (with their Reason), known rug pulls with public post-mortems, and widely held tokens known to be safe.
+- Add it to training as a separate **real** test split that is never trained on; report its numbers next to the synthetic ones on the accuracy page.
+- Measured by: a "real contracts" row on `neuro-accuracy.html` with its sample size.
+
+### 2. Close the weak families (model side, no vote)
+- More `dormant-fee` and `blacklist-trap` variants in the generators and the red-team set (`ml/data/redteam`), including switches behind time, block or owner calls.
+- Measured by: leave-one-family-out recall at 1% false alarms ≥ 90% for every family.
+
+### 3. Fewer false warnings (code side, one vote)
+- Each rule records its own false-alarm rate on the safe split; rules above 10% move from "warning" to "note", or get narrower.
+- Measured by: rules-and-model false alarms on safe contracts from 22.8% to under 10%, recall kept ≥ 99%.
+
+### 4. New risk types (code side, same vote)
+- Upgradeable proxies whose implementation can change without a delay.
+- Fees or limits that an owner can raise after launch (setter without a cap).
+- Liquidity not locked, or held by one address.
+- Measured by: each new type has generators, red-team variants and a leave-one-family-out row.
+
+### 5. More chains for on-chain checks (governance, no code)
+- Neuro's reader already handles more chains than NeuroJobs takes requests for. Add EVM chains with `gov.sh neuro approve-chain KEY` once their readers pass the same tests.
+
+## Order
+
+1. Steps 1 and 2: model only, through the weekly training PR. Start now.
+2. Steps 3 and 4: one code release, then one vote (`neuro-skill-proposal.js write`, then the validator proposes and votes).
+3. Step 5: a governance vote per chain, whenever a reader is ready.
+
+Nothing here changes `ml/onchain/zk/**`, `ml/onchain/model*.json` or `contracts/NeuroScoreVerifier.sol`, which stay frozen.
