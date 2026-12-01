@@ -28,6 +28,21 @@ const job = await neuro.waitForJob(id);                         // { status: 'do
 
 **ไม่ถูก flag ไม่ได้แปลว่าปลอดภัย** แปลแค่ว่า runner ของ ZETAPHY ยังไม่ได้ flag ให้แสดงว่า "Neuro ไม่มีคำเตือน" ห้ามแสดงว่า "ปลอดภัย"
 
+## SWD (SAWASDEE) เหรียญของโปรเจกต์บน Solana
+
+`SWD` เก็บ mint ทางการเพียงอันเดียวและลิงก์ทางการ, `isSwdMint` เทียบ mint แบบตรงทุกตัวอักษร, `formatSwd` แปลงหน่วยย่อย
+(ทศนิยม 5 ตำแหน่ง) เป็นตัวเลข ไม่มีการเรียกเครือข่าย
+
+```js
+import { SWD, isSwdMint, formatSwd } from '@zetaphy/sdk';
+SWD.mint;              // 'Cmh2tu6bt5z2a8NKsx6G5WfVmaeQ9f2fcX5VnQbVaGLL' (Solana, ทศนิยม 5 ตำแหน่ง)
+SWD.links.neuro;       // ผลตรวจ SWD แบบสดจาก Neuro
+isSwdMint(mint);       // เป็น false สำหรับเหรียญที่แค่ลอกชื่อ
+formatSwd(123456n);    // '1.23456'
+```
+
+เหรียญชื่อ "SWD" ที่ mint ไม่ตรงนี้ ไม่ใช่ SWD และอย่าโอนอะไรให้คนที่อ้างว่าขาย SWD ที่ที่อยู่อื่น
+
 ## สัญญาอนุญาต: ใช้ได้ฟรี โดยต้องใช้ผ่าน ZETAPHY
 โค้ดอยู่ภายใต้ Business Source License 1.1 (ไฟล์ `LICENSE` ที่ root ของ repository) ข้อ Additional Use Grant อนุญาตให้ทุกคนสร้าง รัน และให้บริการแอป บอท เครื่องมือ และบริการ**ที่เชื่อมต่อกับ Official ZETAPHY Network** ใช้งานจริงได้ฟรี
 

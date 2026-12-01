@@ -14,6 +14,7 @@ English: [README.md](README.md)
 | `neuro_request_check` | ธุรกรรม ZETAPHY ที่**ยังไม่ได้เซ็น** สำหรับขอให้ตัวรันของ ZETAPHY ตรวจใหม่ (ค่าธรรมเนียมเป็น ZTPHY) | `NeuroJobs` บน ZETAPHY mainnet |
 | `neuro_job` | สถานะและผลตัดสินของงานตรวจ | `NeuroJobs` บน ZETAPHY mainnet |
 | `neuro_latest_checks` | เหรียญที่ตรวจล่าสุด เลือกเฉพาะระดับความเสี่ยงเดียวได้ | `neuro.sawasdeecoin.com/reports/feed.xml` |
+| `swd_info` | SWD (SAWASDEE) เหรียญของโปรเจกต์บน Solana: mint ทางการ ทศนิยม และลิงก์ทางการ ใส่ `mint` เพื่อดูว่าเป็น SWD ตัวจริงหรือไม่ | ข้อมูลคงที่ (`SWD` ใน `@zetaphy/sdk`) ไม่เรียกเครือข่าย |
 
 เครือข่ายที่รองรับ: Ethereum (`eth`), BNB Chain (`bsc`), Base (`base`), Arbitrum (`arbitrum`) ทุกเครื่องมืออ่านอย่างเดียว
 server ไม่เก็บ key และไม่ส่งธุรกรรมเอง (`neuro_request_check` คืนธุรกรรมให้ผู้ใช้เซ็นในกระเป๋าของตัวเอง)

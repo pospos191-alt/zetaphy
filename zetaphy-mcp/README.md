@@ -14,6 +14,7 @@ from ZETAPHY: Neuro's published reports and ZETAPHY mainnet (chain 3659). No key
 | `neuro_request_check` | the **unsigned** ZETAPHY transaction that asks ZETAPHY's runners for a fresh check (fee in ZTPHY) | ZETAPHY mainnet `NeuroJobs` |
 | `neuro_job` | a check's status and verdict | ZETAPHY mainnet `NeuroJobs` |
 | `neuro_latest_checks` | the latest checked tokens, optionally one risk level | `neuro.sawasdeecoin.com/reports/feed.xml` |
+| `swd_info` | SWD (SAWASDEE), the project's coin on Solana: the official mint, decimals and links; give a `mint` to learn if a token is the real SWD | fixed facts (`@zetaphy/sdk` `SWD`), no network |
 
 Chains: Ethereum (`eth`), BNB Chain (`bsc`), Base (`base`), Arbitrum (`arbitrum`). Every tool is read-only: the
 server never holds a key and never sends a transaction (`neuro_request_check` returns it for the user's own wallet).

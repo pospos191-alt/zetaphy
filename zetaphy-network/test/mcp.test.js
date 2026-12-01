@@ -26,7 +26,7 @@ test('initialize, tools/list, ping, notifications, unknown methods', async () =>
   assert.ok(init.result.capabilities.tools);
   assert.equal((await handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).result.protocolVersion, PROTOCOL_VERSIONS[0], 'an unknown version gets the latest');
   const list = await handle({ jsonrpc: '2.0', id: 3, method: 'tools/list' });
-  assert.deepEqual(list.result.tools.map((t) => t.name), ['neuro_token_report', 'zetaphy_threat_flag', 'neuro_request_check', 'neuro_job', 'neuro_latest_checks']);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ['neuro_token_report', 'zetaphy_threat_flag', 'neuro_request_check', 'neuro_job', 'neuro_latest_checks', 'swd_info']);
   assert.ok(TOOLS.every((t) => t.inputSchema.type === 'object' && t.annotations.readOnlyHint === true), 'every tool is read-only (nothing is signed or sent)');
   assert.deepEqual((await handle({ jsonrpc: '2.0', id: 4, method: 'ping' })).result, {});
   assert.equal(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
@@ -97,6 +97,24 @@ test('stdio: a real child process answers line by line (initialize, tools/list, 
   child.kill();
   assert.equal(lines.length, 3);
   assert.equal(lines.find((l) => l.id === 1).result.serverInfo.name, 'zetaphy-neuro');
-  assert.equal(lines.find((l) => l.id === 2).result.tools.length, 5);
+  assert.equal(lines.find((l) => l.id === 2).result.tools.length, TOOLS.length);
   assert.equal(lines.find((l) => l.id === null).error.code, -32700);
+});
+
+test('swd_info: the same SWD facts as the SDK, the real mint says yes, a copycat says NOT SWD, bad input refused, no network', async () => {
+  const sdk = await import('../../zetaphy-sdk/index.js');
+  const noNet = () => { throw new Error('swd_info must not touch the network'); };
+  const r = await callTool('swd_info', {}, { fetchImpl: noNet });
+  assert.deepEqual(r.data, JSON.parse(JSON.stringify(sdk.SWD)), 'MCP and SDK agree on every SWD fact and link');
+  assert.ok(r.text.includes(sdk.SWD.mint));
+  const yes = await callTool('swd_info', { mint: sdk.SWD.mint }, { fetchImpl: noNet });
+  assert.equal(yes.data.official, true);
+  assert.ok(yes.text.startsWith('Yes'));
+  const fake = 'So11111111111111111111111111111111111111112';
+  const no = await callTool('swd_info', { mint: fake }, { fetchImpl: noNet });
+  assert.equal(no.data.official, false);
+  assert.ok(no.text.startsWith('NOT SWD'));
+  const bad = await handle({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'swd_info', arguments: { mint: '0xabc' } } }, { fetchImpl: noNet });
+  assert.equal(bad.result.isError, true);
+  assert.match(bad.result.content[0].text, /^mint:/);
 });

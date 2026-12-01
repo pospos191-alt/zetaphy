@@ -108,3 +108,21 @@ test('requestCheck: switches the wallet to ZETAPHY, refuses another chain, pays 
   const stuck = { request: async ({ method }) => (method === 'eth_chainId' ? '0x38' : method === 'wallet_switchEthereumChain' ? null : (() => { throw new Error('should not send'); })()) };
   await assert.rejects(neuro.requestCheck(stuck, { chain: 'bsc', address: T }), /not on ZETAPHY/);
 });
+
+test('SWD: the same mint and decimals as the SWD SDK, exact mint match, links that use that mint', () => {
+  const js = readFileSync(new URL('../../integrations/swd-sdk-js/src/client.ts', import.meta.url), 'utf8');
+  assert.equal(N.SWD.mint, js.match(/SWD_MINT = "([1-9A-HJ-NP-Za-km-z]+)"/)[1]);
+  assert.equal(N.SWD.decimals, Number(js.match(/SWD_DECIMALS = (\d+)/)[1]));
+  assert.equal(N.SWD.symbol, 'SWD');
+  assert.ok(Object.isFrozen(N.SWD) && Object.isFrozen(N.SWD.links));
+  assert.equal(N.isSwdMint(N.SWD.mint), true);
+  assert.equal(N.isSwdMint(N.SWD.mint.toLowerCase()), false);
+  assert.equal(N.isSwdMint(` ${N.SWD.mint}`), false);
+  assert.equal(N.isSwdMint(undefined), false);
+  for (const k of ['explorer', 'swap', 'neuro', 'audit']) assert.ok(N.SWD.links[k].includes(N.SWD.mint), k);
+  for (const u of Object.values(N.SWD.links)) assert.equal(new URL(u).protocol, 'https:');
+  assert.equal(N.formatSwd(123456n), '1.23456');
+  assert.equal(N.formatSwd('100000'), '1');
+  assert.equal(N.formatSwd(5n), '0.00005');
+  assert.equal(N.formatSwd(-150000n), '-1.5');
+});
