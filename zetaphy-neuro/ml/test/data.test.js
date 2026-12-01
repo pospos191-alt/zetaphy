@@ -1,7 +1,7 @@
 // Data plumbing: synthetic generator labels, public importer helpers (offline), vote import.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeSample, SCAM_FAMILIES, BENIGN_FAMILIES, sourceFile } from '../data/solgen.js';
+import { makeSample, SCAM_FAMILIES, BENIGN_FAMILIES, sourceFile, BLACKLIST_VARIANTS, DORMANT_FEE_VARIANTS } from '../data/solgen.js';
 import { permissiveLicense, csvColumn, spread, SOURCES } from '../data/import-public.js';
 import { voteItems } from '../data/votes.js';
 import { dispatchRows } from '../data/synth-dispatch.js';
@@ -81,4 +81,28 @@ test('split is by id hash: stable, and disjoint', () => {
   for (const part of [a.train, a.calib, a.test]) for (const r of part) { assert.ok(!ids.has(r.id)); ids.add(r.id); }
   assert.equal(ids.size, 300);
   assert.deepEqual(loadRows(['/nonexistent.jsonl']), []);
+});
+
+test('weak families (NEURO-NEXT step 2): every blacklist-trap and dormant-fee variant is generated, labelled scam, with its mechanism', () => {
+  const marks = {
+    'blacklist-trap': { setter: /_bl\[a\] = b/, batch: /address\[\] calldata a/, 'whitelist-mode': /_wlm \|\| t != _lp/, 'auto-mark': /_bl\[t\] = true/, 'delayed-setter': /block\.timestamp >= _t1/ },
+    'dormant-fee': { setter: /_sf = x/, switch: /if \(_fo &&/, 'per-wallet': /_wf\[f\]/, time: /block\.timestamp > _t0 \+ \d+ days/, block: /block\.number > _b0 \+ \d+/ },
+  };
+  assert.deepEqual(Object.keys(marks['blacklist-trap']), BLACKLIST_VARIANTS);
+  assert.deepEqual(Object.keys(marks['dormant-fee']), DORMANT_FEE_VARIANTS);
+  for (const [family, vs] of Object.entries(marks)) {
+    for (const [variant, re] of Object.entries(vs)) {
+      const a = makeSample(rng(`v:${variant}`), { id: `${family}-${variant}`, family, variant });
+      assert.equal(a.label, 1, `${family}/${variant}`);
+      assert.match(a.source, re, `${family}/${variant}`);
+    }
+    assert.throws(() => makeSample(rng('x'), { id: 'x', family, variant: 'nope' }), /unknown .* variant nope/);
+  }
+  // without spec.variant the generator spreads over all of them
+  const seen = new Set();
+  for (let i = 0; i < 80; i++) {
+    const a = makeSample(rng(`spread:${i}`), { id: `d${i}`, family: 'dormant-fee' });
+    for (const [v, re] of Object.entries(marks['dormant-fee'])) if (re.test(a.source)) seen.add(v);
+  }
+  assert.deepEqual([...seen].sort(), [...DORMANT_FEE_VARIANTS].sort());
 });

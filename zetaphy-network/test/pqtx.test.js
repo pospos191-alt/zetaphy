@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
@@ -16,7 +16,7 @@ import { MsgDelegate, MsgUndelegate } from 'cosmjs-types/cosmos/staking/v1beta1/
 import { MsgWithdrawDelegatorReward } from 'cosmjs-types/cosmos/distribution/v1beta1/tx';
 import { Interface, getCreateAddress } from 'ethers';
 import {
-  msgEVMDeploy, msgQuantumLock, encodeMsgQuantumLock, createAddress, stakingCall, govVoteCall, GOV_PRECOMPILE, VOTE_OPTIONS, quantumLockTx, MSG_QUANTUM_LOCK_TYPE_URL, PQ_LOCK_ADDRESS,
+  msgEVMDeploy, msgQuantumLock, encodeMsgQuantumLock, createAddress, stakingCall, govVoteCall, GOV_PRECOMPILE, VOTE_OPTIONS, govSubmitProposalCall, slashingUnjailCall, parseCoins, SLASHING_PRECOMPILE, quantumLockTx, MSG_QUANTUM_LOCK_TYPE_URL, PQ_LOCK_ADDRESS,
   STAKING_PRECOMPILE, DISTRIBUTION_PRECOMPILE, DEFAULT_DEPLOY_GAS_LIMIT, DEFAULT_PRECOMPILE_GAS_LIMIT,
   buildSendTx, buildTx, buildTxWith, messageFromIntent, msgSend, msgDelegate, msgUndelegate, msgWithdrawRewards, msgEVMCall, encodeMsgEVMCall, validatorAddress,
   MSG_DELEGATE_TYPE_URL, MSG_UNDELEGATE_TYPE_URL, MSG_WITHDRAW_REWARD_TYPE_URL, MSG_EVM_CALL_TYPE_URL, VALOPER_PREFIX,
@@ -1163,4 +1163,34 @@ test('govVoteCall: calldata for the gov precompile vote matches ethers (and the 
   assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 2n ** 64n, option: 'yes' }), /proposal id/);
   assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 1n, option: 'maybe' }), /vote option/);
   assert.throws(() => govVoteCall({ voter: OWNER, proposalId: 1n, option: 0 }), /vote option/);
+});
+
+test('govSubmitProposalCall / slashingUnjailCall: calldata matches the cosmos/evm ABIs (IGov.sol, ISlashing.sol at the pinned commit)', () => {
+  const I = new Interface([
+    'function submitProposal(address proposer, bytes jsonProposal, (string denom, uint256 amount)[] deposit) returns (uint64 proposalId)',
+    'function unjail(address validatorAddress) returns (bool success)',
+  ]);
+  assert.equal(SLASHING_PRECOMPILE, '0x0000000000000000000000000000000000000806');
+  // the committed breaker-guardian proposal, exactly as gov.sh propose-file sends it
+  const file = JSON.parse(readFileSync(new URL('../../zetaphy-chain/proposals/breaker-guardian.json', import.meta.url), 'utf8'));
+  const p = govSubmitProposalCall({ proposer: OWNER, proposal: file });
+  assert.equal(p.to, GOV_PRECOMPILE);
+  const d = I.decodeFunctionData('submitProposal', '0x' + bytesToHex(p.data));
+  assert.equal(d.proposer, OWNER_HEX);
+  const env = JSON.parse(Buffer.from(d.jsonProposal.slice(2), 'hex').toString('utf8'));
+  assert.deepEqual(env, { messages: file.messages, metadata: '', title: file.title, summary: file.summary, expedited: false }, 'the envelope the precompile decodes; the deposit goes separately');
+  assert.deepEqual(d.deposit.map((c) => [c.denom, c.amount]), [['azetaphy', 10n ** 22n]], 'the file\'s deposit by default');
+  assert.equal('0x' + bytesToHex(p.data), I.encodeFunctionData('submitProposal', [OWNER_HEX, d.jsonProposal, [['azetaphy', 10n ** 22n]]]));
+  // an explicit deposit (several coins) overrides the file's
+  const two = govSubmitProposalCall({ proposer: OWNER_HEX, proposal: JSON.stringify(file), deposit: '5azetaphy,7ibc/ABC' });
+  assert.deepEqual(I.decodeFunctionData('submitProposal', '0x' + bytesToHex(two.data)).deposit.map((c) => [c.denom, c.amount]), [['azetaphy', 5n], ['ibc/ABC', 7n]]);
+  assert.deepEqual(parseCoins('10000000000000000000000azetaphy'), [{ denom: 'azetaphy', amount: 10n ** 22n }]);
+  assert.throws(() => parseCoins('10 azetaphy'), /not a coin amount/);
+  assert.throws(() => parseCoins('0azetaphy'), /positive/);
+  assert.throws(() => govSubmitProposalCall({ proposer: OWNER, proposal: { title: 'x' }, deposit: '1azetaphy' }), /messages/);
+  assert.throws(() => govSubmitProposalCall({ proposer: OWNER, proposal: { messages: [], title: ' ' }, deposit: '1azetaphy' }), /title/);
+  assert.throws(() => govSubmitProposalCall({ proposer: OWNER, proposal: { messages: [], title: 't' } }), /no deposit/);
+  const u = slashingUnjailCall({ validator: OWNER });
+  assert.equal(u.to, SLASHING_PRECOMPILE);
+  assert.equal('0x' + bytesToHex(u.data), I.encodeFunctionData('unjail', [OWNER_HEX]));
 });

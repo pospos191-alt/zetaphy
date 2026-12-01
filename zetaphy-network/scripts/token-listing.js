@@ -4,7 +4,7 @@
 //
 //   node scripts/token-listing.js 1 --route bsc   [อ่าน]  the bytecode on the chain is the committed one; Sourcify (free)
 //   node scripts/token-listing.js 2 --route bsc   [เปลี่ยนไฟล์] the explorer's "Verify and Publish" files and form values
-//   node scripts/token-listing.js 3 --route bsc   [อ่าน]  sign the explorer's ownership message (paste it; PW env = passphrase)
+//   node scripts/token-listing.js 3 --route bsc   [อ่าน]  sign the explorer's ownership message (paste it, or --message-file f; PW env = passphrase)
 //   node scripts/token-listing.js 4 --route bsc   [อ่าน]  every field of the explorer's "Token Update" form, ready to paste
 //   node scripts/token-listing.js 5 --route bsc   [อ่าน]  the logos and the e-mail are online where the form says they must be
 // env: <ROUTE>_RPC (e.g. BSC_RPC=https://bsc-dataseed.bnbchain.org), KEYSTORE (default ~/ztphy-deployer/keystore.json), PW (step 3).
@@ -21,6 +21,13 @@ export const LISTING = JSON.parse(readFileSync(new URL('../token-listing.json', 
 export function isOwnershipMessage(msg, token, host) {
   const m = String(msg ?? '').trim();
   return m.length > 0 && m.length < 400 && !/\n/.test(m) && m.toLowerCase().includes(host.toLowerCase()) && m.toLowerCase().includes(token.toLowerCase()) && /verify/i.test(m) && /owner|creator/i.test(m);
+}
+
+/** The one-line message from a file saved with an editor: trims spaces, a BOM, a trailing newline; refuses more than one line. */
+export function readMessageFile(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length !== 1) throw new Error(`the message file must hold exactly one line (it has ${lines.length}); nothing signed`);
+  return lines[0];
 }
 
 /** The Token Update form's fields for a route (public values; text exactly as it is pasted). */
@@ -90,9 +97,16 @@ async function main(argv) {
     else console.log(`\nstep 2: fill ${v.explorer}/verifyContract?a=${v.token} with the values above, then step 3`);
   } else if (step === '3') {
     if (!process.env.PW) throw new Error('PW is not set: read -rs PW; export PW (the deployer passphrase), then run step 3 again');
-    console.log(`open ${EXPLORER[r.chainId]}/verifyAddress/${token}, owner ${cfg.deployer.address}, "sign message manually"; paste the message here, then Enter:`);
-    const rl = createInterface({ input: process.stdin });
-    const msg = await new Promise((res) => rl.once('line', (l) => { rl.close(); res(l.trim()); }));
+    let msg;
+    if (o['message-file']) {
+      // Cloud Shell can mangle a long paste: save the message with nano first, then point here (the file's one line)
+      msg = readMessageFile(readFileSync(o['message-file'], 'utf8'));
+      console.log(`message from ${o['message-file']}: ${msg}`);
+    } else {
+      console.log(`open ${EXPLORER[r.chainId]}/verifyAddress/${token}, owner ${cfg.deployer.address}, "sign message manually"; paste the message here, then Enter (or --message-file <file>):`);
+      const rl = createInterface({ input: process.stdin });
+      msg = await new Promise((res) => rl.once('line', (l) => { rl.close(); res(l.trim()); }));
+    }
     if (!isOwnershipMessage(msg, token, host)) throw new Error(`STOP: that is not ${host}'s ownership message for ${token}; nothing signed`);
     const w = await Wallet.fromEncryptedJson(readFileSync(process.env.KEYSTORE || `${homedir()}/ztphy-deployer/keystore.json`, 'utf8'), process.env.PW.trim());
     if (getAddress(w.address) !== getAddress(cfg.deployer.address)) throw new Error(`the keystore is ${w.address}, not the deployer ${cfg.deployer.address}`);

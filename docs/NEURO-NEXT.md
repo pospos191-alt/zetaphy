@@ -34,6 +34,22 @@ Batch code changes so the network votes once per round.
 - More `dormant-fee` and `blacklist-trap` variants in the generators and the red-team set (`ml/data/redteam`), including switches behind time, block or owner calls.
 - Measured by: leave-one-family-out recall at 1% false alarms ≥ 90% for every family.
 
+**Status (2026-12-01): generators done.** `ml/data/solgen.js` now writes 5 blacklist-trap variants (setter, batch,
+whitelist "launch protection" mode, buyers auto-marked after N blocks, delayed setter) and 5 dormant-fee variants
+(uncapped setter, on-switch, per-wallet fee, fee that turns itself on after a time or after N blocks). A local run
+(no public data, 3 training seeds each) on the same rows:
+
+| Family, leave-one-family-out, model at 1% false alarms | Old generator | New generator |
+|---|---|---|
+| dormant-fee | 34–100% (unstable) | 76–86% |
+| blacklist-trap | 79–94% | 82–92% |
+| phish-link (rules catch 100%, so rules + model stays 100%) | 97–100% | 63–70% |
+
+What the new variants show: **the rules see almost none of the self-activating fees** (rules alone: 6% of the new
+dormant-fee rows, 20% of the new blacklist-trap rows). The model learns them once they are in its training data
+(held-out recall 100%), but a rule for fees and lists that switch on by time, block or a mode flag belongs in step 4.
+The weekly `neuro-ml.yml` run trains on the new data and opens a model PR only if the candidate is better.
+
 ### 3. Fewer false warnings (code side, one vote)
 - Each rule records its own false-alarm rate on the safe split; rules above 10% move from "warning" to "note", or get narrower.
 - Measured by: rules-and-model false alarms on safe contracts from 22.8% to under 10%, recall kept ≥ 99%.
@@ -42,6 +58,7 @@ Batch code changes so the network votes once per round.
 - Upgradeable proxies whose implementation can change without a delay.
 - Fees or limits that an owner can raise after launch (setter without a cap).
 - Liquidity not locked, or held by one address.
+- Fees and blacklists that switch on by themselves (after a time, after N blocks, or when an owner flips a mode flag): step 2's variants show the rules miss them.
 - Measured by: each new type has generators, red-team variants and a leave-one-family-out row.
 
 ### 5. More chains for on-chain checks (governance, no code)

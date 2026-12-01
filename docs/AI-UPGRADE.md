@@ -7,7 +7,8 @@ Status on mainnet, from the addresses in `zetaphy-launch/state/3659.contracts.js
 | Status | Count | Items |
 |---|---|---|
 | Works now | 28 | 1–3, 5–10, 14–30, 34, 35 |
-| Chain level (in the node; v5 is on from block 1) | 5 | 11, 12, 13, 31, 33 |
+| Chain level, switched on by a vote (2026-11-30) | 3 | 11 (proposal #7), 12 (#8), 31 (#9, #10) |
+| Chain level, each account opts in | 2 | 13, 33 |
 | Practice | 1 | 4 |
 | Not deployed | 1 | 32 |
 
@@ -50,7 +51,15 @@ it, whatever the config says. An external audit (paid) comes first.
 `zetaphy-neuro/ml/onchain/zk/**`, `ml/onchain/model*.json` and `contracts/NeuroScoreVerifier.sol` are frozen.
 Item 3's scores (NeuroScore) work without the proof. The ceremony page (`ceremony.html`) stays open to contributors.
 
-## 4. Items 11, 12, 31: switched on by a vote [change the chain]
+## 4. Items 11, 12, 31: switched on by a vote (done)
+
+Proposals #7 (AI precompile model), #8 (immune settings), #9 and #10 (breaker on both Saphan vaults) passed on
+2026-11-30, 100% yes. The breaker can pause a vault only as one of its guardians: proposal #11
+(`zetaphy-chain/proposals/breaker-guardian.json`, the timelock schedules `setGuardian(BreakerAddress, true)` on both
+vaults) is in its vote; after it passes and the 48 h delay, anyone executes the two operations
+(`node zetaphy-network/scripts/breaker-guardian-proposal.js` prints the execute calldata;
+`zetaphy timelock execute <id> --timelock 0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA …` sends it). The commands below
+are how they were proposed.
 
 On the validator (`sudo -iu zetaphy`). See the settings in force first: [read] `bash gov.sh security`
 

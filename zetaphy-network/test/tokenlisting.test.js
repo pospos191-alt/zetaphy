@@ -49,3 +49,10 @@ test('step 5: the logos and the e-mail must really be online', async () => {
   const bad = (await onlineChecks(get)).filter((x) => !x[1]).map((x) => x[0]);
   assert.deepEqual(bad, ['logo 32x32 SVG online', `the e-mail is listed on ${LISTING.emailListedAt}`]);
 });
+
+test('step 3 --message-file: one line, trimmed (BOM, CR, trailing newline); more or fewer lines are refused', async () => {
+  const { readMessageFile } = await import('../scripts/token-listing.js');
+  assert.equal(readMessageFile('﻿  [BscScan.com 01/12/2026 10:00:00] I, hereby verify that I am the owner/creator of the address [0xabc]  \r\n'), '[BscScan.com 01/12/2026 10:00:00] I, hereby verify that I am the owner/creator of the address [0xabc]');
+  assert.throws(() => readMessageFile('a\nb\n'), /exactly one line \(it has 2\)/);
+  assert.throws(() => readMessageFile('\n \n'), /exactly one line \(it has 0\)/);
+});

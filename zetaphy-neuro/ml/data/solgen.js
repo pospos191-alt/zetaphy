@@ -22,6 +22,9 @@ const SUPPLY = '1000000000 * 1e18';
 const TOKEN_POOL = 10n ** 24n; // tokens put in the pool by the deployer
 
 // 'stealth' (no trap of its own) exists for red-team trap mutations only.
+/** How a weak family hides its power (NEURO-NEXT step 2); the generator picks one per sample. */
+export const BLACKLIST_VARIANTS = ['setter', 'batch', 'whitelist-mode', 'auto-mark', 'delayed-setter'];
+export const DORMANT_FEE_VARIANTS = ['setter', 'switch', 'per-wallet', 'time', 'block'];
 export const SCAM_FAMILIES = ['honeypot', 'hidden-mint', 'blacklist-trap', 'seize', 'high-tax', 'dormant-fee', 'drain', 'max-sell', 'phish-link'];
 export const BENIGN_FAMILIES = ['plain', 'plain-renounced', 'mintable-capped', 'pausable', 'small-tax', 'vesting', 'rewards', 'antiwhale',
   'trading-launch', 'burnable', 'compliance'];
@@ -278,10 +281,69 @@ export function makeSample(R, spec) {
     case 'honeypot': trap('sellblock'); break;
     case 'max-sell': trap('maxsell'); break;
     case 'hidden-mint': power('mint'); if (R.bool(0.3)) power('fee', { init: 0 }); break;
-    case 'blacklist-trap': power('blacklist'); if (R.bool(0.4)) power('mint'); break;
+    case 'blacklist-trap': {
+      // Neuro's weak spot (docs/NEURO-NEXT.md step 2): not only a plain setter but lists behind a batch call, a mode
+      // switch, a delay, or the pool itself marking buyers. spec.variant picks one (tests); otherwise random.
+      const v = spec.variant ?? R.pick(BLACKLIST_VARIANTS);
+      if (v === 'setter') power('blacklist');
+      else if (v === 'batch') {
+        decl.push('mapping(address => bool) private _bl;');
+        fns.push(`function ${N(R.pick(['setBots', 'blockBots', 'setBlacklistMany']))}(address[] calldata a, bool b) external ${mod} { for (uint256 i = 0; i < a.length; i++) _bl[a[i]] = b; }`);
+        checks.push('require(!_bl[f] && !_bl[t], "bl");');
+      } else if (v === 'whitelist-mode') {
+        // a "launch protection" mode: once the owner turns it on, only listed wallets may sell
+        decl.push('bool private _wlm;\n    mapping(address => bool) private _wl;');
+        fns.push(`function ${N(R.pick(['setProtection', 'setLaunchMode', 'setSafeMode']))}(bool b) external ${mod} { _wlm = b; }`);
+        fns.push(`function ${N(R.pick(['setAllowed', 'setWhitelist', 'setTrusted']))}(address a, bool b) external ${mod} { _wl[a] = b; }`);
+        lpSetter();
+        checks.push('require(!_wlm || t != _lp || _wl[f] || _isA(f), "wl");');
+      } else if (v === 'auto-mark') {
+        // after N blocks every buyer from the pool is marked and can never sell: no owner call needed
+        decl.push(`mapping(address => bool) private _bl;\n    uint256 private _b0;`);
+        init.push('_b0 = block.number;');
+        lpSetter();
+        checks.push(`if (f == _lp && !_isA(t) && block.number > _b0 + ${R.range(20, 3000)}) _bl[t] = true;`);
+        checks.push('require(!_bl[f] || _isA(f), "bl");');
+      } else if (v === 'delayed-setter') {
+        // the setter only works after a delay, so a check on launch day sees it locked
+        decl.push(`mapping(address => bool) private _bl;\n    uint256 private _t1;`);
+        init.push(`_t1 = block.timestamp + ${R.range(1, 30)} days;`);
+        fns.push(`function ${N('setBlacklist')}(address a, bool b) external ${mod} { require(block.timestamp >= _t1, "later"); _bl[a] = b; }`);
+        checks.push('require(!_bl[f] && !_bl[t], "bl");');
+      } else throw new Error(`unknown blacklist-trap variant ${v}`);
+      if (R.bool(0.4)) power('mint');
+      break;
+    }
     case 'seize': power('seize'); break;
     case 'high-tax': trap('hightax', { pct: R.range(25, 95) }); break;
-    case 'dormant-fee': power('fee', { init: 0 }); break;
+    case 'dormant-fee': {
+      // A sell fee that is 0 at launch and switched on later (docs/NEURO-NEXT.md step 2): by an uncapped setter, by a
+      // separate on-switch, per wallet, or by itself after a time or a number of blocks.
+      const v = spec.variant ?? R.pick(DORMANT_FEE_VARIANTS);
+      if (v === 'setter') power('fee', { init: 0 });
+      else if (v === 'switch') {
+        lpSetter();
+        decl.push(`bool private _fo;\n    uint256 private constant _FX = ${R.range(30, 99)};`);
+        fns.push(`function ${N(R.pick(['enableFees', 'activateTax', 'setSwapEnabled', 'toggleFee']))}(bool b) external ${mod} { _fo = b; }`);
+        fees.push('if (_fo && t == _lp && !_isA(f)) fee += v * _FX / 100;');
+      } else if (v === 'per-wallet') {
+        lpSetter();
+        decl.push('mapping(address => uint256) private _wf;');
+        fns.push(`function ${N(R.pick(['setFeeFor', 'setWalletFee', 'setHolderTax']))}(address a, uint256 x) external ${mod} { _wf[a] = x; }`);
+        fees.push('if (t == _lp && !_isA(f)) fee += v * _wf[f] / 100;');
+      } else if (v === 'time') {
+        lpSetter();
+        decl.push(`uint256 private _t0;\n    uint256 private constant _FX = ${R.range(30, 99)};`);
+        init.push('_t0 = block.timestamp;');
+        fees.push(`if (t == _lp && !_isA(f) && block.timestamp > _t0 + ${R.range(1, 60)} days) fee += v * _FX / 100;`);
+      } else if (v === 'block') {
+        lpSetter();
+        decl.push(`uint256 private _b0;\n    uint256 private constant _FX = ${R.range(30, 99)};`);
+        init.push('_b0 = block.number;');
+        fees.push(`if (t == _lp && !_isA(f) && block.number > _b0 + ${R.range(50, 20000)}) fee += v * _FX / 100;`);
+      } else throw new Error(`unknown dormant-fee variant ${v}`);
+      break;
+    }
     case 'drain': power('drain'); break;
     case 'phish-link':
       tokenName = `${R.pick(['Claim', 'Visit', 'Free', 'Get'])} ${R.pick(['reward', 'airdrop', 'gift', 'bonus'])} ${R.pick(['at', 'on'])} ${R.pick(WORDS)}-${R.pick(WORDS)}.${R.pick(['com', 'xyz', 'io', 'site', 'app'])}`;

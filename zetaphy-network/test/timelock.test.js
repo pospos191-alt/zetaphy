@@ -255,7 +255,7 @@ test('CLI helpers: calldata from --sig/--args, a gov proposal for the timelock, 
 
 // timelock execute (the workflow signs it with the deployer key) refuses an RPC that answers another chain id
 // before anything is signed (and the CLI's network is fixed to 77390, so what it signs is for 77390 only).
-test('CLI timelock execute: an RPC that is not chain 77390 gets nothing signed', async () => {
+test('CLI timelock execute: an RPC that is neither mainnet (3659) nor a devnet (77390) gets nothing signed', async () => {
   const { createServer } = await import('node:http');
   const { mkdtempSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
@@ -282,10 +282,17 @@ test('CLI timelock execute: an RPC that is not chain 77390 gets nothing signed',
   try {
     const { main } = await import('../cli.js');
     const id = '0x' + '11'.repeat(32);
-    await assert.rejects(main(['timelock', 'execute', id, '--timelock', '0x' + '22'.repeat(20), '--rpc', rpc], {}, () => {}), /that RPC is chain 1, not a local ZETAPHY devnet \(77390\)/);
+    await assert.rejects(main(['timelock', 'execute', id, '--timelock', '0x' + '22'.repeat(20), '--rpc', rpc], {}, () => {}), /that RPC is chain 1, not ZETAPHY mainnet \(3659\) or a local ZETAPHY devnet \(77390\)/);
     assert.ok(!seen.includes('eth_sendRawTransaction'), 'nothing signed or sent');
     assert.deepEqual([...new Set(seen)], ['eth_chainId']);
   } finally {
     server.close();
   }
+});
+
+test('evmCallProposal: the default deposit is mainnet\'s min_deposit (10,000 ZTPHY; 1,000 was refused for proposal #11)', async () => {
+  const { evmCallProposal, DEFAULT_DEPOSIT } = await import('../src/timelockcli.js');
+  assert.equal(DEFAULT_DEPOSIT, '10000000000000000000000azetaphy');
+  assert.equal(evmCallProposal({ to: '0x' + '12'.repeat(20), data: '0xabcdef01', title: 't', summary: 's' }).deposit, DEFAULT_DEPOSIT);
+  assert.equal(evmCallProposal({ to: '0x' + '12'.repeat(20), data: '0xabcdef01', title: 't', summary: 's', deposit: '5azetaphy' }).deposit, '5azetaphy');
 });

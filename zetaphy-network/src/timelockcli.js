@@ -19,10 +19,12 @@ const LOG_CHUNK = 2000; // the node's block-range-cap
 const when = (t) => new Date(Number(t) * 1000).toISOString();
 
 /** A gov proposal (JSON for `zetaphyd tx gov submit-proposal`): the gov module calls `to` with `data`. */
-export function evmCallProposal({ to, data, title, summary, gasLimit = 500000 }) {
+/** Mainnet's min_deposit (10,000 ZTPHY): a smaller initial deposit is refused (proposal #11 was, at 1,000). */
+export const DEFAULT_DEPOSIT = '10000000000000000000000azetaphy';
+export function evmCallProposal({ to, data, title, summary, gasLimit = 500000, deposit = DEFAULT_DEPOSIT }) {
   return {
     messages: [{ '@type': '/zetaphy.pq.v1.MsgEVMCall', Sender: GOV_MODULE_BECH32, To: getAddress(to), Value: '0', Data: Buffer.from(String(data).slice(2), 'hex').toString('base64'), GasLimit: String(gasLimit) }],
-    metadata: '', deposit: '1000000000000000000000azetaphy', title: String(title).slice(0, 140), summary, expedited: false,
+    metadata: '', deposit, title: String(title).slice(0, 140), summary, expedited: false,
   };
 }
 

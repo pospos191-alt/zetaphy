@@ -884,6 +884,8 @@ zetaphy pq native token-send 0x<token> 0x... 12.5 --as 0x<owner>
 zetaphy pq native stake zetaphyvaloper1... 100 --as 0x<owner>  # through the staking precompile 0x…0800
 zetaphy pq native rewards zetaphyvaloper1... --as 0x<owner>    # through the distribution precompile 0x…0801
 zetaphy pq native vote 7 yes --as 0x<owner>                   # through the gov precompile 0x…0805: the only way a locked account still votes
+zetaphy pq native propose p.json --as 0x<owner>               # submitProposal through the gov precompile (deposit from the file or --deposit)
+zetaphy pq native unjail --as 0x<owner>                       # unjail its validator through the slashing precompile 0x…0806
 zetaphy pq native call|deploy|unstake|token-balance ... --as 0x<owner>
 
 # hand control on to another ML-DSA-44 account (the current controller signs)
