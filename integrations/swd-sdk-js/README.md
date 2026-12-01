@@ -117,5 +117,5 @@ npm install
 npm test            # vitest, offline (mocked fetch)
 npm run typecheck
 npm run build       # dist/: ESM + CJS + .d.ts
-npm publish --access public   # the @zetaphy scope (npm refuses the bare name "swd-sdk": too close to "aws-sdk")
+# published by .github/workflows/npm-publish.yml (npm account "zetaphy", provenance from GitHub Actions)
 ```
