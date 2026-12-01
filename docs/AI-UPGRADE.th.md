@@ -7,7 +7,8 @@ English: [AI-UPGRADE.md](AI-UPGRADE.md)
 | สถานะ | จำนวน | ข้อ |
 |---|---|---|
 | ใช้ได้จริง | 28 | 1–3, 5–10, 14–30, 34, 35 |
-| ระดับเชน (อยู่ในโหนด, v5 เปิดตั้งแต่บล็อก 1) | 5 | 11, 12, 13, 31, 33 |
+| ระดับเชน เปิดด้วยการโหวตแล้ว (30 พ.ย. 2026) | 3 | 11 (ข้อเสนอ #7), 12 (#8), 31 (#9, #10) |
+| ระดับเชน แต่ละบัญชีเปิดเอง | 2 | 13, 33 |
 | โหมดฝึก | 1 | 4 |
 | ยังไม่ deploy | 1 | 32 |
 
@@ -48,7 +49,14 @@ NeuroOracleSender ให้ mainnet ที่ launch ไปแล้ว: governa
 ไฟล์ `zetaphy-neuro/ml/onchain/zk/**`, `ml/onchain/model*.json` และ `contracts/NeuroScoreVerifier.sol` ถูกตรึงไว้
 คะแนนของข้อ 3 (NeuroScore) ใช้งานได้แล้วโดยไม่ต้องใช้ proof หน้าพิธีสร้างกุญแจ (`ceremony.html`) ยังเปิดให้คนร่วมได้
 
-## 4. ข้อ 11, 12, 31: เปิดระดับเชนด้วยการโหวต [เปลี่ยนเชน]
+## 4. ข้อ 11, 12, 31: เปิดด้วยการโหวต (เสร็จแล้ว)
+
+ข้อเสนอ #7 (โมเดลของ AI precompile), #8 (ค่าระบบภูมิคุ้มกัน), #9 และ #10 (breaker เฝ้า vault ของ Saphan ทั้งสองตัว)
+ผ่านเมื่อ 30 พ.ย. 2026 ด้วยคะแนน yes 100% แต่ breaker จะหยุด vault ได้ก็ต่อเมื่อเป็น guardian ของ vault นั้น ข้อเสนอ #11
+(`zetaphy-chain/proposals/breaker-guardian.json`: timelock ตั้ง `setGuardian(BreakerAddress, true)` บนทั้งสอง vault)
+อยู่ระหว่างโหวต เมื่อผ่านและครบ 48 ชม. ใครก็ execute ได้ (`node zetaphy-network/scripts/breaker-guardian-proposal.js`
+แสดง calldata ของ execute, `zetaphy timelock execute <id> --timelock 0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA …`
+เป็นคนส่ง) คำสั่งด้านล่างคือวิธีที่ใช้ยื่นข้อเสนอเหล่านั้น
 
 รันบน validator (`sudo -iu zetaphy`) ดูค่าที่ใช้อยู่ก่อนด้วย [อ่าน] `bash gov.sh security`
 
