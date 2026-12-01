@@ -53,3 +53,15 @@ The code is under the Business Source License 1.1 (`LICENSE` at the repository r
 Using Neuro's code to run a separate network, or a competing service that does not go through ZETAPHY, needs a commercial licence from the Licensor.
 
 On 2030-10-24 the code becomes GPL-2.0-or-later.
+
+## Solidity interfaces (contracts on ZETAPHY)
+
+`contracts/IThreatRegistry.sol` (is a contract, an address on another chain, or a code hash flagged, and why) and
+`contracts/IAiModel.sol` (the AI precompile `0x…0902`: `score(features)` in basis points, `model()`), with the
+mainnet addresses as constants:
+
+```solidity
+import "@zetaphy/sdk/contracts/IThreatRegistry.sol";
+(bool flagged, ) = IThreatRegistry(0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139).isContractFlagged(token);
+require(!flagged, "flagged by Neuro");
+```

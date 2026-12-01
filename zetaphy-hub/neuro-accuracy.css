@@ -1,0 +1,5 @@
+/* neuro-accuracy.html tables */
+table { width: 100%; border-collapse: collapse; font-size: .92em; }
+th, td { text-align: left; padding: .35em .4em; border-bottom: 1px solid rgba(127, 127, 127, .25); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.weak { color: #d97706; font-weight: 600; }

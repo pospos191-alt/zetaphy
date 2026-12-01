@@ -43,7 +43,7 @@ const HUB_FILES = ['index.html', 'walletbar.js', 'wallet-safety.js', 'wallet-saf
   'work.js', 'work-i18n.js', 'work-core.js', 'work-worker.js', 'train-core.js', 'train-worker.js', 'fuzz-core.js', 'fuzz-hook.js', 'vendor/evm.js', 'bounties/vulnerable-vault.json', 'bounties/sample-scan.json', 'agents.js', 'agents-lib.js', 'agents-i18n.js', 'intent-core.js', 'assist.js', 'assist-i18n.js', 'govassist.js', 'presign.js', 'presign-probe.js', 'pqattest.js', 'embed.css', 'logo.svg', 'favicon.svg', 'og.png', 'about/about.css', 'flow.js', 'flow-i18n.js', 'aimap.js', 'aichain.js', 'aichain-i18n.js', 'offline.js', 'offline-core.js', 'offline-i18n.js', 'offline-cash.js', 'offline-cash-i18n.js', 'cash-core.js', 'mesh-frames.js', 'audit.js', 'audit-core.js', 'audit-i18n.js', 'audit.html', 'audits.html', 'aas.css', 'aas-core.js', 'aas-i18n.js', 'aas-page.js', 'aas-verify.js', 'aas-directory.js', 'quantum.js', 'quantum-core.js', 'quantum-i18n.js', 'airdrop.js', 'airdrop-i18n.js', 'airdrop-core.js', 'mainnet.js', 'mainnet-i18n.js', 'network.js', 'faucet-core.js', 'faucet-i18n.js', 'zkid.js', 'zkid-i18n.js', 'zkid-core.js', 'zkid-poseidon.js', 'zkid-worker.js', 'zkid/manifest.json', 'zkid/identity.wasm', 'zkid/identity.zkey', 'vendor/qrcode.js', 'zearly.svg', 'zearly-256.png', 'zetaphy-256.png', 'zetaphy-32.png', 'zetaphy-32.svg', 'txguard.js', 'pqsnap.js', 'count.js', 'count.html', 'count-page.js', 'count.css',
   'airdrop-link.html', 'airdrop-link.js', 'airdrop-link-core.js', 'airdrop-link-i18n.js', 'airdrop-link.css', 'rpc.js',
   'got-ztphy.html', 'got-ztphy.js', 'got-ztphy-core.js', 'got-ztphy-i18n.js', 'got-ztphy.css',
-  'create-token.html', 'create-token.js', 'create-token-core.js', 'create-token-i18n.js', 'build.html', 'build-page.js', 'build-i18n.js'];
+  'create-token.html', 'create-token.js', 'create-token-core.js', 'create-token-i18n.js', 'build.html', 'build-page.js', 'build-i18n.js', 'ai.html', 'ai-page.js', 'ai-i18n.js', 'neuro-accuracy.html', 'neuro-accuracy.css', 'neuro-accuracy.js', 'neuro-accuracy-i18n.js'];
 
 /**
  * The Audit Directory's fallback copy of the public certificate registry (docs/future/audit-as-a-service.md): the
@@ -123,6 +123,27 @@ export const HUB_CONTRACT_KEYS = ['neuroJobs', 'neuroControl', 'threatRegistry',
   'timelock', 'neuroAttest', 'neuroAnchor', 'neuroOracleSender', 'hackInsurance',
   'modelRegistry', 'neuroScore', 'provenVerdicts', 'modelEpochs', 'signalBoard', 'webauthn', 'cosignCommittee', 'federatedRounds', 'zetaphyCheques', 'offlineOrders', 'offlineCash', 'auditNetwork', 'auditRunners', 'auditJudges', 'auditCertificate', 'circuitBreaker', 'quantumRescue', 'pqSettlement', 'pqMultisigIsm',
   'immuneRegistry', 'immuneBroadcaster', 'zetaphyOutbox', 'zkIdentityRegistry', 'privatePoll', 'airdropDistributor'];
+
+/**
+ * neuro-accuracy.json: the public subset of Neuro's model metrics (zetaphy-neuro/ml/metrics.json, written by training),
+ * for neuro-accuracy.html. Numbers are copied, never rounded up or computed here; the training's own caveat goes along.
+ */
+export function neuroAccuracy(file = join(ROOT, 'zetaphy-neuro', 'ml', 'metrics.json')) {
+  let m = null;
+  try { m = JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
+  const h = m?.heldOut?.model, al = m?.heldOut?.alarm;
+  if (!m?.modelId || !h) return null;
+  const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  return {
+    modelId: String(m.modelId), trees: num(m.trees), features: num(m.features),
+    data: { rows: num(m.data?.rows), positives: num(m.data?.positives), sources: Object.fromEntries(Object.entries(m.data?.sources ?? {}).map(([k, v]) => [k, num(v)])) },
+    heldOut: { n: num(h.n), positives: num(h.positives), negatives: num(h.negatives), auc: num(h.auc), recallAt1Fpr: num(h.recallAt1Fpr), recallAt5Fpr: num(h.recallAt5Fpr) },
+    rulesOnlyAuc: num(m.heldOut?.rulesOnly?.auc),
+    alarm: al ? { rules: { recall: num(al.rules?.recall), fpr: num(al.rules?.fpr) }, combined: { recall: num(al.combined?.recall), fpr: num(al.combined?.fpr) } } : null,
+    families: Object.entries(m.leaveFamilyOut ?? {}).map(([name, f]) => ({ name, n: num(f.n), recallAt1Fpr: num(f.recallAt1Fpr), combinedAlarm: num(f.combinedAlarm) })),
+    caveat: String(m.caveat ?? ''),
+  };
+}
 
 /** What the mainnet launch writes (zetaphy-launch/src/mainnetai.js contractsStep): hub-config.json-shaped addresses. */
 export const MAINNET_LAUNCH_FILE = 'zetaphy-launch/state/3659.contracts.json';
@@ -347,6 +368,8 @@ export function build() {
   // only); without the file the page says token creation opens soon
   const created = createTokenConfig();
   if (created) writeFileSync(join(dir, 'create-token-config.json'), `${JSON.stringify(created, null, 2)}\n`);
+  const acc = neuroAccuracy();
+  if (acc) writeFileSync(join(dir, 'neuro-accuracy.json'), `${JSON.stringify(acc, null, 1)}\n`);
   writeServiceWorker(dir);
   for (let i = 0; ; i++) {
     const old = `${OUT}.old-${process.pid}-${Date.now()}-${i}`;
