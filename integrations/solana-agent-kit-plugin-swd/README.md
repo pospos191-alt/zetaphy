@@ -1,4 +1,4 @@
-# solana-agent-kit-plugin-swd
+# @zetaphy/solana-agent-kit-plugin-swd
 
 SWD (SAWASDEE COIN) tools for [Solana Agent Kit](https://github.com/sendaifun/solana-agent-kit) v2. Free, read-only, no API key:
 
@@ -15,14 +15,14 @@ Nothing in this plugin uses the agent's wallet: it never builds, signs or sends 
 ## Install
 
 ```bash
-npm install solana-agent-kit-plugin-swd solana-agent-kit zod
+npm install @zetaphy/solana-agent-kit-plugin-swd solana-agent-kit zod
 ```
 
 ## Use
 
 ```ts
 import { SolanaAgentKit, KeypairWallet, createVercelAITools } from "solana-agent-kit";
-import SwdPlugin from "solana-agent-kit-plugin-swd";
+import SwdPlugin from "@zetaphy/solana-agent-kit-plugin-swd";
 
 const agent = new SolanaAgentKit(wallet, process.env.RPC_URL!, {}).use(SwdPlugin);
 
@@ -37,7 +37,7 @@ const tools = createVercelAITools(agent, agent.actions);
 Another deployment of the site (or a local one):
 
 ```ts
-import { createSwdPlugin } from "solana-agent-kit-plugin-swd";
+import { createSwdPlugin } from "@zetaphy/solana-agent-kit-plugin-swd";
 agent.use(createSwdPlugin({ baseUrl: "http://localhost:3000", timeoutMs: 30_000 }));
 ```
 
