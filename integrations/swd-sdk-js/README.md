@@ -1,4 +1,4 @@
-# swd-sdk
+# @zetaphy/swd-sdk
 
 A small TypeScript client for the public **SWD (SAWASDEE COIN)** APIs at
 `https://swd-zetaphy.sawasdeecoin.com`. No runtime dependencies, no API key, ESM + CommonJS + types, Node 18+ and
@@ -22,13 +22,13 @@ Languages: `th en zh ja ko vi es ru`.
 ## Install
 
 ```bash
-npm install swd-sdk
+npm install @zetaphy/swd-sdk
 ```
 
 ## Use
 
 ```ts
-import { audit, auditTx, supply, SWD_MINT } from "swd-sdk";
+import { audit, auditTx, supply, SWD_MINT } from "@zetaphy/swd-sdk";
 
 const a = await audit("sol", SWD_MINT, { lang: "en" });
 console.log(a.level, a.title, a.permalink); // "low" | "medium" | "high" | "info"
@@ -43,7 +43,7 @@ console.log(await supply()); // { total: "…", circulating: "…" }
 Another deployment, a custom `fetch`, or a shorter timeout:
 
 ```ts
-import { createSwdClient } from "swd-sdk";
+import { createSwdClient } from "@zetaphy/swd-sdk";
 const swd = createSwdClient({ baseUrl: "http://localhost:3000", timeoutMs: 20_000 });
 ```
 
@@ -52,7 +52,7 @@ const swd = createSwdClient({ baseUrl: "http://localhost:3000", timeoutMs: 20_00
 ### Buy SWD (Solana Actions)
 
 ```ts
-import { buySwdTransaction } from "swd-sdk";
+import { buySwdTransaction } from "@zetaphy/swd-sdk";
 import { VersionedTransaction } from "@solana/web3.js";
 
 const { bytes, message } = await buySwdTransaction({ account: wallet.publicKey.toBase58(), amountSol: 0.1 });
@@ -85,7 +85,7 @@ your own checks; `unsafeSkipChecks: true` turns the check off (not recommended).
 ### Verify an attestation
 
 ```ts
-import { audit, attestationKeys, verifyAttestation } from "swd-sdk";
+import { audit, attestationKeys, verifyAttestation } from "@zetaphy/swd-sdk";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa"; // optional, for the post-quantum half
 
 const a = await audit("sol", mint);
@@ -117,5 +117,5 @@ npm install
 npm test            # vitest, offline (mocked fetch)
 npm run typecheck
 npm run build       # dist/: ESM + CJS + .d.ts
-npm publish         # needs an npm account; the name "swd-sdk" was free on 2026-11-07
+npm publish --access public   # the @zetaphy scope (npm refuses the bare name "swd-sdk": too close to "aws-sdk")
 ```

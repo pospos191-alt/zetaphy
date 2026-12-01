@@ -1,4 +1,4 @@
-# swd-sdk (ภาษาไทย)
+# @zetaphy/swd-sdk (ภาษาไทย)
 
 ชุดเครื่องมือสำหรับนักพัฒนา (SDK) ภาษา JavaScript/TypeScript ที่ให้เว็บหรือแอปอื่นเรียกใช้บริการสาธารณะของ
 **SWD (SAWASDEE COIN)** ได้ง่าย ๆ — ไม่ต้องมี API key ไม่มีไลบรารีอื่นพ่วง
@@ -23,7 +23,7 @@ English: [README.md](README.md)
 ## สิ่งที่เจ้าของต้องทำ (ถ้าต้องการเผยแพร่บน npm)
 
 1. สมัครบัญชีฟรีที่ https://www.npmjs.com และเปิดการยืนยันตัวตน 2 ขั้น (2FA)
-2. ในเครื่องที่มี Node.js: `cd integrations/swd-sdk-js && npm install && npm test && npm login && npm publish`
-3. ชื่อแพ็กเกจ `swd-sdk` ยังว่างอยู่ ณ วันที่ 7 พ.ย. 2026 (ถ้าอยากใช้ชื่อแบบ `@swd/sdk` ต้องสร้าง organization ชื่อ `swd` บน npm ก่อน ซึ่งอาจมีคนจองแล้ว)
+2. ในเครื่องที่มี Node.js: `cd integrations/swd-sdk-js && npm install && npm test && npm login --auth-type=web && npm publish --access public`
+3. ชื่อแพ็กเกจคือ `@zetaphy/swd-sdk` (npm ไม่รับชื่อ `swd-sdk` เปล่าๆ เพราะคล้าย `aws-sdk` เกินไป)
 
 ไม่มีค่าใช้จ่าย

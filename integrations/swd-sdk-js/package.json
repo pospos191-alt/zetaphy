@@ -1,5 +1,5 @@
 {
-  "name": "swd-sdk",
+  "name": "@zetaphy/swd-sdk",
   "version": "0.1.0",
   "description": "Tiny client for the public SWD (SAWASDEE COIN) APIs: SWD Audit (contracts on 14 chains, transactions), SWD supply, the Buy SWD Solana Action and attestation checks. No dependencies, no keys.",
   "license": "MIT",
@@ -44,7 +44,7 @@
   "homepage": "https://swd-zetaphy.sawasdeecoin.com/developers",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pospos191-alt/zetaphy",
+    "url": "git+https://github.com/pospos191-alt/zetaphy.git",
     "directory": "integrations/swd-sdk-js"
   },
   "publishConfig": {
