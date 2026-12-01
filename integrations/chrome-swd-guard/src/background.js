@@ -3,7 +3,8 @@
 //   - the updated phishing list (DATA only, a JSON list of domain names; opt-in, off by default).
 // Nothing here reads page content, cookies, wallets or keys. Results are cached in chrome.storage.session (memory).
 "use strict";
-importScripts("common.js");
+// Chrome / Edge: a service worker loads common.js here. Firefox: an event page, where the manifest lists common.js first.
+if (typeof importScripts === "function") importScripts("common.js");
 const { API, apiLang, cleanDomainList, cleanUpdatedList, matchPatterns, listedDomain, lookalike, validAddress } = self.SWDG;
 
 const LIST_URL = "https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/integrations/chrome-swd-guard/data/phishing-domains.json";

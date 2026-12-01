@@ -50,7 +50,7 @@ data/phishing-domains.json   bundled phishing list (also the "updated list" sour
 icons/                   16/32/48/128 px (scripts/make-icons.py)
 scripts/check.mjs        static release checks
 scripts/sync-manifest.mjs    copies the bundled list into the manifest's matches
-scripts/zip.sh           builds dist/swd-guard-<version>.zip for the Chrome Web Store
+scripts/zip.sh           builds dist/swd-guard-<version>.zip (Chrome Web Store, Edge Add-ons) and dist/swd-guard-firefox-<version>.zip (Firefox Add-ons)
 test/common.test.mjs     unit tests (node:test)
 test/e2e.playwright.mjs  optional: loads the extension in Chromium with every request mocked
 store/                   Chrome Web Store listing text (8 languages), privacy-tab answers, screenshots, promo tiles
@@ -81,7 +81,8 @@ before the first release.
 ## Release
 
 ```bash
-sh scripts/zip.sh    # → dist/swd-guard-0.1.0.zip (only manifest, _locales, icons, src, data; no tests, store/, scripts, docs)
+sh scripts/zip.sh    # → dist/swd-guard-0.1.0.zip (Chrome, Edge) + dist/swd-guard-firefox-0.1.0.zip (Firefox: scripts/firefox-manifest.mjs)
+                     #   (only manifest, _locales, icons, src, data; no tests, store/, scripts, docs)
 node store/make-assets.mjs   # optional: rebuild store/screenshots and store/promo
 ```
 
