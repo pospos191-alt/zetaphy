@@ -48,7 +48,7 @@ export const INDEXNOW_KEY = '064679038019a2fde97fc74c5983f6aa';
 
 /** Static sites other than the hub: folder served at the site's root, and its pages. */
 export const SITES = {
-  neuro: { dir: 'zetaphy-neuro', pages: ['/web/', '/web/stats.html', '/reports/'], sitemaps: ['/reports/sitemap.xml'] },
+  neuro: { dir: 'zetaphy-neuro', pages: ['/web/', '/web/badge.html', '/web/stats.html', '/reports/'], sitemaps: ['/reports/sitemap.xml'] },
   swap: { dir: 'zetaphy-dex/web', pages: ['/'] },
   wallet: { dir: 'zetaphy-wallet', pages: ['/'] },
   nft: { dir: 'zetaphy-nft/web', pages: ['/'] },
