@@ -1,0 +1,84 @@
+# Publish the SWD JavaScript packages to npm under the @zetaphy scope (2026-12-01).
+#
+#   @zetaphy/swd-sdk                       integrations/swd-sdk-js
+#   @zetaphy/solana-agent-kit-plugin-swd   integrations/solana-agent-kit-plugin-swd
+#
+# Manual only (Actions -> npm-publish -> Run workflow). Dry run by default: builds, tests and shows what would be
+# published. Untick dry_run to publish. Publishes with npm provenance (signed link from the package to this commit
+# and workflow), so the npm page shows where it was built.
+#
+# Needs one repository secret: NPM_TOKEN — an npm *granular access token* of the account "zetaphy", limited to the
+# @zetaphy scope, "Read and write", short expiry. It is only passed to the publish step and never printed.
+name: npm-publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish"
+        type: choice
+        options: [swd-sdk-js, solana-agent-kit-plugin-swd]
+        default: swd-sdk-js
+      dry_run:
+        description: "Dry run (build + test + pack, publish nothing)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ inputs.package }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: ${{ inputs.dry_run && 'dry run' || 'publish' }} ${{ inputs.package }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    defaults:
+      run:
+        working-directory: integrations/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Install (no install scripts)
+        run: |
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund
+          else npm install --ignore-scripts --no-audit --no-fund; fi
+
+      - name: Check, test, build
+        run: |
+          npm run --if-present typecheck
+          npm run --if-present test
+          npm run build
+
+      - name: Name must be in the @zetaphy scope
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          case "$name" in @zetaphy/*) ;; *) echo "::error::$name is not in the @zetaphy scope"; exit 1;; esac
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::error::$name@$version is already on npm — bump the version in package.json first"; exit 1
+          fi
+          echo "### $name@$version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack (what would be published)
+        run: npm pack --dry-run 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to npm (with provenance)
+        if: ${{ !inputs.dry_run }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          [ -n "$NODE_AUTH_TOKEN" ] || { echo "::error::add the repository secret NPM_TOKEN first"; exit 1; }
+          npm publish --provenance --access public --ignore-scripts

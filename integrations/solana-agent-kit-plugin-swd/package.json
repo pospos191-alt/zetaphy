@@ -1,5 +1,5 @@
 {
-  "name": "solana-agent-kit-plugin-swd",
+  "name": "@zetaphy/solana-agent-kit-plugin-swd",
   "version": "0.1.0",
   "description": "SWD (SAWASDEE COIN) tools for Solana Agent Kit v2: free contract audits on 14 chains, transaction scam checks, token info and Solana swap quotes. Read-only.",
   "license": "MIT",
