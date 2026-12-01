@@ -18,6 +18,7 @@ export const BREAKER = getAddress('0x' + createHash('sha256').update('zetaphy-br
 const STATE = JSON.parse(readFileSync(new URL('../../zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state.json', import.meta.url), 'utf8'));
 export const TIMELOCK = getAddress(STATE.steps['zetaphy-vault'].governance);
 export const VAULTS = { base: getAddress(STATE.steps['zetaphy-vault'].vault), bsc: getAddress(STATE.steps['zetaphy-vault-bsc'].vault) };
+export const DEPOSIT = '10000000000000000000000azetaphy';
 export const VAULT = new Interface(['function setGuardian(address who, bool on)']);
 
 export function build() {
@@ -28,7 +29,8 @@ export function build() {
   const summary = `Lets the bridge breaker (proposals #9 and #10) pause Saphan's ZetaphyTokenVaults: the ZETAPHY timelock ${TIMELOCK} schedules setGuardian(${BREAKER}, true) on the Base route's vault ${VAULTS.base} (operation ${ops[0].id}) and on the BNB Chain route's vault ${VAULTS.bsc} (operation ${ops[1].id}), runnable ${DEFAULT_DELAY / 3600} h after this vote passes. ${BREAKER} is BreakerAddress, sha256("zetaphy-breaker")[:20]: no key exists for it; only the chain uses it, to call pause() when 2/3 of the voting power flags a vault. A guardian can only pause, veto a queued payout, lower the daily limit or raise the delay; unpausing stays with governance.`;
   const msgs = ops.map((o) => evmCallProposal({ to: TIMELOCK, data: o.schedule, title: 'x', summary: 'x' }).messages[0]);
   const p = evmCallProposal({ to: TIMELOCK, data: ops[0].schedule, title: 'Saphan: the bridge breaker may pause both ZTPHY vaults', summary });
-  return { proposal: { ...p, messages: msgs }, ops };
+  // the deposit: mainnet's full min_deposit (10,000 ZTPHY, as proposal #6), so voting starts at once; returned when it passes
+  return { proposal: { ...p, messages: msgs, deposit: DEPOSIT }, ops };
 }
 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {

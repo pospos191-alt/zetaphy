@@ -18,7 +18,7 @@
     }
   ],
   "metadata": "",
-  "deposit": "1000000000000000000000azetaphy",
+  "deposit": "10000000000000000000000azetaphy",
   "title": "Saphan: the bridge breaker may pause both ZTPHY vaults",
   "summary": "Lets the bridge breaker (proposals #9 and #10) pause Saphan's ZetaphyTokenVaults: the ZETAPHY timelock 0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA schedules setGuardian(0x4dd1C9724333beaE5A57c71721f98CB9BF5eE711, true) on the Base route's vault 0x022Ea911906e325caDe7cAA53DCFd5402738410d (operation 0x2110a6b88aa5f7bd55226ec60d073d60b15480a8359a42dc96e02923c2ed593f) and on the BNB Chain route's vault 0xFA8F7a89A1f870bDFC03740FbF687e931B0b384A (operation 0x3572d1e865fe6b722a8fbba406be046cf5a89b6bf48b524638b1f0590add6373), runnable 48 h after this vote passes. 0x4dd1C9724333beaE5A57c71721f98CB9BF5eE711 is BreakerAddress, sha256(\"zetaphy-breaker\")[:20]: no key exists for it; only the chain uses it, to call pause() when 2/3 of the voting power flags a vault. A guardian can only pause, veto a queued payout, lower the daily limit or raise the delay; unpausing stays with governance.",
   "expedited": false

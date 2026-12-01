@@ -49,6 +49,7 @@ test('each message: the gov module asks the timelock to schedule setGuardian(Bre
   assert.deepEqual(targets, [VAULTS.base, VAULTS.bsc]);
   assert.match(committed.summary, /unpausing stays with governance/);
   assert.equal(committed.expedited, false);
+  assert.equal(committed.deposit, '10000000000000000000000azetaphy', 'mainnet min_deposit: 10,000 ZTPHY (1,000 was refused: initial deposit too small)');
 });
 
 test('the operation ids in the summary and the execute calldata match the scheduled calls', () => {
