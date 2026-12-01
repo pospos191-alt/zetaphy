@@ -66,7 +66,7 @@ export function scheduleProposal(o) {
       GasLimit: '300000',
     }],
     metadata: '',
-    deposit: o.deposit ?? '1000000000000000000000azetaphy',
+    deposit: o.deposit ?? '10000000000000000000000azetaphy', // mainnet min_deposit (10,000 ZTPHY)
     title,
     summary: `ModelEpochs ${getAddress(o.registry)}: schedule manifest sha256 ${o.hash} (${o.uri}) in force from block ${o.activation}. `
       + 'Neuro\'s learned score only; never coin transfers. Recompute the hash from the files before voting (docs/future/federated.md).',

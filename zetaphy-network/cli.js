@@ -1340,7 +1340,11 @@ export async function main(argv = process.argv.slice(2), env = process.env, writ
   }
 
   if (group === 'deploy-timelock' || group === 'timelock') {
-    return timelockCommand({ group, cmd, rest, opt, write, s, connect, saveSettings: (o) => settings({ ...opt, ...o }, {}) });
+    // timelock status / schedule / execute / cancel act on the mainnet timelock too (chain 3659): schedule only prints the
+    // calldata and the gov proposal there (the gov module is the proposer), execute is open to anyone once the delay passed.
+    // deploy-timelock stays devnet-only.
+    const conn = group === 'timelock' ? (s2, o = {}) => connect(s2, { ...o, chains: RUNNER_CHAINS }) : connect;
+    return timelockCommand({ group, cmd, rest, opt, write, s, connect: conn, saveSettings: (o) => settings({ ...opt, ...o }, {}) });
   }
 
   if (group === 'deploy-oracle' || group === 'oracle') {
