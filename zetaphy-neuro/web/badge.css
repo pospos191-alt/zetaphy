@@ -1,0 +1,5 @@
+.badge-form { display: grid; gap: .4rem; margin: 1rem 0; max-width: 34rem; }
+.badge-form input, .badge-form select, .badge-form button { font: inherit; padding: .55rem .7rem; }
+.badge-form input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.badge-state:empty { display: none; }
+#out pre { white-space: pre-wrap; overflow-wrap: anywhere; }

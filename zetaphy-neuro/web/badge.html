@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Neuro badge for your token</title>
+<meta name="description" content="Show Neuro's published token check on your site or README: a badge that links to the full report. Free, never changed by hand.">
+<link rel="canonical" href="https://neuro.sawasdeecoin.com/web/badge.html">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./badge.css">
+<script type="module" src="./badge.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1><img class="logo" src="./logo.svg" alt="" width="34" height="34"> <span data-t="title">Neuro badge for your token</span></h1>
+      <p class="sub" data-t="lede"></p>
+    </div>
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option><option value="th">ไทย</option><option value="zh">中文</option><option value="es">Español</option>
+      <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option><option value="vi">Tiếng Việt</option>
+      <option value="id">Bahasa Indonesia</option>
+    </select>
+  </header>
+
+  <form id="form" class="badge-form" novalidate>
+    <label for="chain" data-t="chain"></label>
+    <select id="chain">
+      <option value="eth">Ethereum</option><option value="bsc">BNB Chain</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option>
+    </select>
+    <label for="address" data-t="address"></label>
+    <input id="address" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <button type="submit" id="get" data-t="get"></button>
+  </form>
+  <p id="state" class="badge-state" role="status"></p>
+
+  <section id="out" hidden>
+    <h2 data-t="preview"></h2>
+    <p><a id="previewLink" href="#" target="_blank" rel="noopener noreferrer"><img id="preview" src="data:," alt="" width="190" height="20"></a></p>
+    <h2 data-t="html"></h2>
+    <pre><code id="html"></code></pre>
+    <p><button type="button" class="copy" data-for="html" data-t="copy"></button></p>
+    <h2 data-t="md"></h2>
+    <pre><code id="md"></code></pre>
+    <p><button type="button" class="copy" data-for="md" data-t="copy"></button></p>
+  </section>
+
+  <p class="sub" data-t="rules"></p>
+  <p><a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>
