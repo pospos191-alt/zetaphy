@@ -77,4 +77,9 @@ zetaphy pq native vote <proposal id> yes --as <operator 0x… หรือ zetap
 ```
 
 โหวตจะผ่าน gov precompile `0x…0805` โดย `as_owner` = operator จึงนับเป็นโหวตของ operator (และ stake ของมัน)
-ตั้งแต่นั้น `gov.sh vote` ด้วยกุญแจเดิมจะถูกปฏิเสธ
+ตั้งแต่นั้น `gov.sh vote` ด้วยกุญแจเดิมจะถูกปฏิเสธ การยื่นข้อเสนอและ unjail ก็ทำแบบเดียวกัน:
+
+```
+zetaphy pq native propose <proposal.json | https URL> --as <operator>   # ผ่าน submitProposal ของ gov precompile; มัดจำจากไฟล์ หรือ --deposit
+zetaphy pq native unjail --as <operator>                                # ผ่าน slashing precompile 0x…0806
+```

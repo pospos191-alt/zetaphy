@@ -77,4 +77,9 @@ zetaphy pq native vote <proposal id> yes --as <operator 0x… or zetaphy1…>
 ```
 
 The vote goes through the gov precompile `0x…0805` with `as_owner` = the operator, so it counts as the
-operator's vote (and its stake). `gov.sh vote` with the old key is refused from then on.
+operator's vote (and its stake). `gov.sh vote` with the old key is refused from then on. Proposals and unjail work the same way:
+
+```
+zetaphy pq native propose <proposal.json | https URL> --as <operator>   # gov precompile submitProposal; deposit from the file or --deposit
+zetaphy pq native unjail --as <operator>                                # slashing precompile 0x…0806
+```

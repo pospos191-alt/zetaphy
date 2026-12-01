@@ -683,6 +683,7 @@ var PQ_LOCK_ADDRESS = "0x0000000000000000000000000000000000005051";
 var STAKING_PRECOMPILE = "0x0000000000000000000000000000000000000800";
 var DISTRIBUTION_PRECOMPILE = "0x0000000000000000000000000000000000000801";
 var GOV_PRECOMPILE = "0x0000000000000000000000000000000000000805";
+var SLASHING_PRECOMPILE = "0x0000000000000000000000000000000000000806";
 var MLDSA_PUBKEY_TYPE = "mldsa44";
 var SIGN_MODE_DIRECT = 1;
 var DEFAULT_GAS_LIMIT = 400000n;
@@ -1090,8 +1091,25 @@ function abiCall(signature, args) {
   const tail = [];
   let tailLen = 32 * args.length;
   for (const [type, value] of args) {
-    if (type === "string") {
-      const b = utf8(String(value));
+    if (type === "coins") {
+      const parts = value.map(({ denom, amount }) => {
+        const d = utf8(String(denom));
+        const dp = new Uint8Array(Math.ceil(d.length / 32) * 32);
+        dp.set(d);
+        return concat([abiWord(64), abiWord(amount), abiWord(d.length), dp]);
+      });
+      const offsets = [];
+      let at = 32 * parts.length;
+      for (const p of parts) {
+        offsets.push(abiWord(at));
+        at += p.length;
+      }
+      const enc2 = concat([abiWord(parts.length), ...offsets, ...parts]);
+      head.push(abiWord(tailLen));
+      tail.push(enc2);
+      tailLen += enc2.length;
+    } else if (type === "string" || type === "bytes") {
+      const b = type === "bytes" ? asBytes(value, "bytes") : utf8(String(value));
       const padded = new Uint8Array(Math.ceil(b.length / 32) * 32);
       padded.set(b);
       head.push(abiWord(tailLen));
@@ -1125,6 +1143,30 @@ function govVoteCall({ voter, proposalId, option, metadata = "", prefix = PREFIX
     "vote(address,uint64,uint8,string)",
     [["address", toChecksumHex(addressBytes(voter, prefix))], ["uint64", id2], ["uint8", opt], ["string", metadata]]
   ) };
+}
+function parseCoins(text) {
+  const out = String(text).split(",").map((c) => c.trim()).filter(Boolean).map((c) => {
+    const m = /^([0-9]+)([a-zA-Z][a-zA-Z0-9/._-]{1,127})$/.exec(c);
+    if (!m) throw new Error(`not a coin amount: ${c} (expected e.g. 10000000000000000000000azetaphy)`);
+    return { denom: m[2], amount: BigInt(m[1]) };
+  });
+  if (!out.length || out.some((c) => c.amount <= 0n)) throw new Error("the deposit must be at least one positive amount");
+  return out;
+}
+function govSubmitProposalCall({ proposer, proposal, deposit, prefix = PREFIX }) {
+  const p = typeof proposal === "string" ? JSON.parse(proposal) : proposal;
+  if (!p || !Array.isArray(p.messages)) throw new Error('not a proposal: it needs a "messages" array (as for zetaphyd tx gov submit-proposal)');
+  if (typeof p.title !== "string" || !p.title.trim()) throw new Error("the proposal needs a title");
+  const coins = deposit == null ? p.deposit != null ? parseCoins(p.deposit) : null : typeof deposit === "string" ? parseCoins(deposit) : deposit;
+  if (!coins) throw new Error('no deposit: give one, or put "deposit" in the proposal file');
+  const envelope = { messages: p.messages, metadata: p.metadata ?? "", title: p.title, summary: p.summary ?? "", expedited: Boolean(p.expedited) };
+  return { to: GOV_PRECOMPILE, deposit: coins, data: abiCall(
+    "submitProposal(address,bytes,(string,uint256)[])",
+    [["address", toChecksumHex(addressBytes(proposer, prefix))], ["bytes", utf8(JSON.stringify(envelope))], ["coins", coins]]
+  ) };
+}
+function slashingUnjailCall({ validator, prefix = PREFIX }) {
+  return { to: SLASHING_PRECOMPILE, data: abiCall("unjail(address)", [["address", toChecksumHex(addressBytes(validator, prefix))]]) };
 }
 function buildTx({
   publicKey,
@@ -4702,6 +4744,7 @@ export {
   SECURITY_PRECOMPILE,
   SIGNATURE_BYTES,
   SIGN_MODE_DIRECT,
+  SLASHING_PRECOMPILE,
   STAKING_PRECOMPILE,
   THREAT_SEL,
   VALOPER_PREFIX,
@@ -4741,6 +4784,7 @@ export {
   encodeTxRaw,
   formatZeta,
   fromBech32,
+  govSubmitProposalCall,
   govVoteCall,
   headerHash,
   hexToBytes2 as hexToBytes,
@@ -4759,6 +4803,7 @@ export {
   msgUndelegate,
   msgWithdrawRewards,
   normalizeAddress,
+  parseCoins,
   parseThreatRefusal,
   parseZeta,
   pqAddress,
@@ -4771,6 +4816,7 @@ export {
   readEvidence,
   readResponse,
   secp256k1,
+  slashingUnjailCall,
   stakingCall,
   toBech32,
   toChecksumHex,

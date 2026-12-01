@@ -52,6 +52,8 @@ export const STAKING_PRECOMPILE = '0x0000000000000000000000000000000000000800';
 export const DISTRIBUTION_PRECOMPILE = '0x0000000000000000000000000000000000000801';
 /** cosmos/evm gov precompile: vote(address voter, uint64 proposalId, uint8 option, string metadata). */
 export const GOV_PRECOMPILE = '0x0000000000000000000000000000000000000805';
+/** Cosmos EVM's slashing precompile: unjail(address) with msg.sender = the validator's operator account. */
+export const SLASHING_PRECOMPILE = '0x0000000000000000000000000000000000000806';
 /** zetaphy_pqAccount's pubKeyType for an ML-DSA-44 account. */
 export const MLDSA_PUBKEY_TYPE = 'mldsa44';
 export const SIGN_MODE_DIRECT = 1;
@@ -552,13 +554,26 @@ const abiWord = (v) => {
   if (x < 0n || x >= 2n ** 256n) throw new Error('value out of uint256 range');
   return hexToBytes(x.toString(16).padStart(64, '0'));
 };
-/** ABI-encodes a call; args are [type, value] with type address, uint256, uint32 or string. */
+/** ABI-encodes a call; args are [type, value] with type address, uint256/uint64/uint32/uint8, string, bytes or coins ((string,uint256)[]). */
 function abiCall(signature, args) {
   const head = []; const tail = [];
   let tailLen = 32 * args.length;
   for (const [type, value] of args) {
-    if (type === 'string') {
-      const b = utf8(String(value));
+    if (type === 'coins') {
+      // (string denom, uint256 amount)[]: a dynamic array of dynamic tuples
+      const parts = value.map(({ denom, amount }) => {
+        const d = utf8(String(denom));
+        const dp = new Uint8Array(Math.ceil(d.length / 32) * 32); dp.set(d);
+        return concat([abiWord(64), abiWord(amount), abiWord(d.length), dp]);
+      });
+      const offsets = []; let at = 32 * parts.length;
+      for (const p of parts) { offsets.push(abiWord(at)); at += p.length; }
+      const enc = concat([abiWord(parts.length), ...offsets, ...parts]);
+      head.push(abiWord(tailLen));
+      tail.push(enc);
+      tailLen += enc.length;
+    } else if (type === 'string' || type === 'bytes') {
+      const b = type === 'bytes' ? asBytes(value, 'bytes') : utf8(String(value));
       const padded = new Uint8Array(Math.ceil(b.length / 32) * 32); padded.set(b);
       head.push(abiWord(tailLen));
       tail.push(abiWord(b.length), padded);
@@ -604,6 +619,38 @@ export function govVoteCall({ voter, proposalId, option, metadata = '', prefix =
   if (![1, 2, 3, 4].includes(opt)) throw new Error(`vote option must be one of ${Object.keys(VOTE_OPTIONS).join(', ')}`);
   return { to: GOV_PRECOMPILE, data: abiCall('vote(address,uint64,uint8,string)',
     [['address', toChecksumHex(addressBytes(voter, prefix))], ['uint64', id], ['uint8', opt], ['string', metadata]]) };
+}
+
+/** A deposit as the CLI writes it ("10000000000000000000000azetaphy", several joined by commas) -> [{ denom, amount }]. */
+export function parseCoins(text) {
+  const out = String(text).split(',').map((c) => c.trim()).filter(Boolean).map((c) => {
+    const m = /^([0-9]+)([a-zA-Z][a-zA-Z0-9/._-]{1,127})$/.exec(c);
+    if (!m) throw new Error(`not a coin amount: ${c} (expected e.g. 10000000000000000000000azetaphy)`);
+    return { denom: m[2], amount: BigInt(m[1]) };
+  });
+  if (!out.length || out.some((c) => c.amount <= 0n)) throw new Error('the deposit must be at least one positive amount');
+  return out;
+}
+
+/**
+ * { to, data } for the gov precompile's submitProposal(proposer, jsonProposal, deposit): the same proposal file as
+ * `zetaphyd tx gov submit-proposal` (messages, metadata, title, summary, expedited; its "deposit" is the default
+ * deposit). The precompile requires msg.sender = proposer, so a controller sends it with as_owner = proposer.
+ */
+export function govSubmitProposalCall({ proposer, proposal, deposit, prefix = PREFIX }) {
+  const p = typeof proposal === 'string' ? JSON.parse(proposal) : proposal;
+  if (!p || !Array.isArray(p.messages)) throw new Error('not a proposal: it needs a "messages" array (as for zetaphyd tx gov submit-proposal)');
+  if (typeof p.title !== 'string' || !p.title.trim()) throw new Error('the proposal needs a title');
+  const coins = deposit == null ? (p.deposit != null ? parseCoins(p.deposit) : null) : (typeof deposit === 'string' ? parseCoins(deposit) : deposit);
+  if (!coins) throw new Error('no deposit: give one, or put "deposit" in the proposal file');
+  const envelope = { messages: p.messages, metadata: p.metadata ?? '', title: p.title, summary: p.summary ?? '', expedited: Boolean(p.expedited) };
+  return { to: GOV_PRECOMPILE, deposit: coins, data: abiCall('submitProposal(address,bytes,(string,uint256)[])',
+    [['address', toChecksumHex(addressBytes(proposer, prefix))], ['bytes', utf8(JSON.stringify(envelope))], ['coins', coins]]) };
+}
+
+/** { to, data } for the slashing precompile's unjail(validator): the validator's operator account, as msg.sender. */
+export function slashingUnjailCall({ validator, prefix = PREFIX }) {
+  return { to: SLASHING_PRECOMPILE, data: abiCall('unjail(address)', [['address', toChecksumHex(addressBytes(validator, prefix))]]) };
 }
 
 // ---- build and sign ----
