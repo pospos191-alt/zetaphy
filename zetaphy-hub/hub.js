@@ -192,7 +192,9 @@ function buildTabs() {
   // risk forecasts, Proof of Foresight, detectors, Data DAO, arena: a page of its own (forecasts.html; docs/future/markets.md)
   el('a', { class: 'tab', href: 'forecasts.html', id: 'nav-forecasts', 'data-tip': T('tipForecasts') }, svg('guide'), el('span', { text: T('navForecasts') })),
   // "Did you get ZTPHY?": any address's balance, the airdrop list and the safety rules, a page of its own (got-ztphy.html)
-  el('a', { class: 'tab', href: 'got-ztphy.html', id: 'nav-got', 'data-tip': T('tipGot') }, svg('wallet'), el('span', { text: T('navGot') })));
+  el('a', { class: 'tab', href: 'got-ztphy.html', id: 'nav-got', 'data-tip': T('tipGot') }, svg('wallet'), el('span', { text: T('navGot') })),
+  // SWD, the project's coin on Solana: the official mint, links and safety rules, a page of its own (swd.html)
+  el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })));
   const quick = $('quick');
   quick.replaceChildren(...TABS.filter((t) => t.id !== 'home' && !t.group).map((t) => el('a', { class: 'chip', href: `?tab=${t.id}`, 'data-tab': t.id, 'data-tip': tabText(t, TIP) }, svg(t.id), el('span', { text: tabText(t, LABEL) }))));
 }

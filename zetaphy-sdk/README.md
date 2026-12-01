@@ -47,6 +47,21 @@ const job = await neuro.waitForJob(id);                         // { status: 'do
 
 **Not flagged does not mean safe.** It only means ZETAPHY's runners have not flagged it. Show it as "no warning from Neuro", never as "safe".
 
+## SWD (SAWASDEE), the project's coin on Solana
+
+`SWD` holds the one official mint and the official links; `isSwdMint` compares a mint exactly; `formatSwd` turns
+smallest units (5 decimals) into a number string. No network call.
+
+```js
+import { SWD, isSwdMint, formatSwd } from '@zetaphy/sdk';
+SWD.mint;              // 'Cmh2tu6bt5z2a8NKsx6G5WfVmaeQ9f2fcX5VnQbVaGLL' (Solana, 5 decimals)
+SWD.links.neuro;       // Neuro's live check of SWD
+isSwdMint(mint);       // false for any token that only copies the name
+formatSwd(123456n);    // '1.23456'
+```
+
+A token named "SWD" with another mint is not SWD. Never send anything to someone who says they sell SWD at a different address.
+
 ## Licence: free to use, through ZETAPHY
 The code is under the Business Source License 1.1 (`LICENSE` at the repository root). Its Additional Use Grant lets anyone build, run and offer apps, bots, tools and services **that connect to an Official ZETAPHY Network**, in production and for free.
 

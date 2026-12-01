@@ -347,9 +347,12 @@ async function main() {
     if (bad.length) console.log(`bad lines: ${bad.slice(0, 10).join(' ')}${bad.length > 10 ? ' …' : ''}`);
     if (need > have) die('refused: not enough ZEARLY in the airdrop wallet');
     if (!w) { console.log('dry run: nothing sent (--send sends)'); return; }
+    // the nonce is counted here, not asked again before each batch: right after a receipt a node (or a load-balanced
+    // RPC) can still answer the old pending count, and the next batch would reuse a nonce ("nonce 1, expected 2")
+    let nonce = await p.getTransactionCount(w.address, 'pending');
     for (let i = 0; i < todo.length; i += BATCH) {
       const part = todo.slice(i, i + BATCH);
-      const sent = await t.batchTransfer(part, each);
+      const sent = await t.batchTransfer(part, each, { nonce: nonce++ });
       // a slow node can time out the wait: ask for the receipt again (the transaction is never sent twice; a
       // re-run skips the wallets already paid)
       let r;

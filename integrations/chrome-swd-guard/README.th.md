@@ -46,4 +46,4 @@ English: [README.md](README.md) · ขั้นตอนส่งขึ้น Ch
 
 1. สมัครบัญชีนักพัฒนา Chrome Web Store (ค่าธรรมเนียมครั้งเดียว **5 ดอลลาร์สหรัฐ**)
 2. ทำตาม [STORE_CHECKLIST.th.md](STORE_CHECKLIST.th.md) (ภาพหน้าจอ, นโยบายความเป็นส่วนตัว, เหตุผลการขอสิทธิ์)
-3. ให้นักพัฒนารัน `sh scripts/zip.sh` เพื่อได้ไฟล์ `dist/swd-guard-0.1.0.zip` แล้วอัปโหลด
+3. ให้นักพัฒนารัน `sh scripts/zip.sh` เพื่อได้ไฟล์ `dist/swd-guard-0.1.0.zip` (Chrome, Edge) และ `dist/swd-guard-firefox-0.1.0.zip` (Firefox) แล้วอัปโหลดให้ตรงร้าน

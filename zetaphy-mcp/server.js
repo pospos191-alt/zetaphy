@@ -7,6 +7,8 @@
 //                            wallet signs it; this server never holds a key)
 //   - neuro_job              a check's status and verdict on ZETAPHY
 //   - neuro_latest_checks    the latest reports (the Atom feed)
+//   - swd_info               SWD (SAWASDEE), the project's coin on Solana: its one official mint and links, and whether a
+//                            given mint is that coin (fixed facts, no network call)
 // No dependencies, no key, no account: reads public ZETAPHY RPC and static files only.
 //
 //   npx -y @zetaphy/mcp            (or: node zetaphy-mcp/server.js in this repository)
@@ -15,7 +17,7 @@
 // Licence: BUSL-1.1 with the Additional Use Grant for apps that connect to an Official ZETAPHY Network (LICENSE).
 import { createInterface } from 'node:readline';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const NEURO = (process.env.NEURO_ORIGIN || 'https://neuro.sawasdeecoin.com').replace(/\/$/, '');
 const CHAINS = { eth: 1, bsc: 56, base: 8453, arbitrum: 42161 };
@@ -25,6 +27,14 @@ const EVM = /^0x[0-9a-fA-F]{40}$/;
 async function sdk() {
   try { return await import('@zetaphy/sdk'); } catch { return import('../zetaphy-sdk/index.js'); }
 }
+
+// SWD's fixed facts: the same as zetaphy-sdk/swd.js (zetaphy-network/test/mcp.test.js checks they agree).
+export const SWD_MINT = 'Cmh2tu6bt5z2a8NKsx6G5WfVmaeQ9f2fcX5VnQbVaGLL';
+const SWD = { symbol: 'SWD', name: 'SAWASDEE', chain: 'solana', mint: SWD_MINT, decimals: 5,
+  links: { site: 'https://swd-zetaphy.sawasdeecoin.com', hub: 'https://app.sawasdeecoin.com/swd.html', explorer: `https://solscan.io/token/${SWD_MINT}`,
+    swap: `https://jup.ag/swap/SOL-${SWD_MINT}`, neuro: `${NEURO}/web/?chain=sol&address=${SWD_MINT}`, audit: `https://swd-zetaphy.sawasdeecoin.com/audit/sol/${SWD_MINT}`,
+    airdropLink: 'https://app.sawasdeecoin.com/airdrop-link.html' } };
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const chainProp = { type: 'string', enum: Object.keys(CHAINS), description: 'eth (Ethereum), bsc (BNB Chain), base (Base) or arbitrum (Arbitrum One)' };
 const addrProp = { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$', description: 'the token or contract address, 0x + 40 hex' };
@@ -50,6 +60,10 @@ export const TOOLS = [
     description: 'The tokens Neuro checked most recently (new and trending tokens on Ethereum, BNB Chain, Base and Arbitrum), with their risk level and report link. Optionally only one level.',
     inputSchema: { type: 'object', properties: { level: { type: 'string', enum: LEVELS }, limit: { type: 'integer', minimum: 1, maximum: 100, description: 'default 20' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: true } },
+  { name: 'swd_info', title: 'SWD (SAWASDEE) coin: official mint and links',
+    description: "SWD (SAWASDEE), the ZETAPHY project's coin on Solana: its one official mint, decimals and official links (site, Solscan, Jupiter swap, Neuro check). Give `mint` to learn whether a token is the real SWD: any other mint that uses the name is not SWD. Fixed facts, no network call; not investment advice.",
+    inputSchema: { type: 'object', properties: { mint: { type: 'string', description: 'optional: a Solana mint address to compare with the official SWD mint' } }, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false } },
 ];
 
 const fail = (msg) => { const e = new Error(msg); e.userFacing = true; throw e; };
@@ -105,6 +119,15 @@ export async function callTool(name, a, { fetchImpl = fetch, neuro } = {}) {
     return { text: `${j.symbol ? `${j.symbol} ` : ''}(${chain} ${addr}): ${w.title}\nChecked ${String(j.checkedAt).slice(0, 10)} by Neuro (ZETAPHY).\n${lines}\nReport: ${page}\nLive re-check: ${live}\nAutomated, reproducible code analysis; not investment advice.`,
       data: { reported: true, chain, address: addr, symbol: j.symbol, level: j.level, checkedAt: j.checkedAt, findings: w.lines ?? [], page, live } };
   }
+  if (name === 'swd_info') {
+    const mint = a?.mint == null ? null : String(a.mint).trim();
+    if (mint !== null && !BASE58.test(mint)) fail('mint: a Solana address (base58, 32-44 characters)');
+    const facts = `SWD (SAWASDEE) on Solana. Official mint: ${SWD_MINT} (${SWD.decimals} decimals).\nSite: ${SWD.links.site}\nSolscan: ${SWD.links.explorer}\nSwap (Jupiter): ${SWD.links.swap}\nNeuro check: ${SWD.links.neuro}\nSWD holders: ZTPHY airdrop round 1, link a wallet at ${SWD.links.airdropLink}`;
+    if (mint === null) return { text: `${facts}\nAnything named SWD with another mint is not SWD. Not investment advice.`, data: { ...SWD } };
+    const official = mint === SWD_MINT;
+    return { text: official ? `Yes: ${mint} is the official SWD mint.\n${facts}` : `NOT SWD: ${mint} is not the official SWD mint (${SWD_MINT}). A token that only copies the name or logo is a different token; do not buy it or send anything to it as SWD.\n${facts}`,
+      data: { mint, official, ...SWD } };
+  }
   const n = neuro ?? (await sdk()).createNeuro({ rpc: process.env.ZETAPHY_RPC || undefined, fetch: fetchImpl });
   if (name === 'zetaphy_threat_flag') {
     const { chain, address } = args(a, ['chain', 'address']);
@@ -150,7 +173,7 @@ export async function handle(msg, deps) {
     case 'initialize': {
       const v = PROTOCOL_VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0];
       return ok({ protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'zetaphy-neuro', title: 'ZETAPHY Neuro', version: VERSION },
-        instructions: "Neuro is ZETAPHY's open token checker. Use neuro_token_report before telling a user a token is fine; zetaphy_threat_flag for ZETAPHY's on-chain verdict. Results are code facts, not investment advice; never ask users for keys or seed phrases." });
+        instructions: "Neuro is ZETAPHY's open token checker. Use neuro_token_report before telling a user a token is fine; zetaphy_threat_flag for ZETAPHY's on-chain verdict. swd_info for the project's own coin SWD and whether a mint is the real one. Results are code facts, not investment advice; never ask users for keys or seed phrases." });
     }
     case 'ping': return ok({});
     case 'tools/list': return ok({ tools: TOOLS });
