@@ -137,7 +137,7 @@ async function main(argv) {
     const operator = String(argv[1] ?? '');
     fromBech32(operator, 'zetaphyvaloper'); // throws on a bad address
     const { HOME, loadOrCreateKey } = await import('../src/keys.js');
-    if (!existsSync(join(HOME, 'worker.key')) && !existsSync(join(HOME, 'worker.key.json'))) throw new Error(`no runner key in ${HOME}: run this on the Neuro runner's machine (install.sh runner)`);
+    if (!existsSync(join(HOME, 'worker.key')) && !existsSync(join(HOME, 'worker.key.json'))) throw new Error(`no runner key in ${HOME}: on the Neuro runner's machine run: sudo -u zetaphy-runner env ZETAPHY_HOME=/var/lib/zetaphy-runner node /opt/zetaphy/zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>`);
     const { wallet } = loadOrCreateKey();
     const proof = { operator, worker: wallet.address, signature: await wallet.signMessage(proofMessage(wallet.address, operator)) };
     console.log(JSON.stringify(proof));

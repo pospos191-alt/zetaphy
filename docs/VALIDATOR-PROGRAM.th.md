@@ -55,7 +55,7 @@ validator ที่ภายหลังไม่ผ่านเกณฑ์ (�
 3. ไม่บังคับ แต่ได้เพิ่ม: ทำ quantum-lock บัญชี operator และรัน Neuro runner บนเครื่องเดียวกัน
    (`curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/install.sh | sudo MONIKER=<ชื่อ> bash -s -- runner validator`
    ติดตั้งทั้งสองอย่าง) runner มี key ของตัวเอง จึงต้องผูกกับ validator ให้ได้: บนเครื่อง runner รัน
-   `node zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>` จะได้หลักฐาน 1 บรรทัด (เป็นลายเซ็น
+   `sudo -u zetaphy-runner env ZETAPHY_HOME=/var/lib/zetaphy-runner node /opt/zetaphy/zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>` จะได้หลักฐาน 1 บรรทัด (เป็นลายเซ็น
    ไม่มี key อยู่ในนั้น) วางในใบสมัคร แล้วจะถูกใส่ใน `runnerProofs` ของ config สคริปต์ตรวจลายเซ็นเอง จึงปลอมไม่ได้
 4. สมัครผ่านฟอร์ม "Validator program" ใน GitHub ฟอร์มมีไว้บอกเราว่าให้ดูที่ไหน ผลตัดสินด้วยเกณฑ์ ถ้าผ่านเกณฑ์จะได้แม้ไม่ได้สมัคร
 

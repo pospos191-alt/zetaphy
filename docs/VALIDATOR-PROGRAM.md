@@ -57,7 +57,7 @@ A validator that later stops qualifying (jailed, uptime, commission raised past 
 3. Optional, for more: quantum-lock the operator account, and run a Neuro runner on the same machine
    (`curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/install.sh | sudo MONIKER=<name> bash -s -- runner validator`
    installs both). The runner has its own key, so link it to the validator. On the runner's machine,
-   `node zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>` prints a one-line proof (a signature,
+   `sudo -u zetaphy-runner env ZETAPHY_HOME=/var/lib/zetaphy-runner node /opt/zetaphy/zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>` prints a one-line proof (a signature,
    with no key in it). Paste it into the application, and it goes into `runnerProofs` in the config. The script checks
    the signature itself, so a proof can't be faked.
 4. Apply with the "Validator program" issue form on GitHub. The form only tells us where to look. The rules decide, and
