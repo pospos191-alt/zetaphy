@@ -79,6 +79,7 @@ test('refused orders: same token, zero amounts, an address without code, fee-on-
   await assert.rejects(book.send('alice', 'createOrder', [A.address, ONE, A.address, ONE, ZERO, 0]), /BadOrder/);
   await assert.rejects(book.send('alice', 'createOrder', [A.address, 0n, B.address, ONE, ZERO, 0]), /BadOrder/);
   await assert.rejects(book.send('alice', 'createOrder', [A.address, ONE, addr('carol'), ONE, ZERO, 0]), /BadOrder/);
+  await assert.rejects(book.send('alice', 'createOrder', [addr('carol'), ONE, B.address, ONE, ZERO, 0]), /BadOrder/, 'an address without code to sell');
   const fot = await token('Taxed', 'TAX', 100); // 1% fee on transfer
   await fot.send('alice', 'approve', [book.address, MAX]);
   await assert.rejects(book.send('alice', 'createOrder', [fot.address, 100n * ONE, B.address, ONE, ZERO, 0]), /InexactTransfer/, 'the book only holds what it can give back');

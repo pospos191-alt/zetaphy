@@ -34,6 +34,7 @@ import { later, isLater, real, ref, resolveArgs, dep, deployOne } from './plan.j
 import { addedPlans, addedSteps, verifyAdded, MAINNET_EXCLUDED } from './mainnetall.js';
 import { aiConfig, aiRoleHolders, aiPlans, aiSteps, aiOracleStep, verifyAi, contractsStep } from './mainnetai.js';
 import { appsConfig, appsRoleHolders, appPlans, appSteps, verifyApps } from './mainnetapps.js';
+import { orderBookStep, verifyOrderBook } from './mainnetorderbook.js';
 import { launchSteps, art, NET, haveCode, signer, wait, same, bridgeOpen, BRIDGE_GATES, adminRoles, guardianRoles, ROOT, GOV_MODULE, EVM_CHAIN_ID as TESTNET_EVM_CHAIN_ID } from './steps.js';
 
 export const MAINNET_MIN_DELAY = 48 * 3600;
@@ -301,6 +302,7 @@ function mainnetPlans() {
     ...aiPlans(),
     aioracle: aiOracleStep().plan,
     ...appPlans(),
+    orderbook: orderBookStep().plan,
     contracts: contractsStep().plan,
   };
 }
@@ -454,6 +456,8 @@ export function mainnetSteps() {
     aiOracleStep(),
     // the hub's offline, audit, quantum and immune tabs' contracts (src/mainnetapps.js)
     ...appSteps(),
+    // the P2P order book (src/mainnetorderbook.js): no owner, nothing to hand over
+    orderBookStep(),
     contractsStep(),
     withPlan({
       name: 'verify',
@@ -526,6 +530,7 @@ export async function verifyMainnet(ctx, state) {
   await verifyAdded(ctx, o, problems, lines);
   await verifyAi(ctx, o, problems, lines);
   await verifyApps(ctx, o, problems, lines);
+  await verifyOrderBook(ctx, o, problems);
   if (problems.length) throw new Error(`the mainnet check failed:\n  - ${problems.join('\n  - ')}`);
   for (const l of lines) ctx.log(`  ${l}`);
   ctx.log(`  checked on-chain: no EOA and not the deployer ${me} holds a role on any contract of this run; the bridge is closed`);

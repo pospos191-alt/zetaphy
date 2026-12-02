@@ -65,14 +65,16 @@ contract ZetaphyOrderBook {
     function createOrder(address sellToken, uint256 sellAmount, address buyToken, uint256 buyAmount, address taker, uint64 expiry)
         external nonReentrant returns (uint256 id)
     {
-        if (sellToken == buyToken || sellToken.code.length == 0 || buyToken.code.length == 0) revert BadOrder();
+        // a token must answer balanceOf (an address with no contract does not; the native precompile does, with no code)
+        if (sellToken == buyToken) revert BadOrder();
+        _balanceOf(buyToken, msg.sender);
         if (sellAmount == 0 || buyAmount == 0 || sellAmount > type(uint128).max || buyAmount > type(uint128).max) revert BadOrder();
         if (expiry != 0 && expiry <= block.timestamp) revert Expired();
         _check(sellToken);
         _check(buyToken);
-        uint256 before = IERC20ForBook(sellToken).balanceOf(address(this));
+        uint256 before = _balanceOf(sellToken, address(this));
         _pull(sellToken, msg.sender, address(this), sellAmount);
-        if (IERC20ForBook(sellToken).balanceOf(address(this)) - before != sellAmount) revert InexactTransfer();
+        if (_balanceOf(sellToken, address(this)) - before != sellAmount) revert InexactTransfer();
         id = ++orderCount;
         orders[id] = Order(msg.sender, sellToken, buyToken, taker, uint128(sellAmount), uint128(buyAmount), expiry);
         emit OrderCreated(id, msg.sender, sellToken, buyToken, sellAmount, buyAmount, taker, expiry);
@@ -106,9 +108,9 @@ contract ZetaphyOrderBook {
             delete orders[id];
             if (sellRem != 0) _send(sellToken, maker, sellRem);
         }
-        uint256 mBefore = IERC20ForBook(buyToken).balanceOf(maker);
+        uint256 mBefore = _balanceOf(buyToken, maker);
         _pull(buyToken, msg.sender, maker, pay);
-        if (IERC20ForBook(buyToken).balanceOf(maker) - mBefore != pay) revert InexactTransfer();
+        if (_balanceOf(buyToken, maker) - mBefore != pay) revert InexactTransfer();
         _send(sellToken, msg.sender, out);
         emit OrderFilled(id, msg.sender, pay, out, buyRem == 0 ? 0 : sellRem, buyRem);
     }
@@ -129,6 +131,12 @@ contract ZetaphyOrderBook {
         if (!ok || r.length < 64) revert RegistryUnavailable();
         (bool enforced, uint8 reason) = abi.decode(r, (bool, uint8));
         if (enforced) revert Flagged(token, reason);
+    }
+
+    function _balanceOf(address token, address who) private view returns (uint256) {
+        (bool ok, bytes memory r) = token.staticcall(abi.encodeCall(IERC20ForBook.balanceOf, (who)));
+        if (!ok || r.length < 32) revert BadOrder();
+        return abi.decode(r, (uint256));
     }
 
     function _pull(address token, address from, address to, uint256 amount) private {
