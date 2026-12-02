@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Swap person to person on ZETAPHY</title>
+<meta name="description" content="Offer any token on ZETAPHY for any other at your own price. Tokens wait in the order book contract until someone takes the offer or you cancel. No pool, no owner, no fee: only gas.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/p2p.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<script type="module" src="p2p.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Swap person to person on ZETAPHY</h1>
+  <p class="lede" data-t="lede"></p>
+  <p class="state bad" id="notOpen" data-t="notOpen" hidden></p>
+
+  <section id="walletBox">
+    <div class="row" id="wallets"></div>
+    <div id="inapp" hidden><p class="note" data-t="noWallet"></p><div class="row" id="inappLinks"></div></div>
+    <p class="note mono" id="me"></p>
+    <p class="state" id="txState" role="status"></p>
+    <p id="done" hidden><span data-t="done"></span> <a id="txLink" href="#" target="_blank" rel="noopener noreferrer" data-t="explorer"></a></p>
+  </section>
+
+  <section id="make">
+    <h2 data-t="makeTitle"></h2>
+    <label for="sellToken" data-t="sell"></label>
+    <div class="row"><button type="button" class="ghost" id="sellZtphy">ZTPHY</button></div>
+    <input id="sellToken" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <p class="note" id="sellInfo"></p>
+    <label for="sellAmount" data-t="amount"></label>
+    <input id="sellAmount" inputmode="decimal" autocomplete="off" placeholder="100">
+    <label for="buyToken" data-t="buy"></label>
+    <div class="row"><button type="button" class="ghost" id="buyZtphy">ZTPHY</button></div>
+    <input id="buyToken" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <p class="note" id="buyInfo"></p>
+    <label for="buyAmount" data-t="amount"></label>
+    <input id="buyAmount" inputmode="decimal" autocomplete="off" placeholder="100">
+    <p class="note" data-t="tokenHint"></p>
+    <label for="days" data-t="days"></label>
+    <input id="days" inputmode="numeric" value="7">
+    <label for="taker" data-t="taker"></label>
+    <input id="taker" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <p class="row"><button type="button" id="create" data-t="create"></button></p>
+    <p class="state" id="makeState" role="status"></p>
+  </section>
+
+  <section>
+    <h2 data-t="listTitle"></h2>
+    <div class="risk"><p data-t="warn"></p></div>
+    <p class="row"><button type="button" class="ghost" id="refresh" data-t="refresh"></button></p>
+    <p class="state" id="listState" role="status"></p>
+    <div id="orders"></div>
+  </section>
+
+  <p><a href="swap-any.html">ZTPHY ⇄</a> · <a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>

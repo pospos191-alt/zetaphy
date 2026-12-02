@@ -76,7 +76,7 @@ export const homeLdTag = () => `<script type="application/ld+json">${ld(homeLd()
 
 /** about/ path of a language: English at about/, the others at about/<lang>.html. */
 export const aboutPath = (lang) => (lang === 'en' ? '/about/' : `/about/${lang}.html`);
-export const HUB_PAGES = ['/', ...LANG_CODES.map(aboutPath), '/validators.html', '/forecasts.html', '/audit.html', '/audits.html', '/got-ztphy.html', '/build.html', '/create-token.html', '/ai.html', '/neuro-accuracy.html', '/swd.html', '/swap-any.html'];
+export const HUB_PAGES = ['/', ...LANG_CODES.map(aboutPath), '/validators.html', '/forecasts.html', '/audit.html', '/audits.html', '/got-ztphy.html', '/build.html', '/create-token.html', '/ai.html', '/neuro-accuracy.html', '/swd.html', '/swap-any.html', '/p2p.html'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ld = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
