@@ -165,7 +165,7 @@ jobs:
           out neuro '^(zetaphy-neuro/|zetaphy-extension/)'
           out verify '^(zetaphy-verify/|zetaphy-neuro/src/)'
           out create '^(zetaphy-create/|zetaphy-neuro/src/)'
-          out network '^(zetaphy-network/|zetaphy-sdk/|integrations/swd-sdk-js/src/client\.ts$|zetaphy-chain/proposals/breaker-guardian\.json$|zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state\.json$|zetaphy-launch/state/3659\.contracts\.json$|zetaphy-mcp/|zetaphy-neuro/src/|zetaphy-chain/horcrux/|zetaphy-chain/join-validator\.sh$|zetaphy-chain/gov\.sh$)'
+          out network '^(zetaphy-network/|zetaphy-sdk/|integrations/swd-sdk-js/src/client\.ts$|zetaphy-chain/proposals/breaker-guardian\.json$|zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state\.json$|zetaphy-launch/state/3659\.contracts\.json$|zetaphy-chain/mainnet/zetaphy_3659-1/validator-program\.json$|zetaphy-mcp/|zetaphy-neuro/src/|zetaphy-chain/horcrux/|zetaphy-chain/join-validator\.sh$|zetaphy-chain/gov\.sh$)'
           out wallet '^(zetaphy-wallet/|zetaphy-network/src/(pqtx|pqcert|vaccine)\.js$|zetaphy-neuro/src/(fingerprint|bytecode)\.js$|zetaphy-chain/wallets/)'
           out explorer '^(zetaphy-explorer/|zetaphy-network/src/((pqcert|pqtx|vaccine)\.js|starklc/.*)$)'
           out dex '^(zetaphy-dex/|zetaphy-network/(src/vaccine\.js|artifacts/ThreatRegistry\.json)$)'
