@@ -20,5 +20,6 @@
   },
   "minRunnerScore": 500,
   "maxValidatorsPerRound": 10,
-  "fundNote": "The Community multisig (2 of 3, 0x53E762B680b28a378cE33eafc6b6384D9DF4B989, zetaphy-chain/mainnet/zetaphy_3659-1/README.md): each delegation is an unsigned transaction its members sign (gov.sh --generate-only, tx sign, tx multisign, gov.sh broadcast)."
+  "fundNote": "The Community multisig (2 of 3, 0x53E762B680b28a378cE33eafc6b6384D9DF4B989, zetaphy-chain/mainnet/zetaphy_3659-1/README.md): each delegation is an unsigned transaction its members sign (gov.sh --generate-only, tx sign, tx multisign, gov.sh broadcast).",
+  "runnerProofs": []
 }

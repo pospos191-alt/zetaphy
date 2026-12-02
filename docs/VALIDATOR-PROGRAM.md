@@ -29,7 +29,7 @@ All of these must hold on the chain on the day of a round:
 |---|---|
 | Every validator that qualifies | 10,000 |
 | + its operator account is quantum-locked to an ML-DSA controller (`gov.sh quantum-lock`, `zetaphy pq native`) | + 5,000 |
-| + it is a Neuro runner with a WorkerReputation score of at least 500 (of 1,000) | + 5,000 |
+| + it runs a Neuro runner with a WorkerReputation score of at least 500 (of 1,000): the operator account itself, or a runner whose worker key signed a proof for this validator (below) | + 5,000 |
 
 At most 10 validators per round, the largest amounts first. The power cap (3333 bps from 4 validators on) still
 applies, and the fund never delegates past it.
@@ -54,7 +54,12 @@ A validator that later stops qualifying (jailed, uptime, commission raised past 
 1. Run a validator. One command does it, and Oracle's Always Free tier costs nothing:
    [app.sawasdeecoin.com/validators.html](https://app.sawasdeecoin.com/validators.html) → "Free on Oracle".
 2. Stay up for 14 days with the rules above.
-3. Optional, for more: quantum-lock the operator account, and run a Neuro runner on the same machine (`zetaphy node`).
+3. Optional, for more: quantum-lock the operator account, and run a Neuro runner on the same machine
+   (`curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/install.sh | sudo MONIKER=<name> bash -s -- runner validator`
+   installs both). The runner has its own key, so link it to the validator. On the runner's machine,
+   `node zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>` prints a one-line proof (a signature,
+   with no key in it). Paste it into the application, and it goes into `runnerProofs` in the config. The script checks
+   the signature itself, so a proof can't be faked.
 4. Apply with the "Validator program" issue form on GitHub. The form only tells us where to look. The rules decide, and
    a validator that qualifies is included even without applying.
 

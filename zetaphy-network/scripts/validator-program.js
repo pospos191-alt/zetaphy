@@ -6,12 +6,16 @@
 //
 //   node scripts/validator-program.js [--rest https://rpc.sawasdeecoin.com/rest] [--rpc https://rpc.sawasdeecoin.com]
 //                                     [--config <file>] [--json]                                       [อ่าน]
+//   node scripts/validator-program.js prove <zetaphyvaloper1…>   on a Neuro runner's machine: its worker key signs that
+//                                     it runs for that validator (the proof goes in the config's runnerProofs)  [อ่าน]
 //
 // Rules: bonded and not jailed; uptime over the slashing window; bonded for at least N days (from its signing start
 // height); commission and its max change rate under the caps; self-delegation at least N ZTPHY; under the voting-power
 // share cap; not on the exclude list (the project's own validator). Extra delegation for an operator account that is
 // quantum-locked to an ML-DSA controller, and for a Neuro runner whose WorkerReputation score passes the minimum.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { verifyMessage, getAddress } from 'ethers';
 import { createHash } from 'node:crypto';
 import { fromBech32, toBech32 } from '../src/pqtx.js';
 
@@ -20,6 +24,20 @@ const STATE = JSON.parse(readFileSync(new URL('../../zetaphy-launch/state/3659.c
 export const WORKER_REPUTATION = STATE.contracts.workerReputation;
 export const SCORE_OF = '0x133af456'; // scoreOf(address): keccak256 selector, checked in test/validatorprogram.test.js
 const ZTPHY = 10n ** 18n;
+
+/** What a Neuro runner's worker key signs to count for a validator (EIP-191 personal_sign). */
+export const proofMessage = (worker, operator) => `ZETAPHY validator program: Neuro runner ${getAddress(worker)} runs for validator ${operator}`;
+/** The runner workers proven for each operator: { operator: [0xworker…] } from cfg.runnerProofs (bad proofs dropped). */
+export function provenRunners(cfg) {
+  const out = {};
+  for (const p of cfg.runnerProofs ?? []) {
+    try {
+      if (getAddress(verifyMessage(proofMessage(p.worker, p.operator), p.signature)) !== getAddress(p.worker)) continue;
+    } catch { continue; }
+    (out[p.operator] ??= []).push(getAddress(p.worker));
+  }
+  return out;
+}
 
 /** Fixed-point decimal string ("0.050000000000000000") -> number. */
 const dec = (s) => Number(s);
@@ -82,6 +100,10 @@ export async function run({ get, rpc, cfg, now = Date.now() }) {
   const totalTokens = bonded.reduce((a, v) => a + BigInt(v.tokens), 0n);
   const latestHeight = Number(latest.block.header.height);
   const latestTime = Date.parse(latest.block.header.time);
+  const proven = provenRunners(cfg);
+  const scoreOf = async (hex) => {
+    try { return Number(BigInt(await rpc('eth_call', [{ to: WORKER_REPUTATION, data: SCORE_OF + hex.slice(2).toLowerCase().padStart(64, '0') }, 'latest']))); } catch { return 0; }
+  };
   const out = [];
   for (const v of vals.validators) {
     const info = byCons.get(valconsOf(v.consensus_pubkey)) ?? null;
@@ -96,10 +118,8 @@ export async function run({ get, rpc, cfg, now = Date.now() }) {
     const selfDelegation = self?.delegation_response?.balance?.amount != null ? BigInt(self.delegation_response.balance.amount) : null;
     let quantumLocked = false; let runnerScore = 0;
     try { quantumLocked = Boolean((await rpc('zetaphy_pqAccount', [acct.bech32]))?.quantumLockedTo); } catch { /* old node: no bonus */ }
-    try {
-      const ret = await rpc('eth_call', [{ to: WORKER_REPUTATION, data: SCORE_OF + acct.hex.slice(2).padStart(64, '0') }, 'latest']);
-      runnerScore = Number(BigInt(ret));
-    } catch { /* not a runner */ }
+    // the operator account itself, or a runner worker that proved (signed) it runs for this validator
+    for (const w of [acct.hex, ...(proven[v.operator_address] ?? [])]) runnerScore = Math.max(runnerScore, await scoreOf(w));
     const res = evaluate(v, { info, window, totalTokens, started, selfDelegation, extra: { quantumLocked, runnerScore } }, cfg);
     out.push({ moniker: v.description?.moniker ?? '', operator: v.operator_address, ...res });
   }
@@ -113,6 +133,17 @@ export function delegationCommands(picked, cfg) {
 }
 
 async function main(argv) {
+  if (argv[0] === 'prove') {
+    const operator = String(argv[1] ?? '');
+    fromBech32(operator, 'zetaphyvaloper'); // throws on a bad address
+    const { HOME, loadOrCreateKey } = await import('../src/keys.js');
+    if (!existsSync(join(HOME, 'worker.key')) && !existsSync(join(HOME, 'worker.key.json'))) throw new Error(`no runner key in ${HOME}: run this on the Neuro runner's machine (install.sh runner)`);
+    const { wallet } = loadOrCreateKey();
+    const proof = { operator, worker: wallet.address, signature: await wallet.signMessage(proofMessage(wallet.address, operator)) };
+    console.log(JSON.stringify(proof));
+    console.log('paste this line into the validator program application; it proves this runner runs for that validator and reveals no key');
+    return;
+  }
   const o = {};
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[i + 1]?.startsWith('--') || argv[i + 1] == null ? true : argv[++i];
   const rest = String(o.rest ?? 'https://rpc.sawasdeecoin.com/rest').replace(/\/$/, '');

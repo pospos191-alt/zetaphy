@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { Interface } from 'ethers';
-import { run, evaluate, valconsOf, operatorAccount, delegationCommands, SCORE_OF, WORKER_REPUTATION } from '../scripts/validator-program.js';
+import { Interface, Wallet } from 'ethers';
+import { run, evaluate, valconsOf, operatorAccount, delegationCommands, provenRunners, proofMessage, SCORE_OF, WORKER_REPUTATION } from '../scripts/validator-program.js';
 import { toBech32 } from '../src/pqtx.js';
 
 const cfg = JSON.parse(readFileSync(new URL('../../zetaphy-chain/mainnet/zetaphy_3659-1/validator-program.json', import.meta.url), 'utf8'));
@@ -93,4 +93,15 @@ test('evaluate(): a validator with a share at the cap fails, under it passes', (
   const base = { info: { missed_blocks_counter: '0' }, window: 10000, started: { days: 30 }, selfDelegation: 1000n * Z };
   assert.equal(evaluate(v, { ...base, totalTokens: 100n * Z }, cfg).ok, false, '10% is at the cap');
   assert.equal(evaluate(v, { ...base, totalTokens: 1000n * Z }, cfg).ok, true);
+});
+
+test('runner proofs: a worker key that signed for a validator counts; a wrong signer or another validator does not', async () => {
+  const w = Wallet.createRandom();
+  const other = Wallet.createRandom();
+  const op = valoper(7);
+  const good = { operator: op, worker: w.address, signature: await w.signMessage(proofMessage(w.address, op)) };
+  const forged = { operator: op, worker: w.address, signature: await other.signMessage(proofMessage(w.address, op)) };
+  const elsewhere = { operator: valoper(8), worker: w.address, signature: good.signature };
+  assert.deepEqual(provenRunners({ runnerProofs: [good, forged, elsewhere, { operator: op, worker: 'x', signature: '0x' }] }), { [op]: [w.address] });
+  assert.match(proofMessage(w.address.toLowerCase(), op), new RegExp(`runner ${w.address} runs for validator ${op}$`));
 });

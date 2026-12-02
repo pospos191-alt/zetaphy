@@ -29,7 +29,7 @@ English: [VALIDATOR-PROGRAM.md](VALIDATOR-PROGRAM.md)
 |---|---|
 | validator ที่ผ่านเกณฑ์ทุกตัว | 10,000 |
 | + บัญชี operator ทำ quantum-lock กับ controller แบบ ML-DSA แล้ว (`gov.sh quantum-lock`, `zetaphy pq native`) | + 5,000 |
-| + รัน Neuro runner และมีคะแนน WorkerReputation อย่างน้อย 500 (จาก 1,000) | + 5,000 |
+| + รัน Neuro runner และมีคะแนน WorkerReputation อย่างน้อย 500 (จาก 1,000): จะเป็นบัญชี operator เอง หรือ runner ที่ key ของมันเซ็นหลักฐานให้ validator นี้ก็ได้ (ดูด้านล่าง) | + 5,000 |
 
 รอบละไม่เกิน 10 validator เรียงจากยอดมากไปน้อย power cap (3333 bps เมื่อมี validator ตั้งแต่ 4 ตัว) ยังใช้อยู่
 กองทุนจะไม่ delegate จนเกินเพดานนี้
@@ -52,7 +52,11 @@ validator ที่ภายหลังไม่ผ่านเกณฑ์ (�
 1. รัน validator ด้วยคำสั่งเดียว บน Oracle Always Free ไม่เสียเงิน:
    [app.sawasdeecoin.com/validators.html](https://app.sawasdeecoin.com/validators.html) → "ฟรีบน Oracle"
 2. รันต่อเนื่อง 14 วันให้ผ่านเกณฑ์ด้านบน
-3. ไม่บังคับ แต่ได้เพิ่ม: ทำ quantum-lock บัญชี operator และรัน Neuro runner บนเครื่องเดียวกัน (`zetaphy node`)
+3. ไม่บังคับ แต่ได้เพิ่ม: ทำ quantum-lock บัญชี operator และรัน Neuro runner บนเครื่องเดียวกัน
+   (`curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/install.sh | sudo MONIKER=<ชื่อ> bash -s -- runner validator`
+   ติดตั้งทั้งสองอย่าง) runner มี key ของตัวเอง จึงต้องผูกกับ validator ให้ได้: บนเครื่อง runner รัน
+   `node zetaphy-network/scripts/validator-program.js prove <zetaphyvaloper1…>` จะได้หลักฐาน 1 บรรทัด (เป็นลายเซ็น
+   ไม่มี key อยู่ในนั้น) วางในใบสมัคร แล้วจะถูกใส่ใน `runnerProofs` ของ config สคริปต์ตรวจลายเซ็นเอง จึงปลอมไม่ได้
 4. สมัครผ่านฟอร์ม "Validator program" ใน GitHub ฟอร์มมีไว้บอกเราว่าให้ดูที่ไหน ผลตัดสินด้วยเกณฑ์ ถ้าผ่านเกณฑ์จะได้แม้ไม่ได้สมัคร
 
 ## สิ่งที่โปรแกรมนี้ไม่ใช่
