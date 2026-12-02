@@ -78,7 +78,13 @@ test('validator guide: joining mainnet as join-validator.sh does it (install.sh 
   const js = readFileSync(join(HERE, 'validators.js'), 'utf8');
   const joinSh = readFileSync(join(HERE, '..', 'zetaphy-chain/join-validator.sh'), 'utf8');
   const tabs = [...html.matchAll(/role="tab" id="t-([a-z]+)" aria-controls="p-\1"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['start', 'stake', 'check', 'fix', 'keys', 'advanced']);
+  assert.deepEqual(tabs, ['start', 'stake', 'check', 'fix', 'keys', 'advanced', 'program']);
+  // the Program tab's commands are the repo's own: install.sh takes several roles, the proof command is the checker's
+  assert.match(readFileSync(join(HERE, '..', 'install.sh'), 'utf8'), /for role in "\$@"; do/);
+  assert.match(html, /install\.sh \| sudo MONIKER=my-node bash -s -- runner validator</);
+  assert.match(readFileSync(join(HERE, '..', 'zetaphy-network/scripts/validator-program.js'), 'utf8'), /argv\[0\] === 'prove'/);
+  assert.match(readFileSync(join(HERE, '..', 'zetaphy-network/setup-runner.sh'), 'utf8'), /USER_NAME=zetaphy-runner[\s\S]*HOME_DIR=\/var\/lib\/zetaphy-runner[\s\S]*CODE=\/opt\/zetaphy/);
+  assert.ok(existsSync(join(HERE, '..', '.github/ISSUE_TEMPLATE/validator-program.yml')), 'the apply form exists');
   for (const t of tabs) assert.match(html, new RegExp(`role="tabpanel" id="p-${t}" aria-labelledby="t-${t}"`));
   // the commands are join-validator.sh's own
   assert.match(js, /install\.sh \| sudo MONIKER=';/);

@@ -181,7 +181,7 @@ test('mine testnet ZETAPHY in the browser, and the faucet forms', { timeout: 120
 
     // the validator guide: topics as tabs (hash in the address, arrow keys); joining mainnet with your own key and stake
     await page.goto(`${site.url}validators.html`);
-    assert.deepEqual(await page.$$eval('#vtabs [role="tab"]', (b) => b.map((x) => x.dataset.tab)), ['start', 'stake', 'check', 'fix', 'keys', 'advanced']);
+    assert.deepEqual(await page.$$eval('#vtabs [role="tab"]', (b) => b.map((x) => x.dataset.tab)), ['start', 'stake', 'check', 'fix', 'keys', 'advanced', 'program']);
     assert.ok(await page.isVisible('#cmd') && !(await page.isVisible('#k-status')), 'Install open, the others closed');
     assert.equal(await page.textContent('#cmd'), 'curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/install.sh | sudo MONIKER=my-node bash -s -- validator');
     await page.fill('#moniker', 'My Node!');
@@ -198,8 +198,8 @@ test('mine testnet ZETAPHY in the browser, and the faucet forms', { timeout: 120
     assert.match(await page.textContent('#n-single'), /single validator operated by the ZETAPHY project/);
     await page.focus('#t-stake');
     await page.keyboard.press('End');
-    await page.waitForFunction(() => location.hash === '#advanced');
-    assert.equal(await page.getAttribute('#t-advanced', 'aria-selected'), 'true');
+    await page.waitForFunction(() => location.hash === '#program'); // End: the last tab
+    assert.equal(await page.getAttribute('#t-program', 'aria-selected'), 'true');
     await page.goto(`${site.url}validators.html#resume`); // an old link: the restart steps
     assert.equal(await page.getAttribute('#t-fix', 'aria-selected'), 'true');
     assert.ok(await page.isVisible('#r-unjail'));
