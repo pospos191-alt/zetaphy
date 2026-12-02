@@ -165,7 +165,7 @@ test('mainnet.example.json: every key is known; its placeholders (addresses, the
 test('the mainnet steps: the gate-8 set, the handover, then the rest of the testnet\'s systems, a check last; no testnet-only contract', () => {
   const names = mainnetSteps().map((s) => s.name);
   assert.deepEqual(names, ['guardian', 'neuro', 'threats', 'reports', 'bridge', 'dex', 'bounty', 'wire', 'timelock', 'handover',
-    'identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'contracts', 'verify']);
+    'identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'orderbook', 'contracts', 'verify']);
   // the testnet-only steps do not exist on mainnet: each is listed in the plan as skipped, with its reason
   for (const t of ['stable', 'configs', 'snap', 'skill']) {
     assert.ok(!names.includes(t), t);
@@ -178,7 +178,7 @@ test('the mainnet steps: the gate-8 set, the handover, then the rest of the test
   const all = mainnetSteps().flatMap((s) => s.plan(ctx, {}).deploys.map((d) => d.name));
   assert.deepEqual(all, ['SimpleMultisig', 'NeuroControl', 'NeuroJobs', 'ThreatRegistry', 'ThreatReports', 'BridgeGuard', 'BridgeAirlock', 'NeuroLane', 'WZETAPHY', 'ZetaphyFactory', 'ZetaphyRouter', 'ZetaphyBounty', 'ZetaphyTimelock',
     'NeuroIdentity', 'NeuroValidation', 'RewardVault', 'QuantumWalletFactory', 'ComputeMarket', 'ZetaphyDlmmFactory', 'ZetaphyDlmmRouter', 'NFTFactory', 'NFTMarketplace', 'TwapRecorder', 'ZetaphyPythRelay', 'ZetaphyOracle',
-    ...AI_CONTRACTS, ...APP_CONTRACTS]);
+    ...AI_CONTRACTS, ...APP_CONTRACTS, 'ZetaphyOrderBook']);
   for (const n of all) assert.doesNotMatch(n, /^Test|StableGateway|Faucet|HackInsurance|ImmuneVaccines/, n);
   const bridge = mainnetSteps().find((s) => s.name === 'bridge').plan(ctx, {});
   assert.ok(bridge.calls.some((c) => /enabled = false\)  CLOSED/.test(c)));
@@ -246,7 +246,7 @@ test('the plan of a resume after the gate-8 set: only the added steps, their con
     dex: done({ dex: { contracts: { factory: W(), router: W(), wnative: ctx.dexWnative } } }), bounty: done({ zetaphyBounty: W() }), wire: done(), timelock: done({ timelock: W() }), handover: done(), verify: done() } };
   const plan = await mainnetPlan(ctx, state, mainnetSteps());
   const text = plan.lines.join('\n');
-  assert.deepEqual(plan.todo, ['identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'contracts']);
+  assert.deepEqual(plan.todo, ['identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'orderbook', 'contracts']);
   for (const c of ['NeuroIdentity', 'NeuroValidation', 'RewardVault', 'QuantumWalletFactory', 'ComputeMarket', 'ZetaphyDlmmFactory', 'ZetaphyDlmmRouter', 'NFTFactory', 'NFTMarketplace', 'TwapRecorder', 'ZetaphyPythRelay', 'ZetaphyOracle']) {
     assert.match(text, new RegExp(`deploy ${c}\\(`), c);
   }
@@ -257,7 +257,8 @@ test('the plan of a resume after the gate-8 set: only the added steps, their con
   assert.match(text, /- stable: skipped on mainnet \(test USDC\/USDT/);
   assert.match(text, /- snap: skipped on mainnet/);
   assert.match(text, /- bridge: skipped \(no "bridge" in the deploy config/);
-  assert.match(text, new RegExp(`total: ${12 + AI_CONTRACTS.length + APP_CONTRACTS.length} contract\\(s\\)`));
+  assert.match(text, new RegExp(`total: ${13 + AI_CONTRACTS.length + APP_CONTRACTS.length} contract\\(s\\)`), '12 + the P2P order book');
+  assert.match(text, new RegExp(`deploy ZetaphyOrderBook\\(threatRegistry=${state.steps.threats.out.threatRegistry}\\)`));
   for (const c of APP_CONTRACTS) assert.match(text, new RegExp(`deploy ${c}\\(`), c);
   assert.match(text, /deploy AuditNetwork\(governance=0x[0-9a-fA-F]{40}, treasury=0x[0-9a-fA-F]{40}, reputation=<WorkerReputation>, runners=<AuditRunners \(the deployer's nonce \+ 1\)>, judging=<AuditJudges \(nonce \+ 2\)>, certificate=<AuditCertificate \(nonce \+ 3\)>, p=\{minContest: 604800/);
   assert.match(text, /- immuneVaccines: skipped on mainnet \(ImmuneVaccines says TESTNET ONLY/);
@@ -600,4 +601,25 @@ test('a hub tab step refuses to run before the handover, and offline without a D
   const state = { steps: { timelock: { doneAt: 'x', out: { timelock: W() } }, handover: { doneAt: 'x' } } };
   await assert.rejects(mainnetSteps().find((s) => s.name === 'offline').run(ctx, state), /no DEX router in the state/);
   await assert.rejects(mainnetSteps().find((s) => s.name === 'immune').run(ctx, state), /no NeuroJobs \/ ThreatRegistry/);
+});
+
+// ---------- the P2P order book (src/mainnetorderbook.js) ----------
+
+test('orderbook: ZetaphyOrderBook(ThreatRegistry) from zetaphy-dex, nothing when it is there; checks the registry it reads', async () => {
+  const reg = W(), book = W();
+  const step = mainnetSteps().find((s) => s.name === 'orderbook');
+  assert.equal(step.always, true, 'runs on every resume, so a mainnet launched before the book gets it');
+  const names = mainnetSteps().map((s) => s.name);
+  assert.equal(names.indexOf('orderbook'), names.indexOf('contracts') - 1, 'just before the contracts file is written');
+  const ctx = { address: W(), evmChainId: 3659n, mainnet: mainnetConfig(goodConfig()), log: () => {} };
+  const d = step.plan(ctx, { threatRegistry: reg }).deploys;
+  assert.deepEqual(d.map((x) => [x.name, x.pkg]), [['ZetaphyOrderBook', 'zetaphy-dex']]);
+  assert.deepEqual(d[0].args, [reg]);
+  assert.deepEqual(step.plan(ctx, { threatRegistry: reg, orderBook: book }).deploys, [], 'there already: nothing to deploy');
+  const code = (addrs) => ({ getCode: async (a) => (addrs.includes(a) ? '0x6000' : '0x') });
+  const done = (out) => ({ steps: { threats: { doneAt: 'x', out } } });
+  assert.deepEqual(await step.run({ ...ctx, provider: code([book]) }, done({ threatRegistry: reg, orderBook: book })), { orderBook: book }, 'kept');
+  await assert.rejects(step.run({ ...ctx, provider: code([]) }, { steps: {} }), /no ThreatRegistry in the state/);
+  await assert.rejects(step.run({ ...ctx, provider: code([]) }, done({ threatRegistry: reg })), /ThreatRegistry .*: no contract there/);
+  assert.ok(HUB_KEYS.includes('orderBook'), 'the hub reads its address from the contracts file');
 });

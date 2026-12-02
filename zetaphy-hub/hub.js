@@ -194,7 +194,11 @@ function buildTabs() {
   // "Did you get ZTPHY?": any address's balance, the airdrop list and the safety rules, a page of its own (got-ztphy.html)
   el('a', { class: 'tab', href: 'got-ztphy.html', id: 'nav-got', 'data-tip': T('tipGot') }, svg('wallet'), el('span', { text: T('navGot') })),
   // SWD, the project's coin on Solana: the official mint, links and safety rules, a page of its own (swd.html)
-  el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })));
+  el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })),
+  // swap ZTPHY (BNB Chain, Base) for any coin through LI.FI's routes: a page of its own (swap-any.html)
+  el('a', { class: 'tab', href: 'swap-any.html', id: 'nav-swap-any', 'data-tip': T('tipSwapAny') }, svg('wallet'), el('span', { text: T('navSwapAny') })),
+  // swap any two tokens on ZETAPHY person to person (ZetaphyOrderBook, no pool): a page of its own (p2p.html)
+  el('a', { class: 'tab', href: 'p2p.html', id: 'nav-p2p', 'data-tip': T('tipP2p') }, svg('wallet'), el('span', { text: T('navP2p') })));
   const quick = $('quick');
   quick.replaceChildren(...TABS.filter((t) => t.id !== 'home' && !t.group).map((t) => el('a', { class: 'chip', href: `?tab=${t.id}`, 'data-tab': t.id, 'data-tip': tabText(t, TIP) }, svg(t.id), el('span', { text: tabText(t, LABEL) }))));
 }

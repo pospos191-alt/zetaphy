@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Swap ZTPHY for any coin</title>
+<meta name="description" content="Swap ZTPHY (on BNB Chain and Base) for any coin, on the same chain or another, through LI.FI's routes over existing exchanges and bridges. Every answer is checked before your wallet signs; ZETAPHY takes no fee.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/swap-any.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<script type="module" src="swap-any.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Swap ZTPHY for any coin</h1>
+  <p class="lede" data-t="lede"></p>
+
+  <section>
+    <label for="fromChain" data-t="chain"></label>
+    <select id="fromChain"><option value="56">BNB Chain</option><option value="8453">Base</option></select>
+    <p class="label" data-t="direction"></p>
+    <div class="row">
+      <label><input type="radio" name="dir" id="dirSell" value="sell" checked> <span data-t="sell"></span></label>
+      <label><input type="radio" name="dir" id="dirBuy" value="buy"> <span data-t="buy"></span></label>
+    </div>
+    <label for="toChain" data-t="toChain"></label>
+    <select id="toChain"></select>
+    <label for="preset" data-t="other"></label>
+    <select id="preset"></select>
+    <input id="other" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <p class="note" data-t="otherHint"></p>
+    <label for="amount" data-t="amount"></label>
+    <input id="amount" inputmode="decimal" autocomplete="off" placeholder="100">
+    <label for="slip" data-t="slippage"></label>
+    <input id="slip" inputmode="decimal" value="1">
+    <p class="row"><button type="button" id="quote" data-t="quote"></button></p>
+    <p class="state" id="state" role="status"></p>
+  </section>
+
+  <section id="result" hidden>
+    <p class="label" data-t="youGet"></p>
+    <p class="balance" id="youGet"></p>
+    <p><span data-t="minGet"></span>: <b id="minGet"></b> · <span data-t="via"></span>: <b id="via"></b> · <span id="time"></span></p>
+    <p><a id="neuroLink" href="#" target="_blank" rel="noopener noreferrer" data-t="neuroCheck"></a></p>
+    <div class="risk"><p data-t="warn"></p></div>
+    <div class="row" id="wallets"></div>
+    <div id="inapp" hidden><p class="note" data-t="noWallet"></p><div class="row" id="inappLinks"></div></div>
+    <p class="state" id="txState" role="status"></p>
+    <p id="done" hidden><span data-t="done"></span> <a id="txLink" href="#" target="_blank" rel="noopener noreferrer" data-t="explorer"></a> · <a id="liLink" href="#" target="_blank" rel="noopener noreferrer" data-t="liStatus"></a></p>
+  </section>
+
+  <p><a href="got-ztphy.html">ZTPHY</a> · <a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>
