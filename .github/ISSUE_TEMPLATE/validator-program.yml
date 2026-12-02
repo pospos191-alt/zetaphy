@@ -1,0 +1,62 @@
+name: "Validator program: apply"
+description: "Your ZETAPHY mainnet validator, for the community fund's delegation program. Public, free; the rules on chain decide."
+title: "Validator program: <your validator name>"
+labels: ["validator-program"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Read first** ([the program](https://github.com/pospos191-alt/zetaphy/blob/main/docs/VALIDATOR-PROGRAM.md) · [ภาษาไทย](https://github.com/pospos191-alt/zetaphy/blob/main/docs/VALIDATOR-PROGRAM.th.md))
+
+        - Nobody picks validators by hand: `zetaphy-network/scripts/validator-program.js` reads the rules from the chain (95% uptime, 14 days signing, commission ≤ 10%, 1,000 ZTPHY self-bond, under 10% of the voting power). This form only tells us where to look; a validator that qualifies is included even without it.
+        - **Free.** Nobody can pay to be included. **ZETAPHY never asks for a recovery phrase, a private key, a payment or a transaction approval.** Anyone who does is a scammer. Never paste any of those here.
+        - This issue is **public**.
+        - New to running a validator? One command, free on Oracle's Always Free tier: https://app.sawasdeecoin.com/validators.html#program
+  - type: input
+    id: operator
+    attributes:
+      label: Validator operator address
+      description: "zetaphyvaloper1… (shown by `sudo zetaphy-validator status`)."
+      placeholder: "zetaphyvaloper1…"
+    validations:
+      required: true
+  - type: input
+    id: moniker
+    attributes:
+      label: Validator name (moniker)
+    validations:
+      required: true
+  - type: dropdown
+    id: quantum
+    attributes:
+      label: Is the operator account quantum-locked to an ML-DSA controller?
+      description: "+5,000 ZTPHY. The checker reads it from the chain (zetaphy_pqAccount); your answer here is not used."
+      options:
+        - "Yes"
+        - "No"
+        - "Not yet"
+    validations:
+      required: true
+  - type: textarea
+    id: runner_proof
+    attributes:
+      label: Neuro runner proof (optional)
+      description: |
+        +5,000 ZTPHY for a Neuro runner with a WorkerReputation score of at least 500. On the runner's machine run
+        `sudo -u zetaphy-runner env ZETAPHY_HOME=/var/lib/zetaphy-runner node /opt/zetaphy/zetaphy-network/scripts/validator-program.js prove <your zetaphyvaloper1…>`
+        and paste its one-line output (operator, worker, signature). It is a signature, not a key.
+      render: json
+  - type: textarea
+    id: infra
+    attributes:
+      label: Where it runs (optional)
+      description: "Provider and region (e.g. Oracle Always Free, Singapore). Helps keep the network spread out; not a rule."
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: "I run this validator myself, and I did not paste a recovery phrase, a private key or anything secret here."
+          required: true
+        - label: "I understand the fund's delegation is not income I am owed: it follows the rules each round and can be withdrawn."
+          required: true

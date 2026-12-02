@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "about": "ZETAPHY validator delegation program (docs/VALIDATOR-PROGRAM.md). zetaphy-network/scripts/validator-program.js checks these rules against the chain and prints the delegations; nobody picks validators by hand. The amounts are the owner's decision (the community fund's keys sign).",
+  "fund": "zetaphy120nk9d5qk29r0r8r86hudd3cfkwlfwvf034rd7",
+  "rules": {
+    "minUptime": 0.95,
+    "minBondedDays": 14,
+    "maxCommission": "0.10",
+    "maxCommissionChangeRate": "0.02",
+    "maxVotingPowerShare": 0.1,
+    "minSelfDelegationZtphy": "1000"
+  },
+  "excludeOperators": [
+    "zetaphyvaloper1l9fxu7xn7yrug9rlsve9hs4mgtpn9zej9tqvx8"
+  ],
+  "delegationZtphy": {
+    "base": "10000",
+    "quantumLocked": "5000",
+    "neuroRunner": "5000"
+  },
+  "minRunnerScore": 500,
+  "maxValidatorsPerRound": 10,
+  "fundNote": "The Community multisig (2 of 3, 0x53E762B680b28a378cE33eafc6b6384D9DF4B989, zetaphy-chain/mainnet/zetaphy_3659-1/README.md): each delegation is an unsigned transaction its members sign (gov.sh --generate-only, tx sign, tx multisign, gov.sh broadcast).",
+  "runnerProofs": []
+}

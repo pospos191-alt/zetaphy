@@ -33,6 +33,7 @@
     <button type="button" role="tab" id="t-fix" aria-controls="p-fix" aria-selected="false" tabindex="-1" data-tab="fix" data-t="tab_fix"></button>
     <button type="button" role="tab" id="t-keys" aria-controls="p-keys" aria-selected="false" tabindex="-1" data-tab="keys" data-t="tab_keys"></button>
     <button type="button" role="tab" id="t-advanced" aria-controls="p-advanced" aria-selected="false" tabindex="-1" data-tab="advanced" data-t="tab_advanced"></button>
+    <button type="button" role="tab" id="t-program" aria-controls="p-program" aria-selected="false" tabindex="-1" data-tab="program" data-p="tab"></button>
   </nav>
 
   <div class="vpanel" role="tabpanel" id="p-start" aria-labelledby="t-start" tabindex="0">
@@ -151,9 +152,50 @@
     </dl>
   </section>
   </div>
+
+  <div class="vpanel" role="tabpanel" id="p-program" aria-labelledby="t-program" tabindex="0" hidden>
+    <p class="tab-lede" data-p="lede"></p>
+  <section aria-labelledby="h-free" id="free">
+    <h2 id="h-free" data-p="freeH"></h2>
+    <p class="small" data-p="freeP"></p>
+    <ol class="steps">
+      <li data-n="1" data-p="free1"></li><li data-n="2" data-p="free2"></li><li data-n="3" data-p="free3"></li><li data-n="4" data-p="free4"></li>
+    </ol>
+    <p class="warnline small" data-p="freeWarn"></p>
+  </section>
+  <section aria-labelledby="h-live" id="live">
+    <h2 id="h-live" data-p="liveH"></h2>
+    <p class="small" id="vp-state" role="status"></p>
+    <dl class="facts" id="vp-facts" hidden>
+      <dt data-p="liveVals"></dt><dd id="vp-vals">–</dd>
+      <dt data-p="liveBonded"></dt><dd id="vp-bonded">–</dd>
+      <dt><label for="vp-stake" data-p="liveYour"></label></dt><dd><input id="vp-stake" type="number" min="1" step="1" value="10000" inputmode="numeric"></dd>
+      <dt data-p="liveShare"></dt><dd id="vp-share">–</dd>
+    </dl>
+    <p class="small" data-p="liveEarn"></p>
+  </section>
+  <section aria-labelledby="h-runner" id="runner">
+    <h2 id="h-runner" data-p="runnerH"></h2>
+    <p class="small" data-p="runnerP"></p>
+    <div class="cmd"><pre id="vp-both">curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy/main/install.sh | sudo MONIKER=my-node bash -s -- runner validator</pre>
+      <div class="row"><button class="ghost" type="button" data-copy="vp-both" data-t="copy"></button><span class="copied" id="copied-vp-both" aria-live="polite"></span></div></div>
+    <p class="small" data-p="runnerProof"></p>
+    <div class="cmd"><pre id="vp-prove">sudo -u zetaphy-runner env ZETAPHY_HOME=/var/lib/zetaphy-runner node /opt/zetaphy/zetaphy-network/scripts/validator-program.js prove zetaphyvaloper1…</pre>
+      <div class="row"><button class="ghost" type="button" data-copy="vp-prove" data-t="copy"></button><span class="copied" id="copied-vp-prove" aria-live="polite"></span></div></div>
+  </section>
+  <section aria-labelledby="h-prog" id="program-rules">
+    <h2 id="h-prog" data-p="progH"></h2>
+    <p class="small" data-p="progP"></p>
+    <div class="row">
+      <a class="btn sm" id="vp-apply" href="https://github.com/pospos191-alt/zetaphy/issues/new?template=validator-program.yml" target="_blank" rel="noopener noreferrer" data-p="apply"></a>
+      <a class="btn sm outline" id="vp-rules" href="https://github.com/pospos191-alt/zetaphy/blob/main/docs/VALIDATOR-PROGRAM.md" target="_blank" rel="noopener noreferrer" data-p="progRules"></a>
+    </div>
+  </section>
+  </div>
 </div>
 
 <script src="validators.js"></script>
+<script type="module" src="validators-program.js"></script>
 <script type="module" src="validators-gate.js"></script>
 </body>
 </html>
