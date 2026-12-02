@@ -190,3 +190,22 @@ contract ForceSend {
         selfdestruct(to);
     }
 }
+
+/// Test only: an ERC-20 that, when armed, calls back into ZetaphyOrderBook from inside transferFrom (cancel(1)) and
+/// bubbles the book's revert, so the test sees the book refuse re-entry.
+contract BookReentrantToken {
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+    address public book;
+    constructor() { balanceOf[msg.sender] = 1e30; }
+    function arm(address b) external { book = b; }
+    function approve(address s, uint256 v) external returns (bool) { allowance[msg.sender][s] = v; return true; }
+    function transfer(address to, uint256 v) external returns (bool) { balanceOf[msg.sender] -= v; balanceOf[to] += v; return true; }
+    function transferFrom(address f, address to, uint256 v) external returns (bool) {
+        if (book != address(0)) {
+            (bool ok, bytes memory r) = book.call(abi.encodeWithSignature("cancel(uint256)", uint256(1)));
+            if (!ok) assembly { revert(add(r, 32), mload(r)) }
+        }
+        allowance[f][msg.sender] -= v; balanceOf[f] -= v; balanceOf[to] += v; return true;
+    }
+}
