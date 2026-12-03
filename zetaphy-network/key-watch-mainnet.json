@@ -205,6 +205,11 @@
           "kind": "contract"
         },
         {
+          "address": "0xC936bad71Caf0C9949ed98DDbdf82322F32a92dA",
+          "label": "orderBook",
+          "kind": "contract"
+        },
+        {
           "address": "0x8d759449027fbcB080fa2dEb246c9842F5417f2c",
           "label": "modelRegistry",
           "kind": "contract"
