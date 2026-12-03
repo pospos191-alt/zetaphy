@@ -337,6 +337,44 @@
       <p id="deploy-result" class="ok" hidden><span data-i18n="txSent">Sent. tx hash:</span> <code id="deploy-hash"></code><br><span data-i18n="deployedAt">New contract address:</span> <code id="deploy-address"></code></p>
     </div>
 
+    <div class="card" id="call-card">
+      <h2 data-i18n="callTitle">Call a contract</h2>
+      <p class="as-tag" hidden></p>
+      <p class="hint" data-i18n="callIntro">Send any contract call (calldata), for example a multisig confirmation, signed with ML-DSA. While you act for a locked account, the call is made as that account.</p>
+      <form id="call-form" autocomplete="off">
+        <label for="call-to" data-i18n="callToLabel">Contract address (0x… or zetaphy1…)</label>
+        <input id="call-to" spellcheck="false" autocomplete="off" placeholder="0x…">
+        <label for="call-data" data-i18n="callDataLabel">Calldata (hex, starting with the 4-byte function selector)</label>
+        <textarea id="call-data" rows="4" spellcheck="false" autocomplete="off" placeholder="0x…"></textarea>
+        <label for="call-value" data-i18n="callValueLabel">ZETAPHY sent with the call (usually 0)</label>
+        <input id="call-value" inputmode="decimal" value="0">
+        <details>
+          <summary data-i18n="advanced">More settings</summary>
+          <label for="call-gas" data-i18n="evmGasLabel">EVM gas limit (the fee is for this gas plus the tx itself)</label>
+          <input id="call-gas" inputmode="numeric" value="500000">
+        </details>
+        <button id="call-review" type="submit" data-i18n="review">Review</button>
+      </form>
+      <div id="call-confirm" class="confirm" hidden>
+        <h3 data-i18n="callConfirmTitle">Confirm the contract call</h3>
+        <dl>
+          <dt data-i18n="cTo">To</dt><dd><code id="k-to"></code></dd>
+          <dt data-i18n="cSelector">Function selector</dt><dd><code id="k-sel"></code></dd>
+          <dt data-i18n="cDataSize">Calldata size</dt><dd id="k-size"></dd>
+          <dt data-i18n="cValue">ZETAPHY sent</dt><dd id="k-value"></dd>
+          <dt data-i18n="cFee">Max fee</dt><dd id="k-fee"></dd>
+        </dl>
+        <p class="as-note hint" hidden></p>
+        <p class="vaccine-note hint" hidden></p>
+        <p class="hint" data-i18n="callChecked">Simulated on the node: it succeeds (it is simulated again just before signing). Check the selector and the calldata against what the contract's interface expects.</p>
+        <div class="row">
+          <button id="confirm-call" type="button" data-i18n="confirmSend">Confirm, sign with ML-DSA and send</button>
+          <button id="cancel-call" type="button" class="ghost" data-i18n="cancel">Cancel</button>
+        </div>
+      </div>
+      <p id="call-result" class="ok" hidden><span data-i18n="txSent">Sent. tx hash:</span> <code id="call-hash"></code></p>
+    </div>
+
     <div class="card" id="mm-card">
       <h2 data-i18n="mmTitle">Lock a MetaMask account to this wallet</h2>
       <p data-i18n="mmIntro">Hand control of an ECDSA account in MetaMask to this quantum-safe wallet. Its address, balance, tokens and stake stay where they are, but from now on only this wallet can move them.</p>

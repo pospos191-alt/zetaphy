@@ -282,6 +282,20 @@ const T = {
     deployedAt: 'ที่อยู่สัญญาใหม่:',
     badInitCode: 'bytecode ต้องเป็น hex (0x…) ที่ไม่ว่าง',
     deploySent: 'ส่งแล้ว โหนดรับธุรกรรมแล้ว สัญญาจะมีเมื่อธุรกรรมเข้าบล็อก',
+    // contract call
+    callTitle: "สั่งสัญญา (contract call)",
+    callIntro: "ส่งคำสั่งเรียกสัญญาใดก็ได้ (calldata) เช่น ยืนยันธุรกรรมของ multisig เซ็นด้วย ML-DSA ถ้ากำลังทำรายการในนามบัญชีที่ล็อกไว้ คำสั่งจะออกในนามบัญชีนั้น",
+    callToLabel: "ที่อยู่สัญญา (0x… หรือ zetaphy1…)",
+    callDataLabel: "calldata (hex ขึ้นต้นด้วย function selector 4 ไบต์)",
+    callValueLabel: "ZETAPHY ที่ส่งไปพร้อมคำสั่ง (ปกติ 0)",
+    callConfirmTitle: "ยืนยันการสั่งสัญญา",
+    cSelector: "function selector",
+    cDataSize: "ขนาด calldata",
+    cValue: "ZETAPHY ที่ส่ง",
+    callChecked: "จำลองกับโหนดแล้ว ผ่าน (จะจำลองซ้ำอีกครั้งก่อนเซ็น) ตรวจ selector และ calldata ให้ตรงกับ interface ของสัญญา",
+    badCalldata: "calldata ต้องเป็น hex (0x…) อย่างน้อย 4 ไบต์",
+    callReverts: "ไม่ได้ส่ง: จำลองกับโหนดแล้วคำสั่งจะล้มเหลว (revert)",
+    callSent: "ส่งแล้ว โหนดรับธุรกรรมแล้ว",
     // other wallets
     walletsTitle: 'ใช้ ZETAPHY กับกระเป๋าอื่น',
     walletsIntro: 'เพิ่มเครือข่าย ZETAPHY Testnet ในกระเป๋าที่คุณใช้อยู่ (MetaMask, Rabby, Trust, OKX, Coinbase, Keplr, Leap ฯลฯ) ด้วยปุ่มด้านล่าง หรือใส่ค่าเอง ทุกค่ามาจากที่อยู่ RPC ด้านบน',
@@ -669,6 +683,20 @@ const T = {
     deployedAt: 'New contract address:',
     badInitCode: 'The bytecode must be non-empty hex (0x…).',
     deploySent: 'Sent. The node accepted it; the contract exists once the tx is in a block.',
+    // contract call
+    callTitle: "Call a contract",
+    callIntro: "Send any contract call (calldata), for example a multisig confirmation, signed with ML-DSA. While you act for a locked account, the call is made as that account.",
+    callToLabel: "Contract address (0x… or zetaphy1…)",
+    callDataLabel: "Calldata (hex, starting with the 4-byte function selector)",
+    callValueLabel: "ZETAPHY sent with the call (usually 0)",
+    callConfirmTitle: "Confirm the contract call",
+    cSelector: "Function selector",
+    cDataSize: "Calldata size",
+    cValue: "ZETAPHY sent",
+    callChecked: "Simulated on the node: it succeeds (it is simulated again just before signing). Check the selector and the calldata against what the contract's interface expects.",
+    badCalldata: "The calldata must be hex (0x…) of at least 4 bytes.",
+    callReverts: "Not sent: simulated on the node, the call would fail (revert)",
+    callSent: "Sent. The node accepted it.",
     walletsTitle: 'Use ZETAPHY in other wallets',
     walletsIntro: 'Add the ZETAPHY Testnet network to the wallet you already use (MetaMask, Rabby, Trust, OKX, Coinbase, Keplr, Leap, …) with the buttons below, or type the values in yourself. Everything comes from the RPC URL above.',
     evmWalletsTitle: 'EVM wallets in this browser',
@@ -1055,6 +1083,20 @@ const T = {
     deployedAt: '新合约地址：',
     badInitCode: '字节码必须是非空的十六进制（0x…）。',
     deploySent: '已发送。节点已接受；交易打包进区块后合约即存在。',
+    // contract call
+    callTitle: "调用合约",
+    callIntro: "发送任意合约调用（calldata），例如确认多签交易，使用 ML-DSA 签名。代表已锁定账户操作时，调用以该账户身份发出。",
+    callToLabel: "合约地址（0x… 或 zetaphy1…）",
+    callDataLabel: "Calldata（十六进制，以 4 字节函数选择器开头）",
+    callValueLabel: "随调用发送的 ZETAPHY（通常为 0）",
+    callConfirmTitle: "确认合约调用",
+    cSelector: "函数选择器",
+    cDataSize: "Calldata 大小",
+    cValue: "发送的 ZETAPHY",
+    callChecked: "已在节点上模拟：可以成功（签名前会再模拟一次）。请对照合约接口核对选择器和 calldata。",
+    badCalldata: "calldata 必须是至少 4 字节的十六进制（0x…）。",
+    callReverts: "未发送：在节点上模拟时，该调用会失败（revert）",
+    callSent: "已发送。节点已接受。",
     walletsTitle: '在其他钱包中使用 ZETAPHY',
     walletsIntro: '用下方按钮把 ZETAPHY Testnet 网络添加到你正在使用的钱包（MetaMask、Rabby、Trust、OKX、Coinbase、Keplr、Leap…），或自己手动填写参数。所有参数都来自上方的 RPC 地址。',
     evmWalletsTitle: '此浏览器中的 EVM 钱包',
@@ -1444,6 +1486,20 @@ const T = {
     deployedAt: 'Dirección del nuevo contrato:',
     badInitCode: 'El bytecode debe ser hex no vacío (0x…).',
     deploySent: 'Enviado. El nodo lo aceptó; el contrato existirá cuando la tx entre en un bloque.',
+    // contract call
+    callTitle: "Llamar a un contrato",
+    callIntro: "Envía cualquier llamada a un contrato (calldata), por ejemplo una confirmación de multisig, firmada con ML-DSA. Mientras actúas por una cuenta bloqueada, la llamada se hace como esa cuenta.",
+    callToLabel: "Dirección del contrato (0x… o zetaphy1…)",
+    callDataLabel: "Calldata (hex, empieza con el selector de función de 4 bytes)",
+    callValueLabel: "ZETAPHY enviados con la llamada (normalmente 0)",
+    callConfirmTitle: "Confirmar la llamada al contrato",
+    cSelector: "Selector de función",
+    cDataSize: "Tamaño del calldata",
+    cValue: "ZETAPHY enviados",
+    callChecked: "Simulada en el nodo: se completa con éxito (se vuelve a simular justo antes de firmar). Comprueba el selector y el calldata con la interfaz del contrato.",
+    badCalldata: "El calldata debe ser hex (0x…) de al menos 4 bytes.",
+    callReverts: "No enviado: simulada en el nodo, la llamada fallaría (revert)",
+    callSent: "Enviado. El nodo lo aceptó.",
     walletsTitle: 'Usar ZETAPHY en otras billeteras',
     walletsIntro: 'Añade la red ZETAPHY Testnet a la billetera que ya usas (MetaMask, Rabby, Trust, OKX, Coinbase, Keplr, Leap, …) con los botones de abajo, o escribe los valores tú mismo. Todo proviene de la URL RPC de arriba.',
     evmWalletsTitle: 'Billeteras EVM en este navegador',
@@ -1833,6 +1889,20 @@ const T = {
     deployedAt: '새 컨트랙트 주소:',
     badInitCode: '바이트코드는 비어 있지 않은 16진수여야 합니다 (0x…).',
     deploySent: '전송됨. 노드가 수락했으며, 트랜잭션이 블록에 포함되면 컨트랙트가 생성됩니다.',
+    // contract call
+    callTitle: "컨트랙트 호출",
+    callIntro: "임의의 컨트랙트 호출(calldata)을 ML-DSA로 서명해 보냅니다. 예: 멀티시그 확인. 잠긴 계정을 대신해 작업 중이면 그 계정으로 호출합니다.",
+    callToLabel: "컨트랙트 주소 (0x… 또는 zetaphy1…)",
+    callDataLabel: "Calldata (16진수, 4바이트 함수 선택자로 시작)",
+    callValueLabel: "호출과 함께 보낼 ZETAPHY (보통 0)",
+    callConfirmTitle: "컨트랙트 호출 확인",
+    cSelector: "함수 선택자",
+    cDataSize: "Calldata 크기",
+    cValue: "보내는 ZETAPHY",
+    callChecked: "노드에서 시뮬레이션: 성공합니다 (서명 직전에 다시 시뮬레이션합니다). 선택자와 calldata가 컨트랙트 인터페이스와 맞는지 확인하세요.",
+    badCalldata: "calldata는 최소 4바이트의 16진수(0x…)여야 합니다.",
+    callReverts: "전송 안 됨: 노드에서 시뮬레이션한 결과 호출이 실패합니다 (revert)",
+    callSent: "전송됨. 노드가 수락했습니다.",
     walletsTitle: '다른 지갑에서 ZETAPHY 사용',
     walletsIntro: '아래 버튼으로 이미 쓰고 있는 지갑 (MetaMask, Rabby, Trust, OKX, Coinbase, Keplr, Leap, …)에 ZETAPHY Testnet 네트워크를 추가하거나, 값을 직접 입력하세요. 모든 값은 위의 RPC URL에서 가져옵니다.',
     evmWalletsTitle: '이 브라우저의 EVM 지갑',
@@ -2222,6 +2292,20 @@ const T = {
     deployedAt: '新しいコントラクトのアドレス：',
     badInitCode: 'バイトコードは空でない 16 進数（0x…）である必要があります。',
     deploySent: '送信しました。ノードが受理しました。トランザクションがブロックに取り込まれるとコントラクトが存在します。',
+    // contract call
+    callTitle: "コントラクトを呼び出す",
+    callIntro: "任意のコントラクト呼び出し（calldata）を ML-DSA で署名して送ります。例：マルチシグの承認。ロック済みアカウントとして操作中は、そのアカウントとして呼び出します。",
+    callToLabel: "コントラクトのアドレス（0x… または zetaphy1…）",
+    callDataLabel: "Calldata（16 進数、4 バイトの関数セレクタで始まる）",
+    callValueLabel: "呼び出しと一緒に送る ZETAPHY（通常 0）",
+    callConfirmTitle: "コントラクト呼び出しの確認",
+    cSelector: "関数セレクタ",
+    cDataSize: "Calldata のサイズ",
+    cValue: "送る ZETAPHY",
+    callChecked: "ノードでシミュレーション済み：成功します（署名直前に再度シミュレーションします）。セレクタと calldata がコントラクトのインターフェースに合っているか確認してください。",
+    badCalldata: "calldata は 4 バイト以上の 16 進数（0x…）である必要があります。",
+    callReverts: "送信されませんでした：ノードでシミュレーションすると呼び出しは失敗します（revert）",
+    callSent: "送信しました。ノードが受理しました。",
     walletsTitle: '他のウォレットで ZETAPHY を使う',
     walletsIntro: '下のボタンで、お使いのウォレット（MetaMask、Rabby、Trust、OKX、Coinbase、Keplr、Leap など）に ZETAPHY Testnet ネットワークを追加するか、値を自分で入力してください。すべて上の RPC URL から取得します。',
     evmWalletsTitle: 'このブラウザの EVM ウォレット',
@@ -2611,6 +2695,20 @@ const T = {
     deployedAt: 'Адрес нового контракта:',
     badInitCode: 'Байткод должен быть непустым hex (0x…).',
     deploySent: 'Отправлено. Нода приняла транзакцию; контракт появится, когда транзакция попадёт в блок.',
+    // contract call
+    callTitle: "Вызвать контракт",
+    callIntro: "Отправьте любой вызов контракта (calldata), например подтверждение мультисига, с подписью ML-DSA. Если вы действуете от имени заблокированного аккаунта, вызов идёт от этого аккаунта.",
+    callToLabel: "Адрес контракта (0x… или zetaphy1…)",
+    callDataLabel: "Calldata (hex, начинается с 4-байтового селектора функции)",
+    callValueLabel: "ZETAPHY, отправляемые с вызовом (обычно 0)",
+    callConfirmTitle: "Подтвердите вызов контракта",
+    cSelector: "Селектор функции",
+    cDataSize: "Размер calldata",
+    cValue: "Отправляемые ZETAPHY",
+    callChecked: "Симуляция на ноде: вызов проходит (перед подписью симулируется ещё раз). Сверьте селектор и calldata с интерфейсом контракта.",
+    badCalldata: "Calldata должен быть hex (0x…) длиной не менее 4 байт.",
+    callReverts: "Не отправлено: по симуляции на ноде вызов завершится ошибкой (revert)",
+    callSent: "Отправлено. Нода приняла транзакцию.",
     walletsTitle: 'ZETAPHY в других кошельках',
     walletsIntro: 'Добавьте сеть ZETAPHY Testnet в кошелёк, которым вы уже пользуетесь (MetaMask, Rabby, Trust, OKX, Coinbase, Keplr, Leap, …), кнопками ниже или введите параметры вручную. Всё берётся из RPC URL выше.',
     evmWalletsTitle: 'EVM-кошельки в этом браузере',
@@ -3000,6 +3098,20 @@ const T = {
     deployedAt: 'Địa chỉ hợp đồng mới:',
     badInitCode: 'Bytecode phải là chuỗi hex không rỗng (0x…).',
     deploySent: 'Đã gửi. Node đã chấp nhận; hợp đồng tồn tại khi giao dịch vào khối.',
+    // contract call
+    callTitle: "Gọi hợp đồng",
+    callIntro: "Gửi bất kỳ lệnh gọi hợp đồng nào (calldata), ví dụ xác nhận multisig, ký bằng ML-DSA. Khi đang thao tác thay cho tài khoản đã khóa, lệnh gọi được thực hiện dưới tên tài khoản đó.",
+    callToLabel: "Địa chỉ hợp đồng (0x… hoặc zetaphy1…)",
+    callDataLabel: "Calldata (hex, bắt đầu bằng function selector 4 byte)",
+    callValueLabel: "ZETAPHY gửi kèm lệnh gọi (thường là 0)",
+    callConfirmTitle: "Xác nhận lệnh gọi hợp đồng",
+    cSelector: "Bộ chọn hàm (selector)",
+    cDataSize: "Kích thước calldata",
+    cValue: "ZETAPHY gửi",
+    callChecked: "Đã mô phỏng trên node: thành công (sẽ được mô phỏng lại ngay trước khi ký). Đối chiếu selector và calldata với interface của hợp đồng.",
+    badCalldata: "Calldata phải là hex (0x…) dài ít nhất 4 byte.",
+    callReverts: "Chưa gửi: mô phỏng trên node cho thấy lệnh gọi sẽ thất bại (revert)",
+    callSent: "Đã gửi. Node đã chấp nhận.",
     walletsTitle: 'Dùng ZETAPHY trong các ví khác',
     walletsIntro: 'Thêm mạng ZETAPHY Testnet vào ví bạn đang dùng (MetaMask, Rabby, Trust, OKX, Coinbase, Keplr, Leap, …) bằng các nút bên dưới, hoặc tự nhập các giá trị. Mọi thứ đều lấy từ URL RPC phía trên.',
     evmWalletsTitle: 'Ví EVM trong trình duyệt này',
@@ -3272,11 +3384,11 @@ function lock() {
   }
   if (wallet) wallet.locked = true;
   wallet = null;
-  pending = null; tokenPending = null; stakePending = null; deployPending = null;
+  pending = null; tokenPending = null; stakePending = null; deployPending = null; callPending = null;
   account = null;
   token = null;
   acting = null; owned = [];
-  for (const id of ['confirm', 'token-confirm', 'stake-confirm', 'deploy-confirm', 'tx-result', 'token-result', 'stake-result', 'deploy-result', 'mm-result']) $(id).hidden = true;
+  for (const id of ['confirm', 'token-confirm', 'stake-confirm', 'deploy-confirm', 'call-confirm', 'tx-result', 'token-result', 'stake-result', 'deploy-result', 'call-result', 'mm-result']) $(id).hidden = true;
   render();
 }
 
@@ -4188,6 +4300,76 @@ async function deployConfirm() {
   setTimeout(refresh, 6000);
 }
 
+// ---- call: any contract call (calldata as given), e.g. a multisig confirmation as a locked owner ----
+let callPending = null;
+const DEFAULT_CALL_GAS_LIMIT = 500000n; // matches the card's default
+
+async function callReview() {
+  callPending = null;
+  $('call-confirm').hidden = true;
+  $('call-result').hidden = true;
+  let to; let value;
+  try { to = normalizeAddress($('call-to').value); } catch { return fail('badAddress'); }
+  const data = $('call-data').value.replace(/\s+/g, '');
+  if (!/^0x(?:[0-9a-fA-F]{2}){4,}$/.test(data)) return fail('badCalldata');
+  try { value = parseZeta($('call-value').value.trim() || '0'); } catch { return fail('badAmount'); }
+  if (value < 0n) return fail('badAmount');
+  const g = $('call-gas').value.trim() || String(DEFAULT_CALL_GAS_LIMIT);
+  if (!/^\d{1,9}$/.test(g) || BigInt(g) < MIN_EVM_GAS_LIMIT || BigInt(g) > MAX_EVM_GAS_LIMIT) return fail('badEvmGas', { min: MIN_EVM_GAS_LIMIT, max: MAX_EVM_GAS_LIMIT });
+  const evmGas = BigInt(g);
+  const txGas = evmGas + EVM_CALL_GAS_OVERHEAD;
+  const as = acting;
+  status('working');
+  const q = await client.quote({ publicKey: wallet.publicKey, gasLimit: txGas });
+  account = { ...q.account, balance: q.balance };
+  showAccount();
+  if (!q.exists) return fail('notFunded');
+  if (as) {
+    await refreshActing();
+    if (value > as.balance) return fail('ownerNotEnough', { need: formatZeta(value), have: formatZeta(as.balance) });
+    if (q.fee > q.balance) return fail('notEnough', { need: formatZeta(q.fee), have: formatZeta(q.balance) });
+  } else if (value + q.fee > q.balance) return fail('notEnough', { need: formatZeta(value + q.fee), have: formatZeta(q.balance) });
+  // The same simulation callEVM runs before signing, so a doomed call never reaches the confirm step.
+  const sim = { from: (as ? as.address : wallet.addr).hex, to: to.hex, data, gas: qty(evmGas) };
+  if (value > 0n) sim.value = qty(value);
+  try {
+    await checkedCall('eth_call', [sim, 'latest']);
+  } catch (e) {
+    if (T.en[e.message]) throw e;
+    return fail('callReverts', {}, e.message);
+  }
+  const checked = await vaccinate([to.hex], { strict: true });
+  callPending = { to, data, value, evmGas, txGas, gasPrice: q.gasPrice, asOwner: as?.address, checked };
+  showAsNote($('call-confirm'), as);
+  showVaccine($('call-confirm'), checked);
+  $('k-to').textContent = `${to.bech32}\n${to.hex}`;
+  $('k-sel').textContent = data.slice(0, 10).toLowerCase();
+  $('k-size').textContent = t('bytesN', { n: (data.length - 2) / 2 });
+  $('k-value').textContent = `${formatZeta(value)} ZETAPHY`;
+  $('k-fee').textContent = `${formatZeta(q.fee)} ZETAPHY`;
+  $('call-confirm').hidden = false;
+  status('');
+}
+
+async function callConfirm() {
+  if (!callPending || !wallet) return;
+  const p = callPending;
+  callPending = null;
+  $('call-confirm').hidden = true;
+  status('working');
+  noNewWarnings(p.checked, await vaccinate([p.to.hex], { strict: true })); // again, just before signing
+  signingStatus();
+  const r = await client.callEVM({
+    ...signer(),
+    to: p.to.hex, data: p.data, value: p.value, evmGasLimit: p.evmGas, gasLimit: p.txGas, gasPrice: p.gasPrice,
+    ...(p.asOwner ? { asOwner: p.asOwner.bech32 } : {}),
+  });
+  $('call-hash').textContent = r.txHash;
+  $('call-result').hidden = false;
+  status('callSent');
+  setTimeout(refresh, 6000);
+}
+
 // ---- vaccine: never sign a call or transfer to code the Neuro runners flagged ----
 // Before any EVM call or transfer is signed (here, by the snap, or by an EVM wallet),
 // each destination's code is read with eth_getCode and checked against ThreatRegistry:
@@ -4411,8 +4593,8 @@ function showAsNote(box, as) {
 }
 
 function clearPending() {
-  pending = null; tokenPending = null; stakePending = null; deployPending = null;
-  for (const id of ['confirm', 'token-confirm', 'stake-confirm', 'deploy-confirm']) $(id).hidden = true;
+  pending = null; tokenPending = null; stakePending = null; deployPending = null; callPending = null;
+  for (const id of ['confirm', 'token-confirm', 'stake-confirm', 'deploy-confirm', 'call-confirm']) $(id).hidden = true;
 }
 
 /** Act for a locked account: only if the chain says it is locked to this wallet. */
@@ -4938,6 +5120,10 @@ function init() {
   $('confirm-deploy').addEventListener('click', () => busy($('confirm-deploy'), deployConfirm));
   $('cancel-deploy').addEventListener('click', () => { deployPending = null; $('deploy-confirm').hidden = true; status(''); });
   $('init-code').addEventListener('input', () => { deployPending = null; $('deploy-confirm').hidden = true; });
+  $('call-form').addEventListener('submit', (e) => { e.preventDefault(); busy($('call-review'), callReview); });
+  $('confirm-call').addEventListener('click', () => busy($('confirm-call'), callConfirm));
+  $('cancel-call').addEventListener('click', () => { callPending = null; $('call-confirm').hidden = true; status(''); });
+  for (const id of ['call-to', 'call-data', 'call-value', 'call-gas']) $(id).addEventListener('input', () => { callPending = null; $('call-confirm').hidden = true; });
   $('snap-connect').addEventListener('click', () => busy($('snap-connect'), connectSnap));
   $('snap-disconnect').addEventListener('click', disconnectSnap);
   $('owner-use').addEventListener('click', () => busy($('owner-use'), () => useOwner($('owner').value)));
