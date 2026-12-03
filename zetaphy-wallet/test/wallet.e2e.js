@@ -260,6 +260,7 @@ async function openPage(node = {}, { ethereum, snap, wallets, clock, watchKeys, 
       else if (sel === '70a08231') result = '0x' + word(node.tokenBalance ?? 12_500_000n);
       else if (sel === 'a9059cbb' && node.revert) error = { code: 3, message: 'execution reverted: ERC20: transfer amount exceeds balance' };
       else if (sel === 'a9059cbb') result = '0x' + word(node.transferResult ?? 1);
+      else if (sel === 'c01a8c84') { if (node.callRevert) error = { code: 3, message: 'execution reverted: tx does not exist' }; else result = '0x'; } // confirmTransaction(uint256), a multisig
       else error = { code: -32000, message: 'execution reverted' };
     }
     else if (method === 'eth_getStorageAt') result = '0x' + word(node.storage?.[params[0].toLowerCase()]?.[params[1].toLowerCase()] ?? 0);
@@ -988,6 +989,79 @@ test('act for a locked account: send, token send and stake go out as MsgEVMCall 
   await visible(page, '#acting');
   await setLang(page, 'th');
   assert.match(await page.textContent('#acting'), /กำลังทำรายการในนามของ/);
+  assert.deepEqual(outside, []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+// ---- any contract call (a multisig confirmation as a locked owner) ----
+
+const MULTISIG = '0x5555555555555555555555555555555555555555';
+const CONFIRM_7 = '0xc01a8c84' + word(7); // confirmTransaction(7)
+
+test('call: any calldata is simulated, checked (strictly) against the ThreatRegistry, then sent as a MsgEVMCall, with as_owner when acting', async () => {
+  const node = { exists: true, callRevert: true, codes: { [MULTISIG]: '0x6080' },
+    accounts: both(OWNER, OWNER_BECH32, { quantumLockedTo: SEED_BECH32 }), balances: { [OWNER]: 5n * 10n ** 18n } };
+  const { page, context, errors, outside, sent, calls } = await importedPage(node);
+  await page.fill('#call-to', 'nope');
+  await page.click('#call-review');
+  await statusMatches(page, /address/i);
+  await page.fill('#call-to', MULTISIG);
+  await page.fill('#call-data', '0xc01a8c');
+  await page.click('#call-review');
+  await statusMatches(page, /at least 4 bytes/);
+  await page.fill('#call-data', CONFIRM_7);
+  await page.click('#call-review');
+  await statusMatches(page, /the call would fail.*tx does not exist/);
+  assert.ok(await page.isHidden('#call-confirm'));
+
+  // As this wallet's own account.
+  node.callRevert = false;
+  await page.click('#call-review');
+  await visible(page, '#call-confirm');
+  assert.equal(await page.textContent('#k-sel'), '0xc01a8c84');
+  assert.equal(await page.textContent('#k-size'), '36 bytes');
+  assert.equal(await page.textContent('#k-value'), '0 ZETAPHY');
+  assert.equal(await page.textContent('#k-fee'), '0.00108 ZETAPHY', '(500000 EVM + 400000) gas x 1.2 gwei');
+  assert.ok(await page.isHidden('#call-confirm .as-note'));
+  assert.deepEqual(calls.filter((c) => c.to === MULTISIG).at(-1), { from: SEED_HEX_ADDR, to: MULTISIG, data: CONFIRM_7, gas: '0x7a120' });
+  assert.equal(sent.length, 0);
+  await page.click('#confirm-call');
+  await visible(page, '#call-result');
+  assert.match(await page.textContent('#status'), /^Sent\. The node accepted it\.$/);
+  let { msg, auth } = decodeSent(sent[0]);
+  assert.equal(msg.typeUrl, '/zetaphy.pq.v1.MsgEVMCall');
+  assert.deepEqual(decodeMsgEVMCall(msg.value), { sender: SEED_BECH32, to: MULTISIG, value: '', data: new Uint8Array(Buffer.from(CONFIRM_7.slice(2), 'hex')), gasLimit: 500000n });
+  assert.equal(auth.fee.gasLimit, 900000n);
+
+  // As the locked owner (a guardian of the multisig): simulated from the owner, sent with as_owner.
+  await page.fill('#owner', OWNER_BECH32);
+  await page.click('#owner-use');
+  await visible(page, '#acting');
+  await page.fill('#call-value', '6');
+  await page.click('#call-review');
+  await statusMatches(page, /That account does not have enough: needs 6 ZETAPHY, has 5/);
+  await page.fill('#call-value', '0');
+  await page.click('#call-review');
+  await visible(page, '#call-confirm');
+  assert.match(await page.textContent('#call-confirm .as-note'), new RegExp(`For ${OWNER}, which is quantum-locked to this wallet`));
+  assert.equal(calls.filter((c) => c.to === MULTISIG).at(-1).from, OWNER, 'simulated as the owner');
+  await page.click('#confirm-call');
+  await visible(page, '#call-result');
+  ({ msg } = decodeSent(sent[1]));
+  assert.deepEqual(decodeMsgEVMCall(msg.value), { sender: SEED_BECH32, to: MULTISIG, value: '', data: new Uint8Array(Buffer.from(CONFIRM_7.slice(2), 'hex')), gasLimit: 500000n, asOwner: OWNER_BECH32 });
+
+  // Flagged, even only warned (not enforced yet): a raw call is refused (strict).
+  node.registry = REGISTRY;
+  node.flags = { fingerprint: [], code: [], address: [MULTISIG.toLowerCase()], reason: 1, warnOnly: true };
+  await setRegistry(page, REGISTRY);
+  await page.click('#call-review');
+  await statusMatches(page, /Not signed: 0x5555.* is flagged/);
+  assert.ok(await page.isHidden('#call-confirm'));
+  assert.equal(sent.length, 2);
+
+  await setLang(page, 'th');
+  assert.equal(await page.textContent('#call-card h2'), 'สั่งสัญญา (contract call)');
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
   await context.close();
