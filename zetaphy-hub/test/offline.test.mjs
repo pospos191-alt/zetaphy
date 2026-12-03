@@ -257,7 +257,7 @@ test('stored state is cleaned: junk dropped, nothing trusted', () => {
   assert.deepEqual(s.signed, { [k]: '5' });
   assert.deepEqual(s.cheques, {});
   assert.deepEqual(s.orders, []);
-  assert.deepEqual(cleanState('garbage'), { key: null, channels: {}, signed: {}, cheques: {}, orders: [] });
+  assert.deepEqual(cleanState('garbage'), { key: null, pqKey: null, pqMaker: null, channels: {}, signed: {}, cheques: {}, orders: [] });
 });
 
 test('the hub: an Offline tab with its page; the service worker keeps only the static app shell; CSP allows it', async () => {
@@ -269,7 +269,7 @@ test('the hub: an Offline tab with its page; the service worker keeps only the s
   const { build, shellFiles } = await import('../build.mjs');
   const out = build();
   const files = shellFiles(out);
-  for (const f of ['./', 'hub.js', 'hub.css', 'offline.js', 'offline-core.js', 'offline-i18n.js', 'vendor/qrcode.js', 'wallet/vendor/pqwallet.js', 'wallet/wallets.js', 'i18n.js', 'pages.js', 'hub-config.json']) assert.ok(files.includes(f), f);
+  for (const f of ['./', 'hub.js', 'hub.css', 'offline.js', 'offline-core.js', 'offline-pq-core.js', 'offline-i18n.js', 'vendor/qrcode.js', 'wallet/vendor/pqwallet.js', 'wallet/wallets.js', 'i18n.js', 'pages.js', 'hub-config.json']) assert.ok(files.includes(f), f);
   for (const f of files) assert.ok(f === './' || !/^(https?:|\/|api\/)/.test(f), `local only: ${f}`);
   for (const f of ['vendor/snarkjs.min.js', 'vendor/evm.js', 'ceremony.html']) assert.ok(!files.includes(f), `not in the shell: ${f}`);
   const sw = readFileSync(join(out, 'sw.js'), 'utf8');

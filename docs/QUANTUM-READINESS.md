@@ -1,7 +1,7 @@
-# Quantum readiness: from 52 to 100
+# Quantum readiness: from 55 to 100
 
 ZETAPHY measures how ready it is for a quantum computer with one number: the readiness score of the exposure
-inventory (`zetaphy-network/src/qsafe/inventory.js`, `zetaphy qsafe inventory`). Today it is **52 / 100**.
+inventory (`zetaphy-network/src/qsafe/inventory.js`, `zetaphy qsafe inventory`). Today it is **55 / 100**.
 
 The score is honest on purpose. Each of the 27 rows has a status that a test checks against the code
 (`pq` 1, `hybrid` 0.8, `partial` 0.4, `classical` 0), weighted by what an attacker would gain on Q-day
@@ -13,6 +13,8 @@ Nobody can reach 100 today: several rows depend on other chains, browsers, MetaM
 - Native ML-DSA-44 accounts (`zetaphy pq native`), the web wallet, the Snap, PQ settlement, keys at rest, attestations
 - Every block vote carries an ML-DSA-44 signature, and every block is certified (`hybrid`)
 - Release integrity: setup scripts are pinned by SHA-256 (`hybrid`)
+- The mainnet validator's operator account is quantum-locked to an ML-DSA-44 account (2026-12-03, `hybrid`: a validator that joins later must lock its own)
+- Offline trading: ZetaphyPQCheques and ZetaphyPQOfflineOrders are on mainnet and the hub's Offline tab uses them, ML-DSA-44 checked by the precompile, no ecrecover (2026-12-03, `hybrid`: EIP-2612 permits still use ecrecover)
 
 ## What moves the score, and who does it
 
@@ -22,14 +24,12 @@ Points are what the row costs today (out of 100).
 
 | Row | Points | What to do |
 |---|---|---|
-| validator-operators | 2.3 | Quantum-lock the validator's operator account (steps below). The controller then stakes, withdraws rewards and **votes** with `zetaphy pq native … --as <operator>` |
 | governance-signers | 3.8 | Replace every EOA owner of the timelock and multisigs with a native PQ account or a QuantumWallet |
 | oracles | 2.3 | Make every ZetaphyPythRelay relayer a PQ account (`setRelayer`), then remove the EOAs (`zetaphy oracle … --pq`) |
 | hyperlane-ism | 3.8 | Deploy the aggregation ISM (ECDSA **and** ML-DSA validators, `PQMultisigIsm`) on the ZETAPHY side |
 | p2p-transport | 1.5 | Run `zetaphy-chain/wireguard/pq-link.sh` on every validator–sentry pair |
 | double-sign-evidence | 2.3 | Vote `gov.sh pq-evidence on` together with the Q-day proposal |
 | frost-cosign | 1.5 | Committees register ML-DSA keys; wallets set `pqOnly` |
-| contract-ecrecover | 2.3 | Deploy ZetaphyPQCheques / ZetaphyPQOfflineOrders and move the hub's offline page to them |
 
 Done together, these take the score to about **70**.
 
