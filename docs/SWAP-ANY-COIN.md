@@ -48,6 +48,8 @@ key; it runs on every resume and does nothing when the book is already there. Th
 (`zetaphy-launch/state/3659.contracts.json`, key `orderBook`) is committed and the hub's build puts it in
 `hub-config.json`. Until then p2p.html says the book is not deployed yet and asks nothing.
 
+**Deployed on 2026-12-03:** `0xC936bad71Caf0C9949ed98DDbdf82322F32a92dA`, reading ThreatRegistry `0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139`.
+
 ## What this is not
 
 - Not a promise of a price or of a buyer. A person-to-person offer waits until someone takes it.
