@@ -40,7 +40,7 @@ export const AI_ITEMS = {
 export const HUB_KEYS = ['neuroJobs', 'neuroControl', 'threatRegistry', 'threatReports', 'rewardVault', 'computeMarket', 'oracle', 'neuroIdentity',
   'usefulWork', 'bugBounty', 'workerReputation', 'usefulIssuance', 'riskForecasts', 'foresight', 'detectorPool', 'dataDao', 'arena', 'intentExecutor',
   'labelRegistry', 'vouchRegistry', 'agentRegistry', 'timelock', 'neuroAttest', 'neuroAnchor', 'neuroOracleSender', 'hackInsurance',
-  'modelRegistry', 'neuroScore', 'modelEpochs', 'signalBoard', 'webauthn', 'cosignCommittee', 'federatedRounds', 'orderBook', ...APP_HUB_KEYS];
+  'modelRegistry', 'neuroScore', 'modelEpochs', 'signalBoard', 'webauthn', 'cosignCommittee', 'federatedRounds', 'orderBook', 'pqCheques', 'pqOfflineOrders', ...APP_HUB_KEYS];
 
 /** Not deployed on mainnet whatever the config says. */
 export const AI_EXCLUDED = [
