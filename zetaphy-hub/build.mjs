@@ -122,7 +122,7 @@ export const HUB_CONTRACT_KEYS = ['neuroJobs', 'neuroControl', 'threatRegistry',
   'usefulWork', 'bugBounty', 'workerReputation', 'usefulIssuance', 'riskForecasts', 'foresight', 'detectorPool', 'dataDao', 'arena', 'intentExecutor', 'labelRegistry', 'vouchRegistry', 'agentRegistry', 'agentPolicyWallet',
   'timelock', 'neuroAttest', 'neuroAnchor', 'neuroOracleSender', 'hackInsurance',
   'modelRegistry', 'neuroScore', 'provenVerdicts', 'modelEpochs', 'signalBoard', 'webauthn', 'cosignCommittee', 'federatedRounds', 'zetaphyCheques', 'offlineOrders', 'offlineCash', 'auditNetwork', 'auditRunners', 'auditJudges', 'auditCertificate', 'circuitBreaker', 'quantumRescue', 'pqSettlement', 'pqMultisigIsm',
-  'immuneRegistry', 'immuneBroadcaster', 'zetaphyOutbox', 'zkIdentityRegistry', 'privatePoll', 'airdropDistributor', 'orderBook'];
+  'immuneRegistry', 'immuneBroadcaster', 'zetaphyOutbox', 'zkIdentityRegistry', 'privatePoll', 'airdropDistributor', 'orderBook', 'pqCheques', 'pqOfflineOrders'];
 
 /**
  * neuro-accuracy.json: the public subset of Neuro's model metrics (zetaphy-neuro/ml/metrics.json, written by training),

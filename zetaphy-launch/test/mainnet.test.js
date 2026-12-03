@@ -165,7 +165,7 @@ test('mainnet.example.json: every key is known; its placeholders (addresses, the
 test('the mainnet steps: the gate-8 set, the handover, then the rest of the testnet\'s systems, a check last; no testnet-only contract', () => {
   const names = mainnetSteps().map((s) => s.name);
   assert.deepEqual(names, ['guardian', 'neuro', 'threats', 'reports', 'bridge', 'dex', 'bounty', 'wire', 'timelock', 'handover',
-    'identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'orderbook', 'contracts', 'verify']);
+    'identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'orderbook', 'pqoffline', 'contracts', 'verify']);
   // the testnet-only steps do not exist on mainnet: each is listed in the plan as skipped, with its reason
   for (const t of ['stable', 'configs', 'snap', 'skill']) {
     assert.ok(!names.includes(t), t);
@@ -178,7 +178,7 @@ test('the mainnet steps: the gate-8 set, the handover, then the rest of the test
   const all = mainnetSteps().flatMap((s) => s.plan(ctx, {}).deploys.map((d) => d.name));
   assert.deepEqual(all, ['SimpleMultisig', 'NeuroControl', 'NeuroJobs', 'ThreatRegistry', 'ThreatReports', 'BridgeGuard', 'BridgeAirlock', 'NeuroLane', 'WZETAPHY', 'ZetaphyFactory', 'ZetaphyRouter', 'ZetaphyBounty', 'ZetaphyTimelock',
     'NeuroIdentity', 'NeuroValidation', 'RewardVault', 'QuantumWalletFactory', 'ComputeMarket', 'ZetaphyDlmmFactory', 'ZetaphyDlmmRouter', 'NFTFactory', 'NFTMarketplace', 'TwapRecorder', 'ZetaphyPythRelay', 'ZetaphyOracle',
-    ...AI_CONTRACTS, ...APP_CONTRACTS, 'ZetaphyOrderBook']);
+    ...AI_CONTRACTS, ...APP_CONTRACTS, 'ZetaphyOrderBook', 'ZetaphyPQCheques', 'ZetaphyPQOfflineOrders']);
   for (const n of all) assert.doesNotMatch(n, /^Test|StableGateway|Faucet|HackInsurance|ImmuneVaccines/, n);
   const bridge = mainnetSteps().find((s) => s.name === 'bridge').plan(ctx, {});
   assert.ok(bridge.calls.some((c) => /enabled = false\)  CLOSED/.test(c)));
@@ -246,7 +246,7 @@ test('the plan of a resume after the gate-8 set: only the added steps, their con
     dex: done({ dex: { contracts: { factory: W(), router: W(), wnative: ctx.dexWnative } } }), bounty: done({ zetaphyBounty: W() }), wire: done(), timelock: done({ timelock: W() }), handover: done(), verify: done() } };
   const plan = await mainnetPlan(ctx, state, mainnetSteps());
   const text = plan.lines.join('\n');
-  assert.deepEqual(plan.todo, ['identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'orderbook', 'contracts']);
+  assert.deepEqual(plan.todo, ['identity', 'vault', 'pq', 'compute', 'dlmm', 'nft', 'oracle', 'protect', 'proposal', ...AI_STEPS, 'aioracle', ...APP_STEPS, 'orderbook', 'pqoffline', 'contracts']);
   for (const c of ['NeuroIdentity', 'NeuroValidation', 'RewardVault', 'QuantumWalletFactory', 'ComputeMarket', 'ZetaphyDlmmFactory', 'ZetaphyDlmmRouter', 'NFTFactory', 'NFTMarketplace', 'TwapRecorder', 'ZetaphyPythRelay', 'ZetaphyOracle']) {
     assert.match(text, new RegExp(`deploy ${c}\\(`), c);
   }
@@ -257,7 +257,7 @@ test('the plan of a resume after the gate-8 set: only the added steps, their con
   assert.match(text, /- stable: skipped on mainnet \(test USDC\/USDT/);
   assert.match(text, /- snap: skipped on mainnet/);
   assert.match(text, /- bridge: skipped \(no "bridge" in the deploy config/);
-  assert.match(text, new RegExp(`total: ${13 + AI_CONTRACTS.length + APP_CONTRACTS.length} contract\\(s\\)`), '12 + the P2P order book');
+  assert.match(text, new RegExp(`total: ${15 + AI_CONTRACTS.length + APP_CONTRACTS.length} contract\\(s\\)`), '12 + the P2P order book + the two ML-DSA-44 offline contracts');
   assert.match(text, new RegExp(`deploy ZetaphyOrderBook\\(threatRegistry=${state.steps.threats.out.threatRegistry}\\)`));
   for (const c of APP_CONTRACTS) assert.match(text, new RegExp(`deploy ${c}\\(`), c);
   assert.match(text, /deploy AuditNetwork\(governance=0x[0-9a-fA-F]{40}, treasury=0x[0-9a-fA-F]{40}, reputation=<WorkerReputation>, runners=<AuditRunners \(the deployer's nonce \+ 1\)>, judging=<AuditJudges \(nonce \+ 2\)>, certificate=<AuditCertificate \(nonce \+ 3\)>, p=\{minContest: 604800/);
@@ -610,7 +610,7 @@ test('orderbook: ZetaphyOrderBook(ThreatRegistry) from zetaphy-dex, nothing when
   const step = mainnetSteps().find((s) => s.name === 'orderbook');
   assert.equal(step.always, true, 'runs on every resume, so a mainnet launched before the book gets it');
   const names = mainnetSteps().map((s) => s.name);
-  assert.equal(names.indexOf('orderbook'), names.indexOf('contracts') - 1, 'just before the contracts file is written');
+  assert.equal(names.indexOf('orderbook'), names.indexOf('contracts') - 2, 'before the contracts file is written');
   const ctx = { address: W(), evmChainId: 3659n, mainnet: mainnetConfig(goodConfig()), log: () => {} };
   const d = step.plan(ctx, { threatRegistry: reg }).deploys;
   assert.deepEqual(d.map((x) => [x.name, x.pkg]), [['ZetaphyOrderBook', 'zetaphy-dex']]);
@@ -622,4 +622,26 @@ test('orderbook: ZetaphyOrderBook(ThreatRegistry) from zetaphy-dex, nothing when
   await assert.rejects(step.run({ ...ctx, provider: code([]) }, { steps: {} }), /no ThreatRegistry in the state/);
   await assert.rejects(step.run({ ...ctx, provider: code([]) }, done({ threatRegistry: reg })), /ThreatRegistry .*: no contract there/);
   assert.ok(HUB_KEYS.includes('orderBook'), 'the hub reads its address from the contracts file');
+});
+
+// ---------- the ML-DSA-44 offline contracts (src/mainnetpq.js) ----------
+
+test('pqoffline: ZetaphyPQCheques() and ZetaphyPQOfflineOrders(DEX router), only what is missing; refuses without a router', async () => {
+  const router = W(), cheq = W(), ord = W();
+  const step = mainnetSteps().find((s) => s.name === 'pqoffline');
+  assert.equal(step.always, true);
+  const names = mainnetSteps().map((s) => s.name);
+  assert.equal(names.indexOf('pqoffline'), names.indexOf('contracts') - 1, 'just before the contracts file is written');
+  const ctx = { address: W(), evmChainId: 3659n, mainnet: mainnetConfig(goodConfig()), log: () => {} };
+  const o = { dex: { contracts: { router } } };
+  const d = step.plan(ctx, o).deploys;
+  assert.deepEqual(d.map((x) => [x.name, x.args]), [['ZetaphyPQCheques', []], ['ZetaphyPQOfflineOrders', [router]]]);
+  assert.deepEqual(step.plan(ctx, { ...o, pqCheques: cheq }).deploys.map((x) => x.name), ['ZetaphyPQOfflineOrders'], 'only what is missing');
+  assert.deepEqual(step.plan(ctx, { ...o, pqCheques: cheq, pqOfflineOrders: ord }).deploys, []);
+  const code = (addrs) => ({ getCode: async (a) => (addrs.includes(a) ? '0x6000' : '0x') });
+  const st = (out) => ({ steps: { dex: { doneAt: 'x', out } } });
+  assert.deepEqual(await step.run({ ...ctx, provider: code([cheq, ord]) }, st({ ...o, pqCheques: cheq, pqOfflineOrders: ord })), { pqCheques: cheq, pqOfflineOrders: ord }, 'kept');
+  await assert.rejects(step.run({ ...ctx, provider: code([cheq]) }, st({ pqCheques: cheq })), /no DEX router in the state/);
+  await assert.rejects(step.run({ ...ctx, provider: code([cheq]) }, st({ ...o, pqCheques: cheq })), /DEX router .*: no contract there/);
+  for (const k of ['pqCheques', 'pqOfflineOrders']) assert.ok(HUB_KEYS.includes(k), k);
 });
