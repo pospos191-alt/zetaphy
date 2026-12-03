@@ -1,7 +1,7 @@
-# ความพร้อมรับควอนตัม: จาก 52 ไป 100
+# ความพร้อมรับควอนตัม: จาก 55 ไป 100
 
 ZETAPHY วัดความพร้อมรับคอมพิวเตอร์ควอนตัมด้วยตัวเลขเดียว คือคะแนนความพร้อมของตารางจุดเสี่ยง
-(`zetaphy-network/src/qsafe/inventory.js`, `zetaphy qsafe inventory`) ตอนนี้ได้ **52 / 100**
+(`zetaphy-network/src/qsafe/inventory.js`, `zetaphy qsafe inventory`) ตอนนี้ได้ **55 / 100**
 
 คะแนนนี้ตั้งใจให้ตรงความจริง ทั้ง 27 แถวมีสถานะที่เทสต์ตรวจกับโค้ดจริง
 (`pq` 1, `hybrid` 0.8, `partial` 0.4, `classical` 0) ถ่วงน้ำหนักตามสิ่งที่ผู้โจมตีจะได้ในวัน Q-day
@@ -13,6 +13,8 @@ ZETAPHY วัดความพร้อมรับคอมพิวเตอ
 - บัญชี ML-DSA-44 แบบ native (`zetaphy pq native`), กระเป๋าเว็บ, Snap, PQ settlement, กุญแจที่เก็บไว้, attestation
 - ทุกโหวตบล็อกมีลายเซ็น ML-DSA-44 และทุกบล็อกมีใบรับรอง (`hybrid`)
 - ความถูกต้องของรีลีส: สคริปต์ติดตั้งถูกตรึงด้วย SHA-256 (`hybrid`)
+- บัญชี operator ของ validator บน mainnet ถูกล็อกควอนตัมกับบัญชี ML-DSA-44 แล้ว (2026-12-03, `hybrid`: validator ที่เข้ามาภายหลังต้องล็อกของตัวเอง)
+- การซื้อขายออฟไลน์: ZetaphyPQCheques และ ZetaphyPQOfflineOrders อยู่บน mainnet และแท็บ Offline ของ hub ใช้สัญญาทั้งสองแล้ว ตรวจ ML-DSA-44 ด้วย precompile ไม่ใช้ ecrecover (2026-12-03, `hybrid`: EIP-2612 permit ยังใช้ ecrecover)
 
 ## อะไรทำให้คะแนนขึ้น และใครทำ
 
@@ -22,14 +24,12 @@ ZETAPHY วัดความพร้อมรับคอมพิวเตอ
 
 | แถว | แต้ม | ต้องทำ |
 |---|---|---|
-| validator-operators | 2.3 | ล็อกควอนตัมบัญชี operator ของ validator (ขั้นตอนด้านล่าง) จากนั้นผู้ควบคุม stake ถอนรางวัล และ **โหวต** ด้วย `zetaphy pq native … --as <operator>` |
 | governance-signers | 3.8 | เปลี่ยนเจ้าของที่เป็น EOA ของ timelock และ multisig ทุกตัวเป็นบัญชี PQ หรือ QuantumWallet |
 | oracles | 2.3 | ให้ relayer ของ ZetaphyPythRelay ทุกตัวเป็นบัญชี PQ (`setRelayer`) แล้วถอด EOA ออก (`zetaphy oracle … --pq`) |
 | hyperlane-ism | 3.8 | deploy aggregation ISM (validator ECDSA **และ** ML-DSA, `PQMultisigIsm`) ฝั่ง ZETAPHY |
 | p2p-transport | 1.5 | รัน `zetaphy-chain/wireguard/pq-link.sh` ทุกคู่ validator–sentry |
 | double-sign-evidence | 2.3 | โหวต `gov.sh pq-evidence on` พร้อมข้อเสนอ Q-day |
 | frost-cosign | 1.5 | คณะกรรมการลงทะเบียนกุญแจ ML-DSA และกระเป๋าตั้ง `pqOnly` |
-| contract-ecrecover | 2.3 | deploy ZetaphyPQCheques / ZetaphyPQOfflineOrders แล้วย้ายหน้า offline ของ hub ไปใช้ |
 
 ทำครบชุดนี้ คะแนนจะขึ้นไปราว **70**
 

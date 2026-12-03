@@ -17,7 +17,8 @@ import { chromium } from 'playwright-core';
 import { AbiCoder } from 'ethers';
 import { serve } from './serve.mjs';
 import { answer } from './mocknode.mjs';
-import { SEL, decodeCheque, decodeOrder } from '../offline-core.js';
+import { SEL } from '../offline-core.js';
+import { decodePQCheque, decodePQOrder } from '../offline-pq-core.js';
 import { LANG_CODES } from '../i18n.js';
 import { NET_TEXT } from '../network.js';
 
@@ -30,7 +31,7 @@ const TESTNET_HOSTS = ['rpc.sawasdeecoin.com', 'explorer.sawasdeecoin.com'];
 const TESTNET_WORDS = /testnet|77390|test ZETAPHY|test coins|ZETAPHY ทดลอง|เหรียญทดลอง|เทสต์เน็ต|测试网|测试币|테스트넷|테스트 코인|テストネット|テスト用コイン|тестнет|тестовые монеты|тестовых ZETAPHY|coin thử nghiệm|monedas de prueba/i;
 const abi = AbiCoder.defaultAbiCoder();
 const A = (b) => '0x' + b.repeat(20);
-const TABS = { zetaphyCheques: A('5c'), offlineOrders: A('0d'), offlineCash: A('ca'), auditNetwork: A('a1'), auditRunners: A('a2'), auditJudges: A('a3'), auditCertificate: A('a4'),
+const TABS = { zetaphyCheques: A('5c'), offlineOrders: A('0d'), pqCheques: A('5d'), pqOfflineOrders: A('0e'), offlineCash: A('ca'), auditNetwork: A('a1'), auditRunners: A('a2'), auditJudges: A('a3'), auditCertificate: A('a4'),
   quantumRescue: A('9e'), immuneRegistry: A('1e') };
 const PAYER = A('0a'), PAYEE = A('0b');
 const ACC = '0x6af57fC3633dD0F7907f7900dbd4A2822F43a245';
@@ -54,8 +55,9 @@ async function open(browser, site, { asked, signerRef, errors }) {
     const body = route.request().postData() ?? '';
     const req = (() => { try { return JSON.parse(body); } catch { return null; } })();
     let a = null;
-    if (u.origin === MAINNET && req?.method === 'eth_call' && req.params[0]?.to?.toLowerCase() === TABS.zetaphyCheques && req.params[0].data.startsWith(SEL.channels)) {
-      a = { jsonrpc: '2.0', id: req.id, result: abi.encode(['address', 'uint64', 'uint64', 'address', 'address', 'address', 'uint256', 'uint256', 'bool'],
+    if (u.origin === MAINNET && req?.method === 'eth_call' && req.params[0]?.to?.toLowerCase() === TABS.pqCheques && req.params[0].data.startsWith(SEL.channels)) {
+      // ZetaphyPQCheques: the cheque signer is the hash of the page's ML-DSA key
+      a = { jsonrpc: '2.0', id: req.id, result: abi.encode(['address', 'uint64', 'uint64', 'address', 'address', 'bytes32', 'uint256', 'uint256', 'bool'],
         [PAYER, now + 7 * 86400, 0, PAYEE, '0x' + '00'.repeat(20), signerRef.v, 10n * 10n ** 18n, 0n, false]) };
     } else if (u.origin === MAINNET && req?.method === 'eth_call' && req.params[0]?.to?.toLowerCase() === TABS.immuneRegistry) {
       a = { jsonrpc: '2.0', id: req.id, result: '0x' + '0'.repeat(256) }; // isFlagged: not flagged
@@ -86,7 +88,7 @@ async function open(browser, site, { asked, signerRef, errors }) {
 test('mainnet: the Offline, Audit, Quantum and Immunity tabs open once their contracts are in the mainnet config, for chain 3659 only', { timeout: 300_000 }, async () => {
   const site = await serve(DIST, { headers: { 'content-security-policy': CSP }, files: { '/hub-config.json': mainnetConfig(TABS) } });
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
-  const asked = [], errors = [], signerRef = { v: '0x' + '00'.repeat(20) };
+  const asked = [], errors = [], signerRef = { v: '0x' + '00'.repeat(32) };
   try {
     const { context, page } = await open(browser, site, { asked, signerRef, errors });
     await page.goto(site.url);
@@ -95,49 +97,75 @@ test('mainnet: the Offline, Audit, Quantum and Immunity tabs open once their con
     for (const t of ['offline', 'audit', 'quantum', 'immune']) assert.ok(!gatedTabs.includes(t), `${t}: open on mainnet (${gatedTabs})`);
     assert.ok(!gatedTabs.includes('nft'), 'the NFT app is open: its code keys are protected (2026-11-19)');
 
-    // ---- Offline: a key, a channel, a cheque and an order, all for chain 3659
+    // ---- Offline (post-quantum): an ML-DSA key, a channel on ZetaphyPQCheques, a cheque and an order, all for chain 3659
+    const approveWallet = async () => { // the hub's confirm step for a transaction, connecting the wallet first if it asks
+      const dlg = await page.waitForSelector('#wb-dialog[open] .wb-wallet', { timeout: 3000 }).catch(() => null);
+      if (dlg) await dlg.click();
+      await page.waitForSelector('#ws-confirm[open]', { timeout: 10_000 });
+      await page.click('#ws-confirm [data-ws="go"]');
+    };
     await page.click('.tab[data-tab="offline"]');
-    await page.waitForSelector('#off-create-form');
+    await page.waitForSelector('#off-pq-create-form');
     assert.ok(await page.isHidden('#panel-gate'));
+    assert.equal(await page.locator('#off-keycard').count(), 0, 'no classic key card without a classic key');
     assert.equal(await page.locator('.page-offline [data-state="not-deployed"]').count(), 0, 'every offline card has its contract');
     assert.equal(await page.textContent('#off-risk-net'), NET_TEXT.en.risk);
-    await page.fill('#off-pass', 'correct horse battery');
-    await page.fill('#off-pass2', 'correct horse battery');
-    await page.click('#off-create');
-    await page.waitForSelector('#off-key-addr', { timeout: 30_000 });
-    signerRef.v = (await page.textContent('#off-key-addr')).trim();
+    await page.fill('#off-pq-pass', 'correct horse battery');
+    await page.fill('#off-pq-pass2', 'correct horse battery');
+    await page.click('#off-pq-create');
+    await page.waitForSelector('#off-pq-key-addr', { timeout: 30_000 });
+    const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('zetaphy-offline:v1')));
+    assert.match(stored.pqKey.kh, /^0x[0-9a-f]{64}$/);
+    assert.equal(stored.pqKey.kdf, 'PBKDF2-SHA256', 'the ML-DSA seed is stored encrypted only');
+    assert.equal((await page.textContent('#off-pq-key-addr')).trim(), stored.pqKey.kh.slice(0, 42));
+    signerRef.v = stored.pqKey.kh;
     await page.fill('#off-sync-id', '1');
     await page.click('#off-sync');
-    await page.waitForSelector('tr[data-ch="1"][data-role="payer"]');
-    if (await page.locator('#off-unlock-pass').count()) { await page.fill('#off-unlock-pass', 'correct horse battery'); await page.click('#off-unlock'); }
-    await page.waitForSelector('#off-key-state[data-state="unlocked"]', { timeout: 30_000 });
+    await page.waitForSelector('tr[data-ch="1"][data-role="payer"][data-kind="pq"]');
+    await page.waitForSelector('#off-pq-key-state[data-state="unlocked"]', { timeout: 30_000 });
     await page.fill('#off-write-amt', '2.5');
     await page.click('#off-write');
     await page.waitForFunction(() => (document.querySelector('#off-write-ok')?.textContent ?? '').includes('2.5 ZTPHY now'));
+    assert.equal(await page.locator('#off-write-out svg.off-qr').count(), 0, 'no QR code: an ML-DSA signature does not fit one');
+    assert.ok(await page.$('#off-write-out .off-noqr'));
     const cheque = await page.inputValue('#off-write-out #off-out-text');
-    const c = decodeCheque(cheque);
+    const c = decodePQCheque(cheque);
     assert.equal(c.chainId, 3659, 'the cheque is for mainnet');
-    assert.equal(c.contract, TABS.zetaphyCheques);
+    assert.equal(c.contract, TABS.pqCheques);
+    assert.equal(c.cumulative, String(25n * 10n ** 17n));
     await page.fill('#off-recv-text', cheque);
     await page.click('#off-recv-check');
     await page.waitForSelector('#off-recv-out [data-ok]');
     assert.equal(await page.getAttribute('#off-recv-out [data-ok]', 'data-ok'), '1', await page.textContent('#off-recv-out'));
+    // an order: the wallet links the key once (setPQKey), then the key signs for that wallet
+    const sent0 = await page.evaluate(() => window.__sent.length);
     await page.selectOption('#off-o-out', 'other');
     await page.fill('#off-o-out-addr', A('22'));
     await page.fill('#off-o-amt', '10');
     await page.fill('#off-o-min', '9.5');
     await page.fill('#off-o-fee', '0.1');
-    await page.selectOption('#off-o-with', 'key');
+    await page.click('#off-o-sign');
+    await page.waitForFunction(() => /Link the key to your wallet first/.test(document.querySelector('#off-order-form')?.textContent ?? ''));
+    await page.click('#off-pq-link-btn');
+    await approveWallet();
+    await page.waitForSelector('#off-pq-maker[data-linked="1"]');
+    if (await page.evaluate(() => document.getElementById('wb-dialog')?.open)) await page.keyboard.press('Escape'); // the wallet dialog stays on "connected"
+    await page.waitForFunction(() => !document.getElementById('wb-dialog')?.open);
+    const link = (await page.evaluate(() => window.__sent))[sent0];
+    assert.equal(link.to.toLowerCase(), TABS.pqOfflineOrders);
+    assert.equal(link.data, `0xcb3a03ee${stored.pqKey.kh.slice(2)}`, 'setPQKey(keccak256(public key))');
     await page.click('#off-o-sign');
     await page.waitForSelector('#off-o-ok');
     const order = await page.inputValue('#off-o-out #off-out-text');
-    const o = decodeOrder(order);
+    const o = decodePQOrder(order);
     assert.equal(o.chainId, 3659, 'the order is for mainnet');
-    assert.equal(o.contract, TABS.offlineOrders);
+    assert.equal(o.contract, TABS.pqOfflineOrders);
+    assert.equal(o.order.maker, ACC.toLowerCase(), 'made for the linked wallet');
     await page.fill('#off-relay-text', order);
     await page.click('#off-relay-check');
     await page.waitForSelector('#off-relay-out [data-ok]');
     assert.equal(await page.getAttribute('#off-relay-out [data-ok]', 'data-ok'), '1', await page.textContent('#off-relay-out'));
+    const sentBeforeQuantum = await page.evaluate(() => window.__sent.length);
 
     // ---- Audit: mainnet's audit network, certificates looked up on chain 3659
     await page.click('.tab[data-tab="audit"]');
@@ -167,8 +195,8 @@ test('mainnet: the Offline, Audit, Quantum and Immunity tabs open once their con
     await page.waitForSelector('#ws-confirm[open]', { timeout: 10_000 });
     assert.match(await page.textContent('#ws-confirm'), /ZETAPHY \(3659\)/);
     await page.click('#ws-confirm [data-ws="go"]');
-    await page.waitForFunction(() => window.__sent.length === 1);
-    const [tx] = await page.evaluate(() => window.__sent);
+    await page.waitForFunction((n) => window.__sent.length === n + 1, sentBeforeQuantum);
+    const tx = (await page.evaluate(() => window.__sent))[sentBeforeQuantum];
     assert.equal(tx.chainId, '0xe4b');
     assert.equal(tx.to.toLowerCase(), TABS.quantumRescue);
 
