@@ -58,10 +58,12 @@ test('p2p.html: closed without a book; lists, takes, makes and cancels offers wi
   for (const l of Object.keys(P2)) assert.deepEqual(Object.keys(P2[l]).sort(), Object.keys(P2.en).sort(), l);
   const dist = build();
   const hc = JSON.parse(readFileSync(join(dist, 'hub-config.json'), 'utf8'));
-  assert.equal(hc.mainnet.contracts.orderBook, undefined, 'not deployed yet in this repo');
-  hc.mainnet.contracts.orderBook = BOOK;
+  assert.match(String(hc.mainnet.contracts.orderBook), /^0x[0-9a-fA-F]{40}$/, 'the deployed book, from zetaphy-launch/state/3659.contracts.json');
+  const none = JSON.parse(JSON.stringify(hc));
+  delete none.mainnet.contracts.orderBook;
+  hc.mainnet.contracts.orderBook = BOOK; // the mocked RPC answers for this address
   const open = await serve(dist, { headers: { 'Content-Security-Policy': CSP }, files: { '/hub-config.json': JSON.stringify(hc) } });
-  const closed = await serve(dist, { headers: { 'Content-Security-Policy': CSP } });
+  const closed = await serve(dist, { headers: { 'Content-Security-Policy': CSP }, files: { '/hub-config.json': JSON.stringify(none) } });
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
   try {
     const go = async (site) => {

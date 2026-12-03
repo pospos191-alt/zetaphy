@@ -42,6 +42,8 @@ ZETAPHY ไม่ได้สร้าง liquidity pool สำหรับก�
 รันทุกครั้งที่ resume และไม่ทำอะไรถ้ามีอยู่แล้ว จากนั้น commit ไฟล์ที่อยู่ (`zetaphy-launch/state/3659.contracts.json` key `orderBook`)
 แล้ว build ของ hub จะใส่ลง `hub-config.json` ก่อนหน้านั้น p2p.html จะบอกว่ายังไม่ได้ deploy และไม่ถามอะไร
 
+**deploy แล้วเมื่อ 2026-12-03:** `0xC936bad71Caf0C9949ed98DDbdf82322F32a92dA` อ่าน ThreatRegistry `0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139`
+
 ## สิ่งที่ไม่ใช่
 
 - ไม่ได้รับประกันราคาหรือผู้ซื้อ ข้อเสนอแบบคนต่อคนจะรอจนกว่าจะมีคนรับ

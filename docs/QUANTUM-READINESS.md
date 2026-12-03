@@ -63,7 +63,7 @@ is typed only into `read -rs`; nothing is pasted anywhere.
 1. Create the controller (an ML-DSA-44 account), sealed with a passphrase:
    ```
    read -rs ZETAPHY_PASSPHRASE; export ZETAPHY_PASSPHRASE
-   export ZETAPHY_RPC=https://rpc.sawasdeecoin.com ZETAPHY_CHAIN_ID=zetaphy_3659-1
+   export ZETAPHY_RPC=https://129-221-199-191.sslip.io ZETAPHY_CHAIN_ID=zetaphy_3659-1
    node cli.js pq native
    ```
 2. Back up `~/.zetaphy/pq.seed.json` and the passphrase on paper, in two places. Lose them and the operator account is lost.
