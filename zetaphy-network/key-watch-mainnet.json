@@ -210,6 +210,16 @@
           "kind": "contract"
         },
         {
+          "address": "0x60Cd6e469Ee465ADD58CD4da6b35132b0B0933E3",
+          "label": "pqCheques",
+          "kind": "contract"
+        },
+        {
+          "address": "0x92AdE9b8A8C4380CC37A92B5FA3B126557ef5788",
+          "label": "pqOfflineOrders",
+          "kind": "contract"
+        },
+        {
           "address": "0x8d759449027fbcB080fa2dEb246c9842F5417f2c",
           "label": "modelRegistry",
           "kind": "contract"
