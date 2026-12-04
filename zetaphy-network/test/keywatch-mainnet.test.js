@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { getAddress, parseEther, toBeHex, zeroPadValue, id as keccakId } from 'ethers';
+import { Interface, getAddress, parseEther, toBeHex, zeroPadValue, id as keccakId } from 'ethers';
 import { loadConfig } from '../scripts/key-watch.js';
 import { EP, checkSaphan, saphanRoutes } from '../src/saphanwatch.js';
 
@@ -196,6 +196,21 @@ test('saphan-guard: only a pause or a veto of the route\'s own contract, on each
   }
 });
 
+test('saphan-guard: a quantum-locked guardian gets the multisig calls as ML-DSA commands (--as the owner), nothing signed', async () => {
+  const { pqGuardSteps } = await import('../scripts/saphan-guard.js');
+  const M = await import('../src/saphanmainnet.js');
+  const cfg = M.loadMainnet();
+  const ms = getAddress(cfg.zetaphy.guardian), owner = getAddress(cfg.zetaphy.guardianOwners[0]);
+  const I = new Interface(['function confirm(uint256)', 'function execute(uint256) returns (bytes)']);
+  const calls = [{ what: 'confirm 4 (pause)', data: I.encodeFunctionData('confirm', [4n]) }, { what: 'execute 4 (pause)', data: I.encodeFunctionData('execute', [4n]) }];
+  const lines = pqGuardSteps(ms.toLowerCase(), owner.toLowerCase(), calls);
+  assert.equal(lines.length, 6);
+  assert.equal(lines[1], `   node cli.js pq native call ${ms} ${calls[0].data} --gas 300000 --as ${owner}`);
+  assert.match(lines[3], /^2\. execute 4 \(pause\)/);
+  assert.equal(lines[4], `   node cli.js pq native call ${ms} ${calls[1].data} --gas 300000 --as ${owner}`);
+  assert.match(lines[5], /Call a contract/);
+});
+
 // ---------------------------------------------------------------- guardian steps and the learned checks
 
 test('every CRITICAL Saphan alert carries the guardian commands: veto (on the right chain), then pause both ends', async () => {
@@ -205,6 +220,7 @@ test('every CRITICAL Saphan alert carries the guardian commands: veto (on the ri
   assert.match(t, new RegExp(`saphan-guard\\.js veto ${id} --route bsc --chain zetaphy; unset M`));
   assert.match(t, /saphan-guard\.js pause --route bsc --chain dest; unset M[\s\S]*saphan-guard\.js pause --route bsc --chain zetaphy; unset M/);
   assert.match(t, /read -rs M; export M;/);
+  assert.match(t, /saphan-guard\.js pause --route bsc --chain zetaphy --owner 0x<guardian>/);
   assert.doesNotMatch(guardSteps('base').join('\n'), /veto/);
   // in the alerts themselves
   const { z, d, run } = setup({ locked: E(1), supply: E(2) });

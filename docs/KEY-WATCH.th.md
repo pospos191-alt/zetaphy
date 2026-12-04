@@ -88,6 +88,13 @@ guardian และไม่ยอมยืนยันอะไรที่ไ�
 (`sudo bash setup-agents-mainnet.sh stop` บน sentry) เปลี่ยนกุญแจ validator ของสะพาน แล้วตามหาข้อความนั้น การเปิดใหม่ต้องผ่าน
 timelock 48 ชม. ทั้งสองฝั่ง เหมือนตอนเปิดครั้งแรก
 
+**guardian ที่ล็อกควอนตัมบน ZETAPHY แล้ว** (ส่งบัญชีให้ wallet ML-DSA ควบคุม) จะใช้คำของตัวเองเซ็นบน ZETAPHY ไม่ได้อีก ใน
+`--chain zetaphy` ให้ใส่ `--owner 0x<guardian>` แทน `M` เครื่องมือจะตรวจแบบเดิม ไม่เซ็นอะไร แล้วพิมพ์คำสั่ง multisig (propose หรือ
+confirm และ execute) ให้ส่งด้วย wallet ML-DSA นั้น ด้วย
+`node cli.js pq native call <multisig> <calldata> --gas 300000 --as 0x<guardian>` (ตั้ง `ZETAPHY_HOME` เป็นโฟลเดอร์ seed ของ wallet
+นั้น) หรือในหน้า wallet: ทำรายการในนามของ guardian แล้วใช้การ์ด "Call a contract" คำสั่ง `proposed --route bsc --chain zetaphy`
+[อ่าน] แสดง proposal ที่เปิดอยู่และหมายเลข บน BSC และ Base ยังใช้คำเดิมเซ็นได้เหมือนข้างบน
+
 ## เฝ้าดูอะไรบ้าง
 
 เชน: **ZETAPHY testnet** (77390, `https://rpc.sawasdeecoin.com`), **Sepolia**, **Base Sepolia**, **Arbitrum Sepolia**

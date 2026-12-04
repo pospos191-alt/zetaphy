@@ -164,6 +164,13 @@ are not a guardian's, and refuses to confirm anything that is not exactly a paus
 Then stop the relayer (`sudo bash setup-agents-mainnet.sh stop` on the sentry), rotate the bridge validator key, and
 find the message. Reopening is a 48 h timelock call on both ends, as at the opening.
 
+**A guardian quantum-locked on ZETAPHY** (its account handed to an ML-DSA wallet) can no longer sign there with its
+words. On `--chain zetaphy` it passes `--owner 0x<guardian>` instead of `M`: the tool runs the same checks, signs
+nothing, and prints the multisig calls (propose, or confirm and execute) to send with that ML-DSA wallet, as
+`node cli.js pq native call <multisig> <calldata> --gas 300000 --as 0x<guardian>` (with `ZETAPHY_HOME` set to that
+wallet's seed folder), or on the wallet page: act as the guardian, then "Call a contract". `proposed --route bsc
+--chain zetaphy` lists the open proposals and their numbers. On BSC and Base the same words still sign as above.
+
 ## When an alert fires
 
 First: **was it you?** Planned deploys, a multisig confirmation you made, a timelock call the team proposed: reply in
