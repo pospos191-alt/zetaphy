@@ -9,10 +9,18 @@
 //   read -rs M; export M; node scripts/saphan-guard.js confirm <n> --route bsc --chain dest # second: confirm + execute
 //   node scripts/saphan-guard.js status --route bsc                                        # [อ่าน] paused?
 //
+// After a guardian's account is quantum-locked on ZETAPHY (its ECDSA key no longer signs there), --chain zetaphy takes
+// --owner 0x<guardian> instead of M: the same checks, then it prints the multisig calls to send as that owner with
+// ML-DSA (`node cli.js pq native call … --as <owner>`, or the wallet page's "Call a contract" card while acting for it):
+//   node scripts/saphan-guard.js pause --route bsc --chain zetaphy --owner 0x<guardian>        # [อ่าน] prints the call
+//   node scripts/saphan-guard.js proposed --route bsc --chain zetaphy                          # [อ่าน] the open proposals
+//   node scripts/saphan-guard.js confirm <n> --route bsc --chain zetaphy --owner 0x<guardian>  # [อ่าน] prints the calls
+// On the other chains the same words still sign as before.
+//
 // M: the guardian's 24 words (type them into `read -rs`, never on the command line). The key lives in this process
 // only. Refuses a signer that is not an owner of that multisig, and refuses to confirm a proposal that is not exactly
 // a pause or veto of this route. env <ROUTE>_RPC / ZETAPHY_RPC override the config's RPC list.
-import { Contract, HDNodeWallet, getAddress, formatEther } from 'ethers';
+import { Contract, HDNodeWallet, Interface, getAddress, formatEther } from 'ethers';
 import * as M from '../src/saphanmainnet.js';
 import { providerFor } from './saphan.js';
 
@@ -40,6 +48,22 @@ export function isGuardCall(cfg, state, { route, chain }, to, data) {
   return null;
 }
 
+/** The ML-DSA commands that send `calls` ([{ what, data }] to the multisig) as the quantum-locked `owner`. */
+export function pqGuardSteps(multisig, owner, calls) {
+  const ms = getAddress(multisig), as = getAddress(owner);
+  return calls.flatMap((c, i) => [
+    `${i + 1}. ${c.what}: as ${as}, to ${ms}, calldata ${c.data}`,
+    `   node cli.js pq native call ${ms} ${c.data} --gas ${PQ_GAS} --as ${as}`,
+    `   (or the wallet page: act as ${as}, "Call a contract": address ${ms}, this calldata, EVM gas ${PQ_GAS})`,
+  ]);
+}
+const PQ_GAS = 300000;
+
+/** The guardian's lock on ZETAPHY: the controller it is quantum-locked to, or null. */
+async function lockedTo(p, addr) {
+  try { return (await p.send('zetaphy_pqAccount', [addr]))?.quantumLockedTo || null; } catch { return null; }
+}
+
 function args(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) o[argv[i].slice(2)] = argv[++i]; else o._.push(argv[i]);
@@ -61,11 +85,63 @@ async function main() {
     return;
   }
   if (!['dest', 'zetaphy'].includes(chain)) throw new Error('--chain: dest or zetaphy');
+  if (cmd === 'proposed') {
+    if (chain !== 'zetaphy' && chain !== 'dest') throw new Error('--chain: dest or zetaphy');
+    const p = chain === 'zetaphy' ? await zp() : await dp();
+    const g = guardCalls(cfg, state, { route, chain });
+    const ms = new Contract(g.multisig, MS, p);
+    const head = await p.getBlockNumber();
+    const from = Math.max(0, head - Number(o.blocks ?? 50000));
+    const evs = await ms.queryFilter(ms.filters.Proposed(), from, head);
+    if (!evs.length) console.log(`no proposals on ${g.multisig} in the last ${head - from} blocks`);
+    for (const e of evs) {
+      const pr = await ms.proposals(e.args.id);
+      const what = isGuardCall(cfg, state, { route, chain }, pr.to, pr.data) ?? `NOT a ${route} pause/veto (to ${pr.to})`;
+      console.log(`id ${e.args.id}: ${what}, by ${e.args.by}, ${pr.confirmations} confirmation(s)${pr.executed ? ', executed' : ''}`);
+    }
+    return;
+  }
+  if (chain === 'zetaphy' && o.owner) {
+    // A quantum-locked guardian: check as before, then print the ML-DSA calls (nothing is signed here).
+    const p = await zp();
+    const owner = getAddress(String(o.owner));
+    const ctl = await lockedTo(p, owner);
+    if (!ctl) throw new Error(`${owner} is not quantum-locked on ZETAPHY: use its words (read -rs M) as before`);
+    const g = guardCalls(cfg, state, { route, chain, veto: cmd === 'veto' ? arg : null });
+    const ms = new Contract(g.multisig, MS, p);
+    if (!(await ms.isOwner(owner))) throw new Error(`${owner} is not an owner of the ZETAPHY multisig ${g.multisig}`);
+    const I = new Interface(MS);
+    let calls;
+    if (cmd === 'pause' || cmd === 'veto') {
+      if (cmd === 'veto' && !/^0x[0-9a-fA-F]{64}$/.test(arg ?? '')) throw new Error('veto <id>: the 0x… id from the alert');
+      const c = g.allowed.find((x) => x.what.startsWith(cmd));
+      calls = [{ what: `propose ${c.what} on ${c.to}`, data: I.encodeFunctionData('propose', [c.to, 0n, c.data]) }];
+    } else if (cmd === 'confirm') {
+      const id = BigInt(arg ?? -1);
+      const pr = await ms.proposals(id);
+      const what = isGuardCall(cfg, state, { route, chain }, pr.to, pr.data);
+      if (!what) throw new Error(`proposal ${id} is not a pause or veto of the ${route} route on ZETAPHY (to ${pr.to}): refused`);
+      if (pr.executed) return console.log(`proposal ${id} (${what}) was already executed`);
+      const mine = await ms.confirmed(id, owner);
+      const n = Number(pr.confirmations) + (mine ? 0 : 1), t = Number(await ms.threshold());
+      calls = [];
+      if (!mine) calls.push({ what: `confirm ${id} (${what})`, data: I.encodeFunctionData('confirm', [id]) });
+      if (n >= t) calls.push({ what: `execute ${id} (${what})`, data: I.encodeFunctionData('execute', [id]) });
+      else console.log(`after this: ${n} of ${t} confirmations, one more guardian must confirm`);
+    } else throw new Error('usage with --owner: pause | veto <id> | confirm <n>   --route <route> --chain zetaphy');
+    console.log(`${owner} is quantum-locked to ${ctl}: send with that ML-DSA wallet (ZETAPHY_HOME = its seed folder), in this order:`);
+    for (const l of pqGuardSteps(g.multisig, owner, calls)) console.log(l);
+    return;
+  }
   const words = (process.env.M || '').trim().toLowerCase().split(/\s+/).join(' ');
   if (words.split(' ').length < 12) throw new Error('M: the guardian\'s words (read -rs M; export M): nothing sent');
   const p = chain === 'zetaphy' ? await zp() : await dp();
   const w = HDNodeWallet.fromPhrase(words, undefined, "m/44'/60'/0'/0/0").connect(p);
   const where = chain === 'zetaphy' ? 'ZETAPHY' : R.displayName;
+  if (chain === 'zetaphy') {
+    const ctl = await lockedTo(p, w.address);
+    if (ctl) throw new Error(`${w.address} is quantum-locked to ${ctl} on ZETAPHY, its key no longer signs there: run again with --owner ${w.address} (no words): nothing sent`);
+  }
   if (cmd === 'pause' || cmd === 'veto') {
     if (cmd === 'veto' && !/^0x[0-9a-fA-F]{64}$/.test(arg ?? '')) throw new Error('veto <id>: the 0x… id from the alert');
     const g = guardCalls(cfg, state, { route, chain, veto: cmd === 'veto' ? arg : null });
@@ -92,7 +168,7 @@ async function main() {
     const tx = await ms.execute(id);
     await tx.wait();
     console.log(`EXECUTED ${what} on ${where} (tx ${tx.hash})`);
-  } else throw new Error('usage: pause | veto <id> | confirm <n> | status   with --route <route> [--chain dest|zetaphy]');
+  } else throw new Error('usage: pause | veto <id> | confirm <n> | proposed | status   with --route <route> [--chain dest|zetaphy] [--owner 0x… on zetaphy after a quantum lock]');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(`error: ${e.shortMessage ?? e.message}`); process.exit(1); });

@@ -51,7 +51,9 @@ export function guardSteps(route, { vetoId = null, vetoChain = 'dest' } = {}) {
   const out = ['**Guardian steps** (Oracle Cloud Shell, `cd ~/zetaphy/zetaphy-network && git pull`; two guardians, any two of the papers A, B, C):', '```bash'];
   if (vetoId) out.push(`# 1. veto it (first guardian proposes, the second confirms with the number printed)`, run(`veto ${vetoId} --route ${route} --chain ${vetoChain}`), run(`confirm <n> --route ${route} --chain ${vetoChain}`));
   out.push(`# ${vetoId ? 2 : 1}. pause both ends`, run(`pause --route ${route} --chain dest`), run(`confirm <n> --route ${route} --chain dest`),
-    run(`pause --route ${route} --chain zetaphy`), run(`confirm <n> --route ${route} --chain zetaphy`), `node scripts/saphan-guard.js status --route ${route}`, '```');
+    run(`pause --route ${route} --chain zetaphy`), run(`confirm <n> --route ${route} --chain zetaphy`), `node scripts/saphan-guard.js status --route ${route}`,
+    `# a guardian quantum-locked on ZETAPHY: on --chain zetaphy, no words; this prints the ML-DSA calls to send (pq native call --as, or the wallet's "Call a contract")`,
+    `node scripts/saphan-guard.js pause --route ${route} --chain zetaphy --owner 0x<guardian>`, '```');
   return out;
 }
 
