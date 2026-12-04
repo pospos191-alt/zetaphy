@@ -145,9 +145,9 @@ export const INVENTORY = [
     id: 'hyperlane-ism', component: 'Hyperlane ISM validators (Saphan bridge)', layer: 'bridge', crypto: 'secp256k1 ECDSA multisig',
     status: 'partial', impact: 'critical', hndl: false,
     risk: 'Forged validator checkpoints release or mint bridged assets.',
-    mitigation: 'BridgeAirlock quarantine, BridgeGuard caps, the chain\'s bridge breaker; PQMultisigIsm (ML-DSA validators) is ready for ZETAPHY-side delivery.',
+    mitigation: 'BridgeAirlock quarantine, BridgeGuard caps, the chain\'s bridge breaker; PQMultisigIsm (ML-DSA validators) is ready for ZETAPHY-side delivery; PQAndIsm (the vault ISM AND a native ML-DSA-44 approver, PQApprovalIsm + scripts/pq-approver.js) is built for the vaults on ZETAPHY, live after its gov proposal (docs/SAPHAN-PQ-INBOUND.md).',
     migration: 'Aggregation ISM (ECDSA AND ML-DSA) inbound now, ML-DSA only at Q-day; outbound to chains without ML-DSA via a STARK-wrapped attestation.',
-    refs: ['zetaphy-network/contracts/PQMultisigIsm.sol', 'zetaphy-network/contracts/HyperlaneLane.sol', 'zetaphy-network/contracts/BridgeAirlock.sol', 'zetaphy-chain/hyperlane/README.md'],
+    refs: ['zetaphy-network/contracts/PQMultisigIsm.sol', 'zetaphy-network/contracts/PQAndIsm.sol', 'zetaphy-network/contracts/PQApprovalIsm.sol', 'zetaphy-network/contracts/HyperlaneLane.sol', 'zetaphy-network/contracts/BridgeAirlock.sol', 'zetaphy-chain/hyperlane/README.md'],
   },
   {
     id: 'hyperlane-relayer', component: 'Hyperlane relayer and agents\' submit keys', layer: 'bridge', crypto: 'secp256k1 ECDSA (agents); ML-DSA-44 for deliveries to ZETAPHY through bridge deliver',

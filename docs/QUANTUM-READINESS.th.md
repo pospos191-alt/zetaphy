@@ -26,7 +26,7 @@ ZETAPHY วัดความพร้อมรับคอมพิวเตอ
 |---|---|---|
 | governance-signers | 3.8 | เปลี่ยนเจ้าของที่เป็น EOA ของ timelock และ multisig ทุกตัวเป็นบัญชี PQ หรือ QuantumWallet |
 | oracles | 2.3 | ให้ relayer ของ ZetaphyPythRelay ทุกตัวเป็นบัญชี PQ (`setRelayer`) แล้วถอด EOA ออก (`zetaphy oracle … --pq`) |
-| hyperlane-ism | 3.8 | deploy aggregation ISM (validator ECDSA **และ** ML-DSA, `PQMultisigIsm`) ฝั่ง ZETAPHY |
+| hyperlane-ism | 3.8 | ให้ vault ฝั่ง ZETAPHY ใช้ `PQAndIsm` (ECDSA **และ** ผู้อนุมัติ ML-DSA แบบ native): [SAPHAN-PQ-INBOUND.th.md](SAPHAN-PQ-INBOUND.th.md) |
 | p2p-transport | 1.5 | รัน `zetaphy-chain/wireguard/pq-link.sh` ทุกคู่ validator–sentry |
 | double-sign-evidence | 2.3 | โหวต `gov.sh pq-evidence on` พร้อมข้อเสนอ Q-day |
 | frost-cosign | 1.5 | คณะกรรมการลงทะเบียนกุญแจ ML-DSA และกระเป๋าตั้ง `pqOnly` |

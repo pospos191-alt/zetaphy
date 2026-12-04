@@ -26,7 +26,7 @@ Points are what the row costs today (out of 100).
 |---|---|---|
 | governance-signers | 3.8 | Replace every EOA owner of the timelock and multisigs with a native PQ account or a QuantumWallet |
 | oracles | 2.3 | Make every ZetaphyPythRelay relayer a PQ account (`setRelayer`), then remove the EOAs (`zetaphy oracle … --pq`) |
-| hyperlane-ism | 3.8 | Deploy the aggregation ISM (ECDSA **and** ML-DSA validators, `PQMultisigIsm`) on the ZETAPHY side |
+| hyperlane-ism | 3.8 | Put the vaults on ZETAPHY behind `PQAndIsm` (ECDSA **and** a native ML-DSA approver): [SAPHAN-PQ-INBOUND.md](SAPHAN-PQ-INBOUND.md) |
 | p2p-transport | 1.5 | Run `zetaphy-chain/wireguard/pq-link.sh` on every validator–sentry pair |
 | double-sign-evidence | 2.3 | Vote `gov.sh pq-evidence on` together with the Q-day proposal |
 | frost-cosign | 1.5 | Committees register ML-DSA keys; wallets set `pqOnly` |
