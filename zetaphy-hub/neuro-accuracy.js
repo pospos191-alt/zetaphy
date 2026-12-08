@@ -51,6 +51,15 @@ function render() {
     row([t('recall1'), pct(h.recallAt1Fpr)]),
     row([t('recall5'), pct(h.recallAt5Fpr)]),
   );
+  const r = data.real;
+  $('realNone').hidden = !!r;
+  $('realRows').replaceChildren(...(r ? [
+    row([t('cases'), String(r.n ?? '—')]),
+    row([t('realMix'), `${r.positives ?? '—'} / ${r.negatives ?? '—'}`]),
+    row([t('auc'), pct(r.auc)]),
+    row([t('recall1'), pct(r.recallAt1Fpr)]),
+    row([t('recall5'), pct(r.recallAt5Fpr)]),
+  ] : []));
   $('famRows').replaceChildren(...data.families.map((f) => row([f.name, String(f.n ?? '—'), pct(f.recallAt1Fpr)], typeof f.recallAt1Fpr === 'number' && f.recallAt1Fpr < WEAK)));
   const a = data.alarm;
   $('alarmRows').replaceChildren(...(a ? [row([t('rulesRow'), pct(a.rules.recall), pct(a.rules.fpr)]), row([t('combinedRow'), pct(a.combined.recall), pct(a.combined.fpr)])] : []));

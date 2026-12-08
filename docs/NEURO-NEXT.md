@@ -30,6 +30,13 @@ Batch code changes so the network votes once per round.
 - Add it to training as a separate **real** test split that is never trained on; report its numbers next to the synthetic ones on the accuracy page.
 - Measured by: a "real contracts" row on `neuro-accuracy.html` with its sample size.
 
+**Status (8 Dec 2026): the real test exists.** `ml/train/train.js` sets aside every row read from a real chain (`isReal`:
+the public labelled lists and runner votes) whose id hash falls in the last 30%: those rows are never trained, calibrated or
+put in the synthetic test. Training writes their numbers to `metrics.json` `real`, and `neuro-accuracy.html` shows a
+"Test on real contracts" section (cases, risky / safe, AUC, caught at 1% and 5% false alarms) in 8 languages, or "not
+measured yet" until the next weekly run. Still to add: rows from ThreatRegistry flags on mainnet and from public rug-pull
+post-mortems (only sources with a permissive licence; `ml/data/import-public.js` lists the ones refused).
+
 ### 2. Close the weak families (model side, no vote)
 - More `dormant-fee` and `blacklist-trap` variants in the generators and the red-team set (`ml/data/redteam`), including switches behind time, block or owner calls.
 - Measured by: leave-one-family-out recall at 1% false alarms ≥ 90% for every family.

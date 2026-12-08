@@ -6,7 +6,7 @@ import { permissiveLicense, csvColumn, spread, SOURCES } from '../data/import-pu
 import { voteItems } from '../data/votes.js';
 import { dispatchRows } from '../data/synth-dispatch.js';
 import { syntheticMarket } from '../data/market.js';
-import { loadRows, split } from '../train/train.js';
+import { loadRows, split, isReal, REAL_FROM } from '../train/train.js';
 import { FEATURES } from '../features.js';
 import { rng } from '../lib/rng.js';
 
@@ -81,6 +81,26 @@ test('split is by id hash: stable, and disjoint', () => {
   for (const part of [a.train, a.calib, a.test]) for (const r of part) { assert.ok(!ids.has(r.id)); ids.add(r.id); }
   assert.equal(ids.size, 300);
   assert.deepEqual(loadRows(['/nonexistent.jsonl']), []);
+});
+
+test('real test (NEURO-NEXT step 1): rows from real chains, set aside, never trained, calibrated or in the synthetic test', () => {
+  const synth = Array.from({ length: 300 }, (_, i) => ({ id: `s${i}`, label: i % 2, src: 'synthetic-sol', f: {} }));
+  const pub = Array.from({ length: 300 }, (_, i) => ({ id: `pub-x-${i}`, label: i % 2, src: i % 3 ? 'public:forta-malicious' : 'public:ethereum-lists-tokens', f: {} }));
+  const votes = Array.from({ length: 60 }, (_, i) => ({ id: `vote-bsc-${i}`, label: i % 2, src: 'votes', f: {} }));
+  const all = [...synth, ...pub, ...votes];
+  assert.equal(isReal(pub[0]), true); assert.equal(isReal(votes[0]), true); assert.equal(isReal(synth[0]), false);
+  const s = split(all);
+  assert.ok(s.real.length > 60 && s.real.length < 160, `about 30% of the real rows: ${s.real.length}`);
+  assert.ok(s.real.every(isReal), 'only real rows');
+  const real = new Set(s.real.map((r) => r.id));
+  for (const part of [s.train, s.calib, s.test]) for (const r of part) assert.ok(!real.has(r.id), `${r.id} also outside the real test`);
+  assert.equal(s.train.length + s.calib.length + s.test.length + s.real.length, all.length);
+  assert.equal(s.test.filter(isReal).length, 0, 'every real row past calibration is in the real test');
+  // synthetic rows split exactly as before (the real test takes nothing from them)
+  const before = split(synth);
+  assert.deepEqual(s.train.filter((r) => !isReal(r)).map((r) => r.id), before.train.map((r) => r.id));
+  assert.deepEqual(s.test.filter((r) => !isReal(r)).map((r) => r.id), before.test.map((r) => r.id));
+  assert.equal(REAL_FROM, 70);
 });
 
 test('weak families (NEURO-NEXT step 2): every blacklist-trap and dormant-fee variant is generated, labelled scam, with its mechanism', () => {

@@ -29,6 +29,8 @@ test('neuroAccuracy copies the training metrics as they are', () => {
   assert.deepEqual(a.families.map((f) => f.name), Object.keys(metrics.leaveFamilyOut));
   for (const f of a.families) assert.equal(f.recallAt1Fpr, metrics.leaveFamilyOut[f.name].recallAt1Fpr, f.name);
   assert.equal(a.caveat, metrics.caveat);
+  if (metrics.real?.model) assert.equal(a.real.auc, metrics.real.model.auc);
+  else assert.equal(a.real, null, 'no real test yet: null, never a made-up number');
   assert.equal(neuroAccuracy('/nonexistent.json'), null);
 });
 
@@ -38,6 +40,9 @@ test('neuro-accuracy.html: the training numbers, weak spots marked, caveat, 8 la
   const dist = build();
   const site = await serve(dist, { headers: { 'Content-Security-Policy': CSP } });
   const none = await serve(dist, { headers: { 'Content-Security-Policy': CSP }, files: { '/neuro-accuracy.json': null } });
+  const acc = JSON.parse(readFileSync(join(dist, 'neuro-accuracy.json'), 'utf8'));
+  const REAL = { n: 123, positives: 61, negatives: 62, auc: 0.8123, recallAt1Fpr: 0.4567, recallAt5Fpr: 0.6789 };
+  const withReal = await serve(dist, { headers: { 'Content-Security-Policy': CSP }, files: { '/neuro-accuracy.json': JSON.stringify({ ...acc, real: REAL }) } });
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
   try {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
@@ -63,6 +68,9 @@ test('neuro-accuracy.html: the training numbers, weak spots marked, caveat, 8 la
     const alarm = await page.textContent('#alarmRows');
     assert.ok(alarm.includes(pct(metrics.heldOut.alarm.rules.fpr)), 'the false-alarm rate is shown');
     assert.equal(await page.textContent('#caveat'), metrics.caveat);
+    // the real-contract test: its numbers when training made it, else "not measured yet" and no numbers
+    if (acc.real) assert.ok((await page.textContent('#realRows')).includes(pct(acc.real.recallAt1Fpr)));
+    else { assert.equal(await page.isVisible('#realNone'), true); assert.equal(await page.$$eval('#realRows tr', (r) => r.length), 0); }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
     for (const l of Object.keys(NA)) {
       await page.selectOption('#lang', l);
@@ -71,6 +79,15 @@ test('neuro-accuracy.html: the training numbers, weak spots marked, caveat, 8 la
     assert.deepEqual(offsite, [], 'no request leaves the site');
     assert.deepEqual(errors, []);
     await ctx.close();
+    // with a real test: its rows, and no "not measured" line
+    const p4 = await browser.newPage();
+    await p4.goto(`${withReal.url}neuro-accuracy.html?lang=th`);
+    await p4.waitForFunction(() => !document.getElementById('body').hidden);
+    const real = await p4.textContent('#realRows');
+    for (const x of ['123', '61 / 62', pct(REAL.auc), pct(REAL.recallAt1Fpr), pct(REAL.recallAt5Fpr)]) assert.ok(real.includes(x), x);
+    assert.equal(await p4.isVisible('#realNone'), false);
+    assert.equal(await p4.textContent('#h-real'), NA.th.realTitle);
+    await p4.close();
     // no metrics file: says so, shows no numbers
     const p2 = await browser.newPage();
     await p2.goto(`${none.url}neuro-accuracy.html?lang=en`);
@@ -82,5 +99,5 @@ test('neuro-accuracy.html: the training numbers, weak spots marked, caveat, 8 la
     await p3.goto(`${site.url}ai.html?lang=en`);
     assert.equal(await p3.getAttribute('a[data-t="accLink"]', 'href'), 'neuro-accuracy.html');
     await p3.close();
-  } finally { await browser.close(); site.close(); none.close(); }
+  } finally { await browser.close(); site.close(); none.close(); withReal.close(); }
 });

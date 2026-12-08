@@ -11,7 +11,8 @@ export const NA = {
     family: 'Kind of trick', recallCol: 'Caught at 1% false alarms',
     alarmTitle: 'Warnings on safe contracts', alarmBody: 'Besides the model, fixed rules raise warnings. The rules also warn on a share of safe contracts: read a warning as "look closer", not as proof.',
     caught: 'Risky caught', falseAlarm: 'Safe contracts warned', rulesRow: 'Rules alone', combinedRow: 'Rules and model',
-    caveatTitle: 'What these numbers do not show', caveatBody: 'Most test contracts are generated, not taken from real chains, so real-world accuracy is lower than the easy test suggests and is not measured yet. The training\'s own note:',
+    realTitle: 'Test on real contracts', realBody: 'Contracts read from real chains (public labelled lists, runners\' votes), set aside and never used for training. Their labels are weak: a listed token is not proof of safe, and the risky ones are attack contracts rather than rug tokens.', realNone: 'Not measured yet: the next weekly training run fills this in.', realMix: 'Risky / safe',
+    caveatTitle: 'What these numbers do not show', caveatBody: 'Most test contracts are generated, not taken from real chains, so the easy test overstates real-world accuracy; the test on real contracts above is the closer measure. The training\'s own note:',
     ai: 'Every way to use Neuro', back: 'Back to the app',
   },
   th: {
@@ -24,7 +25,8 @@ export const NA = {
     family: 'ประเภทกลโกง', recallCol: 'จับได้ ที่เตือนผิด 1%',
     alarmTitle: 'การเตือนบนสัญญาที่ปลอดภัย', alarmBody: 'นอกจากโมเดล ยังมีกฎตายตัวที่ส่งคำเตือน กฎเหล่านี้เตือนสัญญาที่ปลอดภัยด้วยส่วนหนึ่ง ให้อ่านคำเตือนว่า "ดูให้ละเอียดขึ้น" ไม่ใช่หลักฐาน',
     caught: 'จับเสี่ยงได้', falseAlarm: 'เตือนสัญญาปลอดภัย', rulesRow: 'กฎอย่างเดียว', combinedRow: 'กฎ + โมเดล',
-    caveatTitle: 'สิ่งที่ตัวเลขนี้ไม่ได้บอก', caveatBody: 'สัญญาทดสอบส่วนใหญ่สร้างขึ้นเอง ไม่ได้มาจากเชนจริง ความแม่นในโลกจริงจึงต่ำกว่าข้อสอบง่าย และยังไม่ได้วัด หมายเหตุจากการฝึก:',
+    realTitle: 'ทดสอบกับสัญญาจริง', realBody: 'สัญญาที่อ่านจากเชนจริง (รายชื่อสาธารณะที่มีป้าย และโหวตของ runner) แยกไว้และไม่เคยใช้ฝึก ป้ายของชุดนี้ยังหยาบ: เหรียญที่อยู่ในรายชื่อไม่ได้แปลว่าปลอดภัยแน่ และตัวที่เสี่ยงเป็นสัญญาโจมตี ไม่ใช่เหรียญ rug', realNone: 'ยังไม่ได้วัด: การฝึกรายสัปดาห์รอบถัดไปจะเติมตัวเลขให้', realMix: 'เสี่ยง / ปลอดภัย',
+    caveatTitle: 'สิ่งที่ตัวเลขนี้ไม่ได้บอก', caveatBody: 'สัญญาทดสอบส่วนใหญ่สร้างขึ้นเอง ไม่ได้มาจากเชนจริง ข้อสอบง่ายจึงดูแม่นกว่าโลกจริง การทดสอบกับสัญญาจริงด้านบนใกล้ความจริงกว่า หมายเหตุจากการฝึก:',
     ai: 'ทุกวิธีใช้ Neuro', back: 'กลับไปที่แอป',
   },
   zh: {
@@ -37,7 +39,8 @@ export const NA = {
     family: '骗局类型', recallCol: '在 1% 误报下捕获',
     alarmTitle: '对安全合约的警告', alarmBody: '除了模型，固定规则也会发出警告。这些规则也会对一部分安全合约发出警告：请把警告理解为"仔细看看"，而不是证据。',
     caught: '捕获风险', falseAlarm: '安全合约被警告', rulesRow: '仅规则', combinedRow: '规则 + 模型',
-    caveatTitle: '这些数字没有说明什么', caveatBody: '大多数测试合约是生成的，不是来自真实链，因此真实世界的准确率低于简单测试所显示的，且尚未测量。训练自己的说明：',
+    realTitle: '真实合约测试', realBody: '从真实链上读取的合约（公开的标注列表、runner 投票），单独留出，从未用于训练。这些标签较弱：在列表中的代币不等于安全，高风险的是攻击合约而非跑路代币。', realNone: '尚未测量：下一次每周训练会填入。', realMix: '高风险 / 安全',
+    caveatTitle: '这些数字没有说明什么', caveatBody: '大多数测试合约是生成的，不是来自真实链，因此简单测试高估了真实准确率；上面的真实合约测试更接近实际。训练自己的说明：',
     ai: '使用 Neuro 的所有方式', back: '返回应用',
   },
   es: {
@@ -50,7 +53,8 @@ export const NA = {
     family: 'Tipo de trampa', recallCol: 'Detectado con 1% de falsas alarmas',
     alarmTitle: 'Avisos en contratos seguros', alarmBody: 'Además del modelo, reglas fijas emiten avisos. Las reglas también avisan en una parte de los contratos seguros: lee un aviso como "mira con atención", no como prueba.',
     caught: 'Riesgosos detectados', falseAlarm: 'Seguros con aviso', rulesRow: 'Solo reglas', combinedRow: 'Reglas y modelo',
-    caveatTitle: 'Lo que estos números no muestran', caveatBody: 'La mayoría de los contratos de prueba son generados, no tomados de cadenas reales, así que la precisión real es menor que la de la prueba fácil y aún no se ha medido. La nota del propio entrenamiento:',
+    realTitle: 'Prueba con contratos reales', realBody: 'Contratos leídos de cadenas reales (listas públicas etiquetadas, votos de los runners), apartados y nunca usados para entrenar. Sus etiquetas son débiles: un token listado no prueba que sea seguro, y los riesgosos son contratos de ataque, no tokens rug.', realNone: 'Aún no medido: la próxima ejecución semanal del entrenamiento lo completará.', realMix: 'Riesgosos / seguros',
+    caveatTitle: 'Lo que estos números no muestran', caveatBody: 'La mayoría de los contratos de prueba son generados, no tomados de cadenas reales, así que la prueba fácil exagera la precisión real; la prueba con contratos reales de arriba es la medida más cercana. La nota del propio entrenamiento:',
     ai: 'Todas las formas de usar Neuro', back: 'Volver a la app',
   },
   ko: {
@@ -63,7 +67,8 @@ export const NA = {
     family: '속임수 유형', recallCol: '오경보 1%에서 잡아냄',
     alarmTitle: '안전한 컨트랙트에 대한 경고', alarmBody: '모델 외에도 고정 규칙이 경고를 냅니다. 규칙은 안전한 컨트랙트 일부에도 경고합니다: 경고는 증거가 아니라 "자세히 보라"는 뜻으로 읽으세요.',
     caught: '위험 탐지', falseAlarm: '안전한데 경고', rulesRow: '규칙만', combinedRow: '규칙 + 모델',
-    caveatTitle: '이 숫자가 보여주지 않는 것', caveatBody: '테스트 컨트랙트 대부분은 실제 체인에서 가져온 것이 아니라 생성된 것이므로, 실제 정확도는 쉬운 테스트보다 낮으며 아직 측정되지 않았습니다. 학습 자체의 메모:',
+    realTitle: '실제 컨트랙트 테스트', realBody: '실제 체인에서 읽은 컨트랙트(공개 라벨 목록, 러너 투표)로, 따로 떼어 두고 학습에 전혀 쓰지 않았습니다. 라벨은 약합니다: 목록에 있는 토큰이 안전하다는 증거는 아니며, 위험한 것은 러그 토큰이 아니라 공격 컨트랙트입니다.', realNone: '아직 측정되지 않음: 다음 주간 학습에서 채워집니다.', realMix: '위험 / 안전',
+    caveatTitle: '이 숫자가 보여주지 않는 것', caveatBody: '테스트 컨트랙트 대부분은 실제 체인이 아니라 생성된 것이어서 쉬운 테스트는 실제 정확도를 과장합니다. 위의 실제 컨트랙트 테스트가 더 가까운 척도입니다. 학습 자체의 메모:',
     ai: 'Neuro를 사용하는 모든 방법', back: '앱으로 돌아가기',
   },
   ja: {
@@ -76,7 +81,8 @@ export const NA = {
     family: '手口の種類', recallCol: '誤警報 1% で検出',
     alarmTitle: '安全なコントラクトへの警告', alarmBody: 'モデルとは別に、固定ルールも警告を出します。ルールは安全なコントラクトの一部にも警告します：警告は証拠ではなく「よく見て」という意味です。',
     caught: '危険を検出', falseAlarm: '安全なのに警告', rulesRow: 'ルールのみ', combinedRow: 'ルール + モデル',
-    caveatTitle: 'この数字が示さないこと', caveatBody: 'テスト用コントラクトの大半は実際のチェーンからではなく生成されたものです。そのため実環境での精度は易しいテストより低く、まだ測定されていません。学習自体の注記：',
+    realTitle: '実際のコントラクトでのテスト', realBody: '実チェーンから読み取ったコントラクト（公開ラベル付きリスト、ランナーの投票）。取り分けて学習には一切使っていません。ラベルは弱く、リストにあるトークンが安全とは限らず、危険側はラグトークンではなく攻撃用コントラクトです。', realNone: '未測定：次回の週次学習で記入されます。', realMix: '危険 / 安全',
+    caveatTitle: 'この数字が示さないこと', caveatBody: 'テスト用コントラクトの大半は実チェーンではなく生成されたものなので、易しいテストは実環境の精度を過大に見せます。上の実コントラクトでのテストのほうが実態に近い指標です。学習自体の注記：',
     ai: 'Neuro のすべての使い方', back: 'アプリに戻る',
   },
   ru: {
@@ -89,7 +95,8 @@ export const NA = {
     family: 'Вид уловки', recallCol: 'Найдено при 1% ложных тревог',
     alarmTitle: 'Предупреждения на безопасных контрактах', alarmBody: 'Кроме модели, предупреждения выдают фиксированные правила. Правила предупреждают и о части безопасных контрактов: считайте предупреждение поводом «посмотреть внимательнее», а не доказательством.',
     caught: 'Опасных найдено', falseAlarm: 'Безопасных с предупреждением', rulesRow: 'Только правила', combinedRow: 'Правила и модель',
-    caveatTitle: 'Чего эти цифры не показывают', caveatBody: 'Большинство тестовых контрактов сгенерированы, а не взяты из реальных сетей, поэтому реальная точность ниже, чем в лёгком тесте, и ещё не измерена. Собственная пометка обучения:',
+    realTitle: 'Проверка на реальных контрактах', realBody: 'Контракты из реальных сетей (публичные размеченные списки, голоса раннеров), отложенные и ни разу не использованные в обучении. Метки слабые: токен из списка не обязательно безопасен, а рискованные — это контракты атак, а не rug-токены.', realNone: 'Ещё не измерено: следующий еженедельный запуск обучения заполнит это.', realMix: 'Рискованные / безопасные',
+    caveatTitle: 'Чего эти цифры не показывают', caveatBody: 'Большинство тестовых контрактов сгенерированы, а не взяты из реальных сетей, поэтому лёгкий тест завышает реальную точность; проверка на реальных контрактах выше ближе к правде. Собственная пометка обучения:',
     ai: 'Все способы пользоваться Neuro', back: 'Назад в приложение',
   },
   vi: {
@@ -102,7 +109,8 @@ export const NA = {
     family: 'Kiểu thủ đoạn', recallCol: 'Phát hiện ở mức 1% báo động nhầm',
     alarmTitle: 'Cảnh báo trên hợp đồng an toàn', alarmBody: 'Ngoài mô hình, các quy tắc cố định cũng đưa ra cảnh báo. Quy tắc cũng cảnh báo một phần hợp đồng an toàn: hãy đọc cảnh báo là "xem kỹ hơn", không phải bằng chứng.',
     caught: 'Phát hiện rủi ro', falseAlarm: 'An toàn bị cảnh báo', rulesRow: 'Chỉ quy tắc', combinedRow: 'Quy tắc + mô hình',
-    caveatTitle: 'Những gì các con số này không cho thấy', caveatBody: 'Phần lớn hợp đồng kiểm tra được tạo ra, không lấy từ chuỗi thật, nên độ chính xác thực tế thấp hơn bài kiểm tra dễ và chưa được đo. Ghi chú của chính quá trình huấn luyện:',
+    realTitle: 'Kiểm tra trên hợp đồng thật', realBody: 'Hợp đồng đọc từ chuỗi thật (danh sách công khai có nhãn, phiếu của runner), để riêng và không bao giờ dùng để huấn luyện. Nhãn còn yếu: token có trong danh sách chưa chắc an toàn, và loại rủi ro là hợp đồng tấn công chứ không phải token rug.', realNone: 'Chưa đo: lần huấn luyện hằng tuần tới sẽ điền vào.', realMix: 'Rủi ro / an toàn',
+    caveatTitle: 'Những gì các con số này không cho thấy', caveatBody: 'Phần lớn hợp đồng kiểm tra được tạo ra, không lấy từ chuỗi thật, nên bài kiểm tra dễ phóng đại độ chính xác thực tế; bài kiểm tra trên hợp đồng thật ở trên sát thực tế hơn. Ghi chú của chính quá trình huấn luyện:',
     ai: 'Mọi cách dùng Neuro', back: 'Quay lại ứng dụng',
   },
 };

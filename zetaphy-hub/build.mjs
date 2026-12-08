@@ -139,6 +139,8 @@ export function neuroAccuracy(file = join(ROOT, 'zetaphy-neuro', 'ml', 'metrics.
     data: { rows: num(m.data?.rows), positives: num(m.data?.positives), sources: Object.fromEntries(Object.entries(m.data?.sources ?? {}).map(([k, v]) => [k, num(v)])) },
     heldOut: { n: num(h.n), positives: num(h.positives), negatives: num(h.negatives), auc: num(h.auc), recallAt1Fpr: num(h.recallAt1Fpr), recallAt5Fpr: num(h.recallAt5Fpr) },
     rulesOnlyAuc: num(m.heldOut?.rulesOnly?.auc),
+    // contracts from real chains never trained on (train.js split `real`); null until a training run has made it
+    real: m.real?.model ? { n: num(m.real.model.n), positives: num(m.real.model.positives), negatives: num(m.real.model.negatives), auc: num(m.real.model.auc), recallAt1Fpr: num(m.real.model.recallAt1Fpr), recallAt5Fpr: num(m.real.model.recallAt5Fpr) } : null,
     alarm: al ? { rules: { recall: num(al.rules?.recall), fpr: num(al.rules?.fpr) }, combined: { recall: num(al.combined?.recall), fpr: num(al.combined?.fpr) } } : null,
     families: Object.entries(m.leaveFamilyOut ?? {}).map(([name, f]) => ({ name, n: num(f.n), recallAt1Fpr: num(f.recallAt1Fpr), combinedAlarm: num(f.combinedAlarm) })),
     caveat: String(m.caveat ?? ''),
