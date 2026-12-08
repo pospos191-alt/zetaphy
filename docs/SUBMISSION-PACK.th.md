@@ -77,11 +77,11 @@
 | A8 | Smithery (smithery.ai) | K10 | เข้าด้วย GitHub แล้ว publish เอกสารปัจจุบันบอกว่าเซิร์ฟเวอร์ stdio แบบ local ต้อง publish เป็น **MCPB bundle** (`smithery mcp publish ./server.mcpb -n <org>/<name>`) ไฟล์ `zetaphy-mcp/smithery.yaml` มีอยู่แต่อาจเป็นรูปแบบเก่า | ฟรี | ยังไม่ได้ยืนยัน (เปิดเว็บไม่ได้) | **ต้องทำ** (อ่านเอกสารก่อน) |
 | A9 | mcp.so | K10 | คอมเมนต์ใน issue ที่เปิดอยู่ https://github.com/chatmcp/mcpso/issues/1 ("Submit Your MCP Servers here") หรือกดปุ่ม Submit บนเว็บ | ฟรี | issue ยังเปิด มีคอมเมนต์ล่าสุด 2026-12-08 | **ต้องทำ** |
 | A10 | PulseMCP | K10 | หน้า submit บอกว่า **หยุดรับชั่วคราว** และจะดึงเซิร์ฟเวอร์จาก MCP Registry ทางการเอง | ฟรี | มาจากผลค้นหา ยังไม่ได้ยืนยัน | **น่าจะขึ้นเอง** (ผ่าน A1) ตรวจที่ pulsemcp.com ภายหลัง |
-| A11 | MobinX/awesome-mcp-list | K10 | PR แก้ `README.md` หมวด **💰 Finance & Fintech** เพิ่มหนึ่งบรรทัดตามแม่แบบของเขา | ฟรี | เคลื่อนไหว (2026-12-04) ต้องมี repo สาธารณะบน GitHub | **ต้องทำ** |
-| A12 | toolsdk-ai/awesome-mcp-registry | K10 | PR เพิ่มไฟล์เดียว `packages/security/zetaphy-neuro.json` (ห้ามแก้ README) | ฟรี แต่ CONTRIBUTING ขอให้ผู้ยื่น **กดดาว repo ของเขา** ก่อน | เคลื่อนไหว (2026-12-07) | **ต้องทำ** (เรื่องกดดาวให้เจ้าของตัดสินใจ) |
-| A13 | royyannick/awesome-blockchain-mcps | K10 | PR แก้ `README.md` หมวด **🔍 Blockchain Analytics & Security MCPs** | ฟรี | เคลื่อนไหว (2026-03-17) | **ต้องทำ** |
-| A14 | ahmet/awesome-web3 หมวด AI & LLM & MCP | K10 | PR แก้ `README.md` หมวด **AI & LLM & MCP** เรียงตามตัวอักษร **ลิงก์เดียวต่อ PR** ชื่อ PR `Add ZETAPHY Neuro MCP` | ฟรี | เคลื่อนไหว (2026-11-30) | **ต้องทำ** |
-| A15 | thejaypee/awesome-onchain-agents | K10 | PR แก้ `README.md` หมวด **MCP Servers** (บล็อก `###`) หนึ่ง PR ต่อหนึ่งรายการ รับเฉพาะเครื่องมือในระบบนิเวศ Ethereum | ฟรี | คอมมิตล่าสุด 2026-02-28 | **ต้องทำ** |
+| A11 | MobinX/awesome-mcp-list | K10 | PR แก้ `README.md` หมวด **💰 Finance & Fintech** เพิ่มหนึ่งบรรทัดตามแม่แบบของเขา | ฟรี | เคลื่อนไหว (2026-12-04) ต้องมี repo สาธารณะบน GitHub | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| A12 | toolsdk-ai/awesome-mcp-registry | K10 | PR เพิ่มไฟล์เดียว `packages/security/zetaphy-neuro.json` (ห้ามแก้ README) | ฟรี แต่ CONTRIBUTING ขอให้ผู้ยื่น **กดดาว repo ของเขา** ก่อน | เคลื่อนไหว (2026-12-07) | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| A13 | royyannick/awesome-blockchain-mcps | K10 | PR แก้ `README.md` หมวด **🔍 Blockchain Analytics & Security MCPs** | ฟรี | เคลื่อนไหว (2026-03-17) | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| A14 | ahmet/awesome-web3 หมวด AI & LLM & MCP | K10 | PR แก้ `README.md` หมวด **AI & LLM & MCP** เรียงตามตัวอักษร **ลิงก์เดียวต่อ PR** ชื่อ PR `Add ZETAPHY Neuro MCP` | ฟรี | เคลื่อนไหว (2026-11-30) | **เปิดอยู่** (เปิด PR #981 แล้ว 2026-12-08) |
+| A15 | thejaypee/awesome-onchain-agents | K10 | PR แก้ `README.md` หมวด **MCP Servers** (บล็อก `###`) หนึ่ง PR ต่อหนึ่งรายการ รับเฉพาะเครื่องมือในระบบนิเวศ Ethereum | ฟรี | คอมมิตล่าสุด 2026-02-28 | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 | A16 | Cline MCP Marketplace (cline/mcp-marketplace) | K10 | เปิด issue ด้วยแม่แบบ `mcp-server-submission.yml` ใส่ URL ของ repo, โลโก้ **PNG 400×400** และเหตุผลที่ควรรับ | ฟรี | README เขียนว่า "require additional verification for cryptocurrency-related tools" คอมมิตหยุดที่ 2025-06-24 และยังไม่ได้ยืนยันว่ายังพิจารณา issue อยู่ | **ต้องทำ** (โอกาสต่ำ) |
 | A17 | docker/mcp-registry | K10 | PR เพิ่ม `servers/<name>/server.yaml` | ฟรี | เซิร์ฟเวอร์ local ต้องมี **Dockerfile** และ CONTRIBUTING บอกว่าไลเซนส์ต้องให้คนนำไปใช้ได้ ("MIT or Apache 2 are great, GPL is not") | **ยังไม่เข้าเกณฑ์** (ไม่มี Dockerfile และเป็น BUSL-1.1) |
 | A18 | demcp/awesome-web3-mcp-servers | — | — | — | คอมมิตล่าสุด 2025-05-22 | **ไม่เคลื่อนไหว** |
@@ -166,7 +166,7 @@ Lets Cline answer "is this token safe?" before a user buys or approves a token: 
 
 | ID | ปลายทาง | แสดงความสามารถ | วิธีและ URL | ค่าใช้จ่าย | ความเคลื่อนไหว / กติกาที่ตรวจ | สถานะ |
 |---|---|---|---|---|---|---|
-| B1 | ottosulin/awesome-ai-security | K6 | PR แก้ `README.md` หมวด **Defense & Security Controls → AI-Assisted Defensive Security** | ฟรี | เคลื่อนไหว (2026-12-06) README บอกให้ "create a PR" | **ต้องทำ** |
+| B1 | ottosulin/awesome-ai-security | K6 | PR แก้ `README.md` หมวด **Defense & Security Controls → AI-Assisted Defensive Security** | ฟรี | เคลื่อนไหว (2026-12-06) README บอกให้ "create a PR" | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 | B2 | TalEliyahu/Awesome-AI-Security | — | — | — | เครื่องมือโอเพนซอร์สต้องมี **220+ ดาว** และผู้ร่วมพัฒนา ≥ 3 คน | **ยังไม่เข้าเกณฑ์** |
 | B3 | corca-ai/awesome-llm-security | — | — | — | คอมมิตล่าสุด 2025-08-20 และเนื้อหาเป็นการโจมตี LLM ไม่ตรงกับงานนี้ | **ไม่เคลื่อนไหว** (ไม่ตรงหัวข้อ) |
 | B4 | edwardtay/awesome-web3-ai | — | — | — | โอเพนซอร์สต้องมี **≥ 100 ดาว** และ "self-submitted listings for new or small commercial services are closed" | **ยังไม่เข้าเกณฑ์** |
@@ -200,14 +200,16 @@ Neuro (ZETAPHY): a tool for agents, not an agent. It answers "is this token safe
 
 | ID | ปลายทาง | แสดงความสามารถ | วิธีและ URL | ค่าใช้จ่าย | ความเคลื่อนไหว / กติกาที่ตรวจ | สถานะ |
 |---|---|---|---|---|---|---|
-| C1 | veorq/awesome-post-quantum | K2, K3 | PR แก้ `README.md` หมวด **Blockchains** ("Official documentation, plan, proposals, and specifications") เชนเรียงตามตัวอักษร ให้เพิ่มกลุ่ม `ZETAPHY:` ต่อจาก `Zcash:` | ฟรี | เคลื่อนไหว (2026-11-01) README: "To contribute, please file a PR. Please list items alphabetically" | **ต้องทำ** |
-| C2 | bro256/Post-Quantum-Cryptography-Resources | K2, K3 | PR หมวด **Implementations and Deployments → Platforms, Services and Applications** (ใหม่สุดอยู่บน) หรือเปิด issue | ฟรี | เคลื่อนไหว (2026-12-07) กติกา: "No commercial products or services" และ "prefer established resources ... track record, community recognition" | **ต้องทำ** (โอกาสต่ำ เปิด issue นุ่มนวลกว่า) |
+| C1 | veorq/awesome-post-quantum | K2, K3 | PR แก้ `README.md` หมวด **Blockchains** ("Official documentation, plan, proposals, and specifications") เชนเรียงตามตัวอักษร ให้เพิ่มกลุ่ม `ZETAPHY:` ต่อจาก `Zcash:` | ฟรี | เคลื่อนไหว (2026-11-01) README: "To contribute, please file a PR. Please list items alphabetically" | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| C2 | bro256/Post-Quantum-Cryptography-Resources | K2, K3 | PR หมวด **Implementations and Deployments → Platforms, Services and Applications** (ใหม่สุดอยู่บน) หรือเปิด issue | ฟรี | เคลื่อนไหว (2026-12-07) กติกา: "No commercial products or services" และ "prefer established resources ... track record, community recognition" | **ข้าม** (กติกาเขารับเฉพาะงานที่มีผลงานพิสูจน์มาแล้ว ZETAPHY เพิ่งขึ้น mainnet ได้ 3 สัปดาห์) |
 | C3 | qosf/awesome-quantum-software | — | — | — | CONTRIBUTING: "Make sure the software project is developed open-source" | **ไม่เข้าเกณฑ์** (BUSL-1.1) |
 | C4 | sobolevn/awesome-cryptography | — | — | — | เก็บไลบรารี ทฤษฎี และเครื่องมือ เชนอยู่นอกขอบเขต | **ไม่รับ** (ไม่ตรงหัวข้อ) |
 | C5 | Open Quantum Safe (ผู้ใช้ liboqs) | — | — | — | ZETAPHY ใช้ Cloudflare CIRCL (Go) และ `@noble/post-quantum` (JS) ไม่ได้ใช้ liboqs | **ไม่เกี่ยว** |
 | C6 | CryptoSlate "Post-Quantum Cryptos" | K2 | หน้าเหรียญของเขา | — | ติดตามเฉพาะเหรียญที่อยู่ในระบบแล้ว | **ยังไม่เข้าเกณฑ์** (ZTPHY ยังไม่อยู่บนเว็บติดตามราคา) |
 | C7 | หมวด "Quantum-resistant" ของ CoinGecko | K2 | มาพร้อมการลงรายชื่อ CoinGecko | — | — | **ยังไม่เข้าเกณฑ์** (ดู F16) |
 | C8 | ฐานข้อมูลโปรเจกต์ RootData (rootdata.com) | K2, K6 | หน้า "submit project" ของเขา | ยังไม่ได้ยืนยัน | เปิดเว็บไม่ได้ เว็บนี้มี L1 ที่ทนควอนตัมหลายราย | **ยังไม่ได้ยืนยัน** |
+| C9 | Balance0014/post-quantum-blockchains (แผนที่เชนที่ใช้ลายเซ็นทนควอนตัม) | K2, K3 | ฟอร์ม issue `new-project.yml` ไม่ต้อง fork | ฟรี | ผู้ดูแลตอบภายใน 2 วัน ทุกข้ออ้างต้องมีแหล่งอ้างอิง สถานะที่แจ้ง: opt-in บน mainnet | **เปิดอยู่** (ส่งฟอร์มแล้ว 2026-12-08) |
+| C10 | QuantumAllianceFoundation/quantumalliance.foundation (ทะเบียนเชน) | K2, K3 | PR หนึ่งรายการใน `registry/data/blockchains.toml` | ฟรี | แจ้ง transactions = `post-quantum-ready`, consensus = `quantum-aware` (เลือกระดับที่พร้อมน้อยกว่าตามกติกา) | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 
 **C1: veorq/awesome-post-quantum** บล็อกที่ต้องเพิ่มต่อจากกลุ่ม `Zcash:`:
 
@@ -231,11 +233,11 @@ ZETAPHY:
 
 | ID | ปลายทาง | แสดงความสามารถ | วิธีและ URL | ค่าใช้จ่าย | ความเคลื่อนไหว / กติกาที่ตรวจ | สถานะ |
 |---|---|---|---|---|---|---|
-| D1 | saeidshirazi/Awesome-Smart-Contract-Security | K6, K8 | PR แก้ `README.md` หมวด **Tools → Runtime Monitoring & Scam Detection** | ฟรี | เคลื่อนไหว (2026-11-29) หมวดนี้รับตัวตรวจโทเคนที่ใช้ฟรี | **ต้องทำ** |
-| D2 | ahmet/awesome-web3 หมวด Risk Management | K6 (หรือ K12 เมื่อขึ้นสโตร์แล้ว) | PR หมวด **Risk Management** ลิงก์เดียวต่อ PR | ฟรี | เคลื่อนไหว (2026-11-30) | **ต้องทำ** |
-| D3 | Quillhash/Web3-Security-Tools หมวด Rug Checker Tools | K6 | PR แก้ `README.md` หมวด **Rug Checker Tools** | ฟรี | เคลื่อนไหว (2026-08-25) README: "you can create a pull request" | **ต้องทำ** |
+| D1 | saeidshirazi/Awesome-Smart-Contract-Security | K6, K8 | PR แก้ `README.md` หมวด **Tools → Runtime Monitoring & Scam Detection** | ฟรี | เคลื่อนไหว (2026-11-29) หมวดนี้รับตัวตรวจโทเคนที่ใช้ฟรี | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| D2 | ahmet/awesome-web3 หมวด Risk Management | K6 (หรือ K12 เมื่อขึ้นสโตร์แล้ว) | PR หมวด **Risk Management** ลิงก์เดียวต่อ PR | ฟรี | เคลื่อนไหว (2026-11-30) | **เปิดอยู่** (เปิด PR #982 แล้ว 2026-12-08) |
+| D3 | Quillhash/Web3-Security-Tools หมวด Rug Checker Tools | K6 | PR แก้ `README.md` หมวด **Rug Checker Tools** | ฟรี | เคลื่อนไหว (2026-08-25) README: "you can create a pull request" | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 | D4 | Quillhash/Web3-Security-Tools หมวด Browser Extensions | K12 | repo เดิม หมวด **Browser Extensions** (แยก PR) | ฟรี | เหมือนข้างบน | **ยังไม่เข้าเกณฑ์** (ต้องมีลิงก์สโตร์ก่อน: G1–G3) |
-| D5 | fabionoth/awesome-web3-security | K6 | PR แก้ `README.md` หมวด **Tools → Other tools** | ฟรี | เคลื่อนไหว (2026-08-27) | **ต้องทำ** |
+| D5 | fabionoth/awesome-web3-security | K6 | PR แก้ `README.md` หมวด **Tools → Other tools** | ฟรี | เคลื่อนไหว (2026-08-27) | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 | D6 | Cyfrin/awesome-web3-security | K6 | บรรทัดเดียวกัน หมวด **Other tools** | ฟรี | fork ของ D5 คอมมิตล่าสุด 2026-05-18 | **ต้องทำ** (ทางเลือก D5 เป็นต้นทาง) |
 | D7 | disclose/diodb (ไดเรกทอรี disclose.io) | K13 | PR แก้ `program-list.json` แล้วรันคำสั่ง `jq` จัดรูปแบบของเขา CI จะตรวจ | ฟรี | เคลื่อนไหว (2026-11-09) ต้องมีนโยบายสาธารณะ และช่องรับรายงานสาธารณะที่ระบุในนโยบาย SECURITY.md มีครบทั้งสองอย่าง | **ต้องทำ** |
 | D8 | LSRFinance/awesome-web3-rug-check | — | — | — | คอมมิตล่าสุด 2023-10-19 | **ไม่เคลื่อนไหว** |
@@ -318,7 +320,7 @@ ZETAPHY:
 | E8 | Cosmostation (CosmosLabsKR/chainlist) | K1 | PR มีไฟล์พร้อมใน `zetaphy-chain/listings/cosmostation/` | ฟรี | README ของเขาบอกว่าสินทรัพย์ของเครือข่ายที่ยังไม่ verified อาจไม่ถูก merge | **ต้องทำ** (อาจต้องรอ) |
 | E9 | ping.pub explorer | K1 | PR | ฟรี | ต้องมี "10+ independent validators" | **ยังไม่เข้าเกณฑ์** (มี validator เดียว) |
 | E10 | Mintscan | K1 | ผ่าน Cosmostation (E8) | ยังไม่ได้ยืนยัน | — | **ยังไม่ได้ยืนยัน** |
-| E11 | ahmet/awesome-web3 หมวด SDK | K11 | PR หมวด **SDK** ลิงก์เดียวต่อ PR | ฟรี | เคลื่อนไหว | **ต้องทำ** |
+| E11 | ahmet/awesome-web3 หมวด SDK | K11 | PR หมวด **SDK** ลิงก์เดียวต่อ PR | ฟรี | เคลื่อนไหว | **เปิดอยู่** (เปิด PR #983 แล้ว 2026-12-08) |
 | E12 | ConsenSys/ethereum-developer-tools-list | — | — | — | คอมมิตล่าสุด 2025-03-09 | **ไม่เคลื่อนไหว** |
 | E13 | GitHub topics ของ repo | ทั้งหมด | เจ้าของ: หน้า repo กดไอคอนเฟืองข้าง "About" แล้วเพิ่ม topic | ฟรี | หน้า topic ของ GitHub แสดง repo ตาม topic | **ต้องทำ** (เจ้าของ 1 นาที) |
 
