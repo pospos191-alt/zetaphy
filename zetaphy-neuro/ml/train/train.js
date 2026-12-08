@@ -6,7 +6,9 @@
 // Data: every *.jsonl given (default: ml/data/out/corpus.jsonl, the red-team
 // evasions in ml/data/redteam/evasions.jsonl, and ml/data/out/public.jsonl /
 // votes.jsonl when they exist). Split by a hash of each row's id: 65% train,
-// 15% calibration, 20% held-out test. The current ml/model.json is scored on
+// 15% calibration, 20% held-out test. Rows read from real chains (public lists,
+// runner votes: `isReal`) in that last 20%, plus the next 10%, form a separate
+// "real" test that is never trained or calibrated on: metrics.real. The current ml/model.json is scored on
 // the same held-out rows; the candidate is "better" only if it beats it on
 // AUC and on recall at 1% FPR without losing on either (see `isBetter`).
 // --promote copies the candidate over ml/model.json + ml/metrics.json when
@@ -38,12 +40,16 @@ function bucket(id) {
   const h = createHash('sha256').update(String(id)).digest();
   return h.readUInt32BE(0) % 100;
 }
-/** Deterministic split by id. */
+/** A row read from a real chain (public labelled lists, runner votes), not generated. */
+export const isReal = (r) => String(r.src ?? '').startsWith('public:') || r.src === 'votes';
+export const REAL_FROM = 70;
+/** Deterministic split by id. Real rows from bucket REAL_FROM up go to `real` only: never trained, calibrated or in `test`. */
 export function split(rows) {
-  const out = { train: [], calib: [], test: [] };
+  const out = { train: [], calib: [], test: [], real: [] };
   for (const r of rows) {
     const b = bucket(r.group ?? r.id);
-    (b < 65 ? out.train : b < 80 ? out.calib : out.test).push(r);
+    if (isReal(r) && b >= REAL_FROM) out.real.push(r);
+    else (b < 65 ? out.train : b < 80 ? out.calib : out.test).push(r);
   }
   return out;
 }
@@ -178,6 +184,12 @@ export function leaveFamilyOut(rows, params = {}) {
   return out;
 }
 
+function countBy(rows, key) {
+  const out = {};
+  for (const r of rows) out[key(r)] = (out[key(r)] ?? 0) + 1;
+  return out;
+}
+
 function arg(name, def) {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : def;
@@ -194,7 +206,7 @@ async function main() {
   const rows = loadRows(paths);
   if (!rows.length) throw new Error('no training rows: run `node ml/data/build-corpus.js` first');
   const s = split(rows);
-  console.error(`rows ${rows.length}: train ${s.train.length}, calib ${s.calib.length}, test ${s.test.length}`);
+  console.error(`rows ${rows.length}: train ${s.train.length}, calib ${s.calib.length}, test ${s.test.length}, real ${s.real.length}`);
   const t0 = Date.now();
   const params = { seed };
   for (const k of ['trees', 'depth', 'lr', 'minLeaf']) if (arg(k, null) != null) params[k] = Number(arg(k, null));
@@ -207,23 +219,24 @@ async function main() {
     try { evalCur = evaluateModel(checkModel(JSON.parse(readFileSync(curPath, 'utf8'))), s.test); } catch (e) { console.error(`current model unreadable: ${e.message}`); }
   }
   const decision = isBetter(evalCand, evalCur);
+  // Real contracts never trained on. The current model may have trained on some of them (before this split), so it is not compared here.
+  const real = s.real.length ? { sources: countBy(s.real, (r) => r.src), ...evaluateModel(model, s.real) } : null;
   const lofo = process.argv.includes('--no-lofo') ? null : leaveFamilyOut(rows, { seed });
-  const sources = {};
-  for (const r of rows) sources[r.src] = (sources[r.src] ?? 0) + 1;
+  const sources = countBy(rows, (r) => r.src);
   const metrics = {
     modelId: model.id, bytes: size, trees: model.trees.length, features: model.features.length, seconds: Math.round((Date.now() - t0) / 1000),
     data: { rows: rows.length, positives: rows.filter((r) => r.label === 1).length, sources, files: paths.filter(existsSync).map((p) => p.replace(ML, 'ml/')) },
-    split: { train: s.train.length, calib: s.calib.length, test: s.test.length },
+    split: { train: s.train.length, calib: s.calib.length, test: s.test.length, real: s.real.length },
     thresholds: model.thresholds, calib: model.calib,
     heldOut: evalCand, current: evalCur ? { modelId: JSON.parse(readFileSync(curPath, 'utf8')).id, heldOut: evalCur } : null,
-    decision, leaveFamilyOut: lofo,
-    caveat: 'Held-out rows come from the same synthetic generators as the training rows (and synthetic market facts), so these numbers are optimistic for real contracts. See leaveFamilyOut and codeOnly for harder estimates.',
+    real, decision, leaveFamilyOut: lofo,
+    caveat: 'Held-out rows come from the same synthetic generators as the training rows (and synthetic market facts), so these numbers are optimistic for real contracts. `real` is the test on contracts read from real chains and never trained on; its labels are weak (a listed token is not proof of safe; malicious rows are attack contracts, not rug tokens). See leaveFamilyOut and codeOnly for harder estimates.',
   };
   mkdirSync(outDir, { recursive: true });
   writeFileSync(`${outDir}/model.json`, JSON.stringify(model) + '\n');
   writeFileSync(`${outDir}/metrics.json`, JSON.stringify(metrics, null, 1) + '\n');
   writeFileSync(`${outDir}/decision.json`, JSON.stringify({ ...decision, modelId: model.id }) + '\n');
-  console.log(JSON.stringify({ modelId: model.id, bytes: size, heldOut: evalCand.model, codeOnly: evalCand.codeOnly, alarm: evalCand.alarm, decision }, null, 1));
+  console.log(JSON.stringify({ modelId: model.id, bytes: size, heldOut: evalCand.model, codeOnly: evalCand.codeOnly, alarm: evalCand.alarm, real: real?.model ?? null, decision }, null, 1));
   if (process.argv.includes('--promote') && decision.better) {
     writeFileSync(curPath, JSON.stringify(model) + '\n');
     writeFileSync(`${ML}metrics.json`, JSON.stringify(metrics, null, 1) + '\n');
