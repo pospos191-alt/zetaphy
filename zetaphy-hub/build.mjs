@@ -193,7 +193,39 @@ export function mainnetHub(read) {
     immuneNet: isAddr(contracts.immuneRegistry) ? { registry: contracts.immuneRegistry, mirrors: [], feedUrl: null, chains: IMMUNE_CHAINS.length, simMedian: immuneSimulate({ trials: 200, seed: 7 }).median } : null,
     features: deployedFeatures(contracts, { nft, nftCodeKeysProtected }),
     ...(dropOk && listUrl(drop.list) ? { airdrop: { list: drop.list } } : {}),
+    saphan: saphanMainnetHub(read),
   };
+}
+
+/** ZETAPHY Saphan on mainnet: the config and what the runbook deployed (docs/SAPHAN-MAINNET.md). */
+export const SAPHAN_MAINNET_FILE = 'zetaphy-chain/hyperlane/mainnet/saphan-mainnet.json';
+export const SAPHAN_MAINNET_STATE = 'zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state.json';
+/** Per route: where its chain is in saphan-mainnet.json and which state steps hold its vault and synthetic. */
+const SAPHAN_MAINNET_ROUTES = [
+  { key: 'bsc', chain: (c) => c.destinations?.bsc, vault: 'zetaphy-vault-bsc', synthetic: 'bsc-synthetic', gas: 'BNB' },
+  { key: 'base', chain: (c) => c.base, vault: 'zetaphy-vault', synthetic: 'base-synthetic', gas: 'ETH' },
+];
+/**
+ * hub-config.json `mainnet.saphan`: the ZTPHY routes whose vault (ZETAPHY) and synthetic (the other chain) are both
+ * deployed, with the other chain's public RPCs and explorer. Public data only. Whether a route is open is read from
+ * the chain by the page (paused()), never from here.
+ */
+export function saphanMainnetHub(read) {
+  const cfg = read(SAPHAN_MAINNET_FILE);
+  const steps = read(SAPHAN_MAINNET_STATE)?.steps ?? {};
+  if (!cfg || cfg.token?.address !== '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE') return null;
+  const https = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u);
+  const routes = [];
+  for (const r of SAPHAN_MAINNET_ROUTES) {
+    const ch = r.chain(cfg);
+    const vault = steps[r.vault]?.vault;
+    const synthetic = steps[r.synthetic]?.synthetic;
+    if (!ch || ch.enabled === false || !Number.isInteger(ch.chainId) || !isAddr(vault) || !isAddr(synthetic)) continue;
+    const rpc = (Array.isArray(ch.rpc) ? ch.rpc : []).filter(https);
+    if (!rpc.length || !https(ch.explorer)) continue;
+    routes.push({ key: r.key, displayName: String(ch.displayName ?? r.key), chainId: ch.chainId, rpc, explorer: ch.explorer, vault, synthetic, gasSymbol: r.gas });
+  }
+  return routes.length ? { token: { symbol: 'ZTPHY', decimals: 18 }, routes } : null;
 }
 
 /** The Q-day readiness the Quantum tab shows: the inventory's score, counts and the open rows (public data only). */
