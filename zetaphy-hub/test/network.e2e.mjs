@@ -96,7 +96,7 @@ test('the hub on mainnet: badge, no switch, chain 3659, tabs gated only where ma
     assert.equal(await page.textContent('.tab[data-tab="saphan"] .new'), 'soon');
     assert.doesNotMatch(await page.textContent('#tabs'), /testnet/i);
     for (const tab of ['earn', 'mine', 'agents', 'ai', 'aichain', 'offline', 'audit', 'quantum', 'immune', 'nft']) assert.equal(await page.locator(`.tab[data-tab="${tab}"][data-gated]`).count(), 0, `${tab}: open on mainnet`);
-    for (const [tab, words] of [['saphan', /^Deployed on mainnet, closed until a voteZETAPHY Saphan \(the bridge\) is deployed on ZETAPHY mainnet but stays closed until an on-chain governance vote opens it/]]) {
+    for (const [tab, words] of [['saphan', /^Not on mainnet yetZETAPHY Saphan \(the bridge\) is not on ZETAPHY mainnet yet\./]]) {
       await page.click(`.tab[data-tab="${tab}"]`);
       await page.waitForSelector('#panel-gate:not([hidden])');
       assert.match(await page.textContent('#panel-gate'), words, tab);
@@ -172,7 +172,7 @@ test('the hub on mainnet: badge, no switch, chain 3659, tabs gated only where ma
     // a ?network=testnet link: mainnet too, nothing saved; a testnet-only tab still shows the box
     await page.goto(`${site.url}?network=testnet&tab=saphan`);
     await page.waitForSelector('#panel-gate:not([hidden])');
-    assert.match(await page.textContent('#panel-gate'), /^Deployed on mainnet, closed until a vote/);
+    assert.match(await page.textContent('#panel-gate'), /^Not on mainnet yet/);
     assert.equal(await page.textContent('#net-badge'), 'ZETAPHY mainnet');
     assert.match(await page.textContent('#endpoints'), /3659 · zetaphy_3659-1/);
     assert.equal(await page.evaluate(() => localStorage.getItem('zetaphy:network')), null);

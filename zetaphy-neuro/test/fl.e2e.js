@@ -300,9 +300,9 @@ test('nothing but the clipped and noised update left the browsers', async () => 
   assert.ok(clients.every(({ log }) => log.requests.every((r) => !r.body.includes(anyAddr) && !r.body.includes('neuro-fl'))));
 });
 
-test('mainnet (the only network): the rounds are "deployed, closed until a vote", nothing to click; ZETAPHY in the chain list is mainnet; no round, no wallet', async () => {
+test('mainnet (the only network): the rounds are "not on mainnet yet", nothing to click; ZETAPHY in the chain list is mainnet; no round, no wallet', async () => {
   const { page, errors, log } = await client(0, { network: null });
-  assert.match(await text(page, '#fl'), /Deployed on mainnet, closed until a vote.*Federated learning rounds is deployed on ZETAPHY mainnet but stays closed until an on-chain governance vote opens it\. Nothing can be used here before then\./s);
+  assert.match(await text(page, '#fl'), /Not on mainnet yet.*Federated learning rounds is not on ZETAPHY mainnet yet\. It appears here once its contracts are deployed on mainnet\. \(The testnet was shut down on 2026-11-14\.\)/s);
   assert.equal(await page.locator('#fl button, #fl select, .zn-gate-switch, .zn-net-select').count(), 0, 'no switch to the testnet');
   assert.equal(await page.locator('#fl-train, #fl-optin').count(), 0, 'no round to join');
   assert.match(await text(page, '#net-badge'), /ZETAPHY mainnet.*single validator operated by the ZETAPHY project/s);
