@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   NETWORKS, DEFAULT_NETWORK, NETWORK_KEY, FEATURES, NATIVE_ERC20, readNetworkId, hasFeature, contractsOf, netKey, addChainParams,
-  noticeUrl, NET_TEXT, FEATURE_NAME, netText, wrongChainText, networkBadge, notOnMainnetBox, isNetworkId, linkExplorer,
+  noticeUrl, NET_TEXT, FEATURE_NAME, netText, wrongChainText, networkBadge, notOnMainnetBox, DEPLOYED_CLOSED, isNetworkId, linkExplorer,
   FEATURE_CONTRACTS, deployedFeatures, withDeployed, activeNetwork, nftReady,
 } from '../network.js';
 import * as NETWORK_EXPORTS from '../network.js';
@@ -190,6 +190,25 @@ test('the "not on mainnet yet" box: plain words in the reader\'s language, nothi
     assert.equal(all(b, (n) => n.tag === 'button').length, 0, l);
   }
   assert.match(notOnMainnetBox(doc, {}).textContent, /This feature is not on ZETAPHY mainnet yet/);
+});
+
+test('the bridge and the federated rounds: "deployed on mainnet, closed until a vote", never "not on mainnet yet"', () => {
+  const doc = fakeDoc();
+  const bridge = notOnMainnetBox(doc, { lang: 'en', feature: 'bridge' });
+  assert.equal(bridge.attrs['data-gate'], 'closed');
+  assert.match(bridge.textContent, /Deployed on mainnet, closed until a vote.*ZETAPHY Saphan \(the bridge\) is deployed on ZETAPHY mainnet.*governance vote.*other chain's multisig.*48-hour timelock/s);
+  assert.doesNotMatch(bridge.textContent, /not on ZETAPHY mainnet yet/);
+  const fl = notOnMainnetBox(doc, { lang: 'en', feature: 'federated' });
+  assert.match(fl.textContent, /Federated learning rounds is deployed on ZETAPHY mainnet but stays closed until an on-chain governance vote opens it\. /);
+  assert.doesNotMatch(fl.textContent, /multisig/, 'the bridge clause is for the bridge only');
+  assert.match(notOnMainnetBox(doc, { lang: 'th', feature: 'bridge' }).textContent, /deploy บน mainnet แล้ว.*ZETAPHY Saphan \(สะพานข้ามเชน\) deploy บน ZETAPHY mainnet แล้ว/s);
+  for (const l of LANG_CODES) for (const f of DEPLOYED_CLOSED) {
+    const b = notOnMainnetBox(doc, { lang: l, feature: f });
+    assert.ok(b.textContent.includes(NET_TEXT[l].gateClosedTitle) && b.textContent.includes(FEATURE_NAME[l][f]), `${l} ${f}`);
+    assert.doesNotMatch(b.textContent, /\{(feature|extra)\}/, `${l} ${f}`);
+    assert.equal(all(b, (n) => n.tag === 'button' || n.tag === 'a').length, 0, `${l} ${f}`);
+  }
+  assert.equal(notOnMainnetBox(doc, { lang: 'en', feature: 'nft' }).attrs['data-gate'], 'absent');
 });
 
 test('withDeployed: a mainnet feature turns on once ALL its contracts are deployed there, never off, never on the testnet', () => {

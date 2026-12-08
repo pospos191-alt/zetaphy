@@ -231,6 +231,9 @@ export const NET_TEXT = {
     testnetNote: 'Testnet: coins have no value and the contracts are not audited yet. Do not use real money.',
     gateTitle: 'Not on mainnet yet',
     gateBody: '{feature} is not on ZETAPHY mainnet yet. It appears here once its contracts are deployed on mainnet. (The testnet was shut down on 2026-11-14.)',
+    gateClosedTitle: 'Deployed on mainnet, closed until a vote',
+    gateClosedBody: '{feature} is deployed on ZETAPHY mainnet but stays closed until an on-chain governance vote opens it{extra}. Nothing can be used here before then.',
+    gateClosedBridge: " (for the bridge, also the other chain's multisig, each side after a 48-hour timelock)",
     wrongChain: 'Switch your wallet to {net} (chain {id}).',
   },
   th: {
@@ -240,6 +243,9 @@ export const NET_TEXT = {
     testnetNote: 'Testnet: เหรียญไม่มีมูลค่า สัญญายังไม่ผ่านการตรวจสอบความปลอดภัย (audit) ห้ามใช้เงินจริง',
     gateTitle: 'ยังไม่มีบน mainnet',
     gateBody: '{feature} ยังไม่มีบน ZETAPHY mainnet จะแสดงที่นี่เมื่อ deploy สัญญาบน mainnet แล้ว (testnet ปิดถาวรเมื่อ 2026-11-14)',
+    gateClosedTitle: 'deploy บน mainnet แล้ว ปิดไว้จนกว่าจะโหวตเปิด',
+    gateClosedBody: '{feature} deploy บน ZETAPHY mainnet แล้ว แต่ยังปิดอยู่จนกว่าการโหวต governance บนเชนจะเปิด{extra} ก่อนหน้านั้นยังใช้งานที่นี่ไม่ได้',
+    gateClosedBridge: ' (สำหรับสะพาน ต้องให้ multisig ของเชนปลายทางอนุมัติด้วย และแต่ละฝั่งรอ timelock 48 ชั่วโมง)',
     wrongChain: 'เปลี่ยนกระเป๋าไปที่ {net} (chain {id})',
   },
   zh: {
@@ -249,6 +255,9 @@ export const NET_TEXT = {
     testnetNote: '测试网：代币没有价值，合约尚未经过审计。请勿使用真实资金。',
     gateTitle: '尚未上线主网',
     gateBody: '{feature}尚未上线 ZETAPHY 主网。其合约部署到主网后会显示在这里。（测试网已于 2026-11-14 关闭。）',
+    gateClosedTitle: '已部署到主网，投票前保持关闭',
+    gateClosedBody: '{feature}已部署到 ZETAPHY 主网，但在链上治理投票开启之前保持关闭{extra}。在此之前这里无法使用。',
+    gateClosedBridge: '（跨链桥还需要另一条链的多签批准，每一侧都要经过 48 小时的时间锁）',
     wrongChain: '请将钱包切换到 {net}（chain {id}）。',
   },
   es: {
@@ -258,6 +267,9 @@ export const NET_TEXT = {
     testnetNote: 'Testnet: las monedas no tienen valor y los contratos aún no están auditados. No uses dinero real.',
     gateTitle: 'Aún no está en la mainnet',
     gateBody: '{feature} aún no está en la mainnet de ZETAPHY. Aparecerá aquí cuando sus contratos estén desplegados en la mainnet. (La testnet se cerró el 2026-11-14).',
+    gateClosedTitle: 'Desplegado en la mainnet, cerrado hasta una votación',
+    gateClosedBody: '{feature} está desplegado en la mainnet de ZETAPHY, pero sigue cerrado hasta que una votación de gobernanza en cadena lo abra{extra}. Hasta entonces no se puede usar aquí.',
+    gateClosedBridge: ' (para el puente, también el multisig de la otra cadena, cada lado tras un timelock de 48 horas)',
     wrongChain: 'Cambia tu billetera a {net} (cadena {id}).',
   },
   ko: {
@@ -267,6 +279,9 @@ export const NET_TEXT = {
     testnetNote: '테스트넷: 코인은 가치가 없으며 컨트랙트는 아직 감사를 받지 않았습니다. 실제 돈을 사용하지 마세요.',
     gateTitle: '아직 메인넷에 없음',
     gateBody: '{feature}은(는) 아직 ZETAPHY 메인넷에 없습니다. 컨트랙트가 메인넷에 배포되면 여기에 표시됩니다. (테스트넷은 2026-11-14에 종료되었습니다.)',
+    gateClosedTitle: '메인넷에 배포됨, 투표 전까지 닫힘',
+    gateClosedBody: '{feature}은(는) ZETAPHY 메인넷에 배포되었지만 온체인 거버넌스 투표로 열릴 때까지 닫혀 있습니다{extra}. 그 전에는 여기서 사용할 수 없습니다.',
+    gateClosedBridge: ' (브리지는 상대 체인의 멀티시그 승인도 필요하며, 양쪽 모두 48시간 타임락을 거칩니다)',
     wrongChain: '지갑을 {net}(체인 {id})으로 전환하세요.',
   },
   ja: {
@@ -276,6 +291,9 @@ export const NET_TEXT = {
     testnetNote: 'テストネット: コインに価値はなく、コントラクトはまだ監査を受けていません。実際のお金は使わないでください。',
     gateTitle: 'まだメインネットにありません',
     gateBody: '{feature}はまだ ZETAPHY メインネットにありません。コントラクトがメインネットにデプロイされると、ここに表示されます。（テストネットは 2026-11-14 に終了しました。）',
+    gateClosedTitle: 'メインネットにデプロイ済み、投票まで閉鎖中',
+    gateClosedBody: '{feature}は ZETAPHY メインネットにデプロイ済みですが、オンチェーンのガバナンス投票で開かれるまで閉じています{extra}。それまでここでは使えません。',
+    gateClosedBridge: '（ブリッジの場合は相手チェーンのマルチシグも必要で、どちらの側も 48 時間のタイムロックを経ます）',
     wrongChain: 'ウォレットを {net}（チェーン {id}）に切り替えてください。',
   },
   ru: {
@@ -285,6 +303,9 @@ export const NET_TEXT = {
     testnetNote: 'Тестнет: монеты ничего не стоят, контракты ещё не прошли аудит. Не используйте реальные деньги.',
     gateTitle: 'Пока нет в мейннете',
     gateBody: '{feature}: этого ещё нет в мейннете ZETAPHY. Появится здесь, когда контракты будут развёрнуты в мейннете. (Тестнет закрыт 2026-11-14.)',
+    gateClosedTitle: 'Развёрнуто в мейннете, закрыто до голосования',
+    gateClosedBody: '{feature}: развёрнуто в мейннете ZETAPHY, но закрыто, пока его не откроет ончейн-голосование управления{extra}. До этого здесь ничего нельзя использовать.',
+    gateClosedBridge: ' (для моста — ещё и мультиподпись другой сети, с каждой стороны после таймлока 48 часов)',
     wrongChain: 'Переключите кошелёк на {net} (сеть {id}).',
   },
   vi: {
@@ -294,6 +315,9 @@ export const NET_TEXT = {
     testnetNote: 'Testnet: coin không có giá trị và hợp đồng chưa được kiểm toán. Đừng dùng tiền thật.',
     gateTitle: 'Chưa có trên mainnet',
     gateBody: '{feature} chưa có trên mainnet ZETAPHY. Tính năng sẽ hiện ở đây khi hợp đồng được triển khai trên mainnet. (Testnet đã đóng vào 2026-11-14.)',
+    gateClosedTitle: 'Đã triển khai trên mainnet, đóng cho đến khi bỏ phiếu',
+    gateClosedBody: '{feature} đã được triển khai trên mainnet ZETAPHY nhưng vẫn đóng cho đến khi một cuộc bỏ phiếu quản trị trên chuỗi mở nó{extra}. Trước đó chưa thể dùng ở đây.',
+    gateClosedBridge: ' (với cầu nối, còn cần multisig của chuỗi bên kia, mỗi bên sau timelock 48 giờ)',
     wrongChain: 'Hãy chuyển ví sang {net} (chuỗi {id}).',
   },
 };
@@ -356,11 +380,23 @@ export function networkBadge(doc, { lang = 'en', net = activeNetwork(), testnetT
   return box;
 }
 
-/** "Not on mainnet yet": a plain box saying which feature is not deployed on mainnet yet (nothing to click). */
+/**
+ * Features whose contracts ARE on mainnet but were deployed closed (paused) and open only by a governance vote:
+ * the bridge (ZETAPHY Saphan: vaults and synthetics deployed CLOSED, zetaphy-chain/hyperlane/mainnet/
+ * saphan-mainnet-state.json, docs/SAPHAN-MAINNET.md) and the federated rounds (FederatedRounds deployed paused,
+ * docs/ZETAPHY-MAINNET-PROCEDURE.md). Their box says so instead of "not on mainnet yet".
+ */
+export const DEPLOYED_CLOSED = Object.freeze(['bridge', 'federated']);
+
+/** "Not on mainnet yet" (or, for DEPLOYED_CLOSED, "deployed, closed until a vote"): a plain box, nothing to click. */
 export function notOnMainnetBox(doc, { lang = 'en', feature = 'other' } = {}) {
   const t = netText(lang);
-  return make(doc, 'div', { class: 'zn-gate', role: 'status', 'data-feature': feature,
+  const closed = DEPLOYED_CLOSED.includes(feature);
+  const body = closed
+    ? t.gateClosedBody.replace('{feature}', t.feature(feature)).replace('{extra}', feature === 'bridge' ? t.gateClosedBridge : '')
+    : t.gateBody.replace('{feature}', t.feature(feature));
+  return make(doc, 'div', { class: 'zn-gate', role: 'status', 'data-feature': feature, 'data-gate': closed ? 'closed' : 'absent',
     style: { padding: '16px', margin: '12px 0', borderRadius: '10px', border: '1px solid rgba(234,179,8,.55)', background: 'rgba(234,179,8,.08)', lineHeight: '1.5' } },
-  make(doc, 'h3', { class: 'zn-gate-title', text: t.gateTitle, style: { margin: '0 0 6px' } }),
-  make(doc, 'p', { class: 'zn-gate-body', text: t.gateBody.replace('{feature}', t.feature(feature)), style: { margin: '0' } }));
+  make(doc, 'h3', { class: 'zn-gate-title', text: closed ? t.gateClosedTitle : t.gateTitle, style: { margin: '0 0 6px' } }),
+  make(doc, 'p', { class: 'zn-gate-body', text: body, style: { margin: '0' } }));
 }
