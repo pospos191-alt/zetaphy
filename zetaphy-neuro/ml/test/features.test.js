@@ -75,7 +75,7 @@ test('rules, selectors and simulation become features', () => {
   const sim = { dex: 'D', native: 'W', stage: 'sell-failed', bought: '5', buyTax: 0 };
   const report = { analysis: withSimulation(analysis, sim), functions: s.functions.map((f) => f.sig), unknownSelectors: s.unknownSelectors, proxy: { kind: null }, owner: '0x' + '12'.repeat(20) };
   const f = extractFeatures({ report, code: hex(code) });
-  assert.equal(f.r_level, 3, 'rules level = high (owner mint), not the simulation level');
+  assert.equal(f.r_level, 2, 'rules level = medium (owner mint next to an unnamed function), not the simulation level (high)');
   assert.equal(f.r_ctl_owner, 1);
   assert.ok(f.s_cat_mint > 0);
   assert.ok(f.s_unknown > 0);

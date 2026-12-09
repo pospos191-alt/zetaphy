@@ -31,8 +31,8 @@ for (const optimize of [true, false]) {
       for (const id of ['owner-active', 'can-mint', 'can-blacklist', 'can-pause', 'can-change-fee', 'trading-switch', 'can-limit', 'fee-exempt']) {
         assert.ok(ids(r).includes(id), `missing ${id}`);
       }
-      // mint alone means "trust the owner" (medium); blacklist + pause + fee + trading + limit is the honeypot kit (high)
-      assert.equal(sev(r, 'can-mint'), 'medium');
+      // mint alone is a "trust the owner" note (low); blacklist + pause + fee + trading + limit is the honeypot kit (high)
+      assert.equal(sev(r, 'can-mint'), 'low');
       for (const id of ['can-blacklist', 'can-pause', 'can-change-fee', 'trading-switch', 'can-limit']) assert.equal(sev(r, id), 'high', id);
     });
 
@@ -56,10 +56,10 @@ for (const optimize of [true, false]) {
       assert.equal(r.analysis.level, 'low');
     });
 
-    test('role-based token: mint is medium when every function is named', async () => {
+    test('role-based token: mint is a low note when every function is named', async () => {
       const r = await read(await chain.deploy('RolesToken'));
       assert.equal(r.analysis.control, 'roles');
-      assert.equal(sev(r, 'can-mint'), 'medium');
+      assert.equal(sev(r, 'can-mint'), 'low');
     });
 
     test('phishing name is flagged and the symbol is cleaned', async () => {
