@@ -424,7 +424,7 @@ export const zetaphy = /*#__PURE__*/ defineChain({
 
 | ID | สโตร์ | วิธี | ค่าใช้จ่าย | หมายเหตุ | สถานะ |
 |---|---|---|---|---|---|
-| G1 | Firefox Add-ons (addons.mozilla.org/developers) | อัปโหลด zip หมวด Privacy & Security | ฟรี | ซอร์ส: ไม่ได้ย่อโค้ด และเหมือนใน zip ทุกอย่าง | **ต้องทำ** |
+| G1 | Firefox Add-ons (addons.mozilla.org/developers) | อัปโหลด zip หมวด Privacy & Security | ฟรี | ซอร์ส: ไม่ได้ย่อโค้ด และเหมือนใน zip ทุกอย่าง | **ถูก Mozilla ปิด** (ส่งเมื่อ 2026-11-29 เวอร์ชัน 0.1.0 ถูกจำกัด เหตุผลอยู่ใน Review History ยังไม่ได้อ่าน) |
 | G2 | Microsoft Edge Add-ons (Partner Center) | ลงทะเบียน (ฟรี ใช้บัญชี Microsoft ที่ผูกกับ GitHub ได้) แล้วอัปโหลด zip เดียวกัน | ฟรี | — | **ต้องทำ** |
 | G3 | Chrome Web Store | ลงทะเบียนนักพัฒนา แล้วอัปโหลด | **$5 ครั้งเดียว** | ข้อความ single purpose และการขอสิทธิ์อยู่ใน SUBMISSIONS.th.md | **ต้องทำ** (เจ้าของจ่าย) |
 | G4 | Opera add-ons (addons.opera.com) | ฟอร์มอัปโหลด ห้ามมีคำว่า "Opera" ในชื่อ | ยังไม่ได้ยืนยันค่าใช้จ่าย | การรีวิวอาจใช้หลายสัปดาห์ | **ต้องทำ** (ทางเลือก) |

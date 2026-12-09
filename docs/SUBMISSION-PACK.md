@@ -426,7 +426,7 @@ Upload file: `cd zetaphy-extension && npm run zip` makes `dist/neuro-guard-0.1.0
 
 | ID | Store | Method | Cost | Notes | Status |
 |---|---|---|---|---|---|
-| G1 | Firefox Add-ons (addons.mozilla.org/developers) | Upload the zip; category Privacy & Security | free | Source: not minified, same as the zip | **to do** |
+| G1 | Firefox Add-ons (addons.mozilla.org/developers) | Upload the zip; category Privacy & Security | free | Source: not minified, same as the zip | **disabled by Mozilla** (submitted 2026-11-29; v0.1.0 Restricted; reason in Review History, not yet read) |
 | G2 | Microsoft Edge Add-ons (Partner Center) | Register (free; a GitHub-linked Microsoft account works), upload the same zip | free | — | **to do** |
 | G3 | Chrome Web Store | Developer registration, then upload | **$5 once** | Single purpose and permission texts are in SUBMISSIONS.md | **to do** (owner pays) |
 | G4 | Opera add-ons (addons.opera.com) | Upload form; no "Opera" in the title | fee not verified | Reviews can take weeks | **to do** (optional) |
