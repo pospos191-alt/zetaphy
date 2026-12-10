@@ -64,12 +64,17 @@ test('3 steps: fill a token + ZTPHY, sign offline, anyone sends; the receiver ge
   assert.equal(await ot.call('check', pqSendArgs(got)), 2n);
 });
 
-test('native ZTPHY: amount + fee come from the vault; taking money out is the same step to your own address', async () => {
+test('native ZTPHY: amount + fee come from the vault; sent by someone else it waits for claim(); taking money out is the same step to your own address (paid at once)', async () => {
   const { c, a, ot, sign, key } = await world();
   await ot.send('funder', 'fill', [alice.publicKey, NATIVE, 0n], 3n * ZETA);
-  const shop0 = await c.balance('shop');
+  // a relayer sends it: the shop's ZTPHY waits in owed and claim() pays it (ZTPHY only ever goes to the caller)
   await ot.send('relayer', 'send', pqSendArgs(sign({ to: a('shop'), amount: 2n * ZETA, fee: ZETA / 2n, nonce: 1n })));
-  assert.equal(await c.balance('shop') - shop0, 2n * ZETA);
+  assert.equal(await ot.call('owed', [a('shop')]), 2n * ZETA);
+  const shop0 = await c.balance('shop');
+  await ot.send('shop', 'claim');
+  assert.ok(await c.balance('shop') - shop0 > 2n * ZETA - ZETA / 100n, 'claimed (minus gas)');
+  assert.equal(await ot.call('owed', [a('shop')]), 0n);
+  await assert.rejects(ot.send('shop', 'claim'), /NothingOwed/);
   assert.equal(await ot.call('held', [key, NATIVE]), ZETA / 2n);
   // too much: amount + fee above the vault
   const big = sign({ to: a('bob'), amount: ZETA / 2n, fee: 1n, nonce: 2n });
@@ -78,7 +83,8 @@ test('native ZTPHY: amount + fee come from the vault; taking money out is the sa
   // withdraw = a signed transfer to yourself, sent by yourself, fee 0
   const bob0 = await c.balance('bob');
   await ot.send('bob', 'send', pqSendArgs(sign({ to: a('bob'), amount: ZETA / 2n, fee: 0n, nonce: 2n })));
-  assert.ok(await c.balance('bob') > bob0);
+  assert.ok(await c.balance('bob') - bob0 > ZETA / 2n - ZETA / 100n, 'paid at once when the receiver sends it');
+  assert.equal(await ot.call('owed', [a('bob')]), 0n);
   assert.equal(await ot.call('held', [key, NATIVE]), 0n);
 });
 
@@ -138,7 +144,7 @@ test('batch: a shop sends everything it collected at once, all or nothing', asyn
   await assert.rejects(ot.send('shop', 'sendBatch', [[], [], []]), /BadTransfer/);
 });
 
-test('any coin: a no-return token (USDT-style) and a fee-on-transfer token (credited with what arrived)', async () => {
+test('any coin: a no-return token (USDT-style) works; a fee-on-transfer token is refused at fill, nothing credited', async () => {
   const { a, ot, sign, key, c } = await world();
   const nrt = await c.deployRaw(K.KitNoReturnToken, [], 'funder');
   await nrt.send('funder', 'mint', [a('funder'), 500n]);
@@ -150,8 +156,9 @@ test('any coin: a no-return token (USDT-style) and a fee-on-transfer token (cred
   const fee = await c.deployRaw(K.KitFeeToken, [], 'funder');
   await fee.send('funder', 'mint', [a('funder'), 1000n]);
   await fee.send('funder', 'approve', [ot.address, 1000n]);
-  await ot.send('funder', 'fill', [alice.publicKey, fee.address, 1000n]);
-  assert.equal(await ot.call('held', [key, fee.address]), 990n, 'what arrived');
+  await assert.rejects(ot.send('funder', 'fill', [alice.publicKey, fee.address, 1000n]), /FeeOnTransfer/);
+  assert.equal(await ot.call('held', [key, fee.address]), 0n);
+  assert.equal(await fee.call('balanceOf', [a('funder')]), 1000n);
 });
 
 test('Neuro: a token flagged in the ThreatRegistry is refused at fill and at send', async () => {
@@ -185,4 +192,14 @@ test('the CLI\'s step 2 (offline, no provider) signs what the contract sends; de
   const z = buildTransfer(alice, ctx, { to: a('bob'), amount: '0.5' }, { now });
   assert.equal(z.transfer.token, NATIVE);
   assert.equal(z.transfer.amount, ZETA / 2n);
+});
+
+test('a receiver that refuses ZTPHY (a contract with no receive) blocks nobody: its ZTPHY waits in owed', async () => {
+  const { a, ot, usd, sign } = await world();
+  await ot.send('funder', 'fill', [alice.publicKey, NATIVE, 0n], 2n * ZETA);
+  const refusing = usd.address; // a token contract: no receive(), no claim()
+  const list = [sign({ to: refusing, amount: ZETA / 2n, fee: 0n, nonce: 1n }), sign({ to: a('shop'), amount: ZETA / 2n, fee: 0n, nonce: 2n })];
+  await ot.send('relayer', 'sendBatch', pqSendBatchArgs(list));
+  assert.equal(await ot.call('owed', [refusing]), ZETA / 2n);
+  assert.equal(await ot.call('owed', [a('shop')]), ZETA / 2n);
 });
