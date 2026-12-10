@@ -58,6 +58,8 @@ hacks were "real" messages that did harmful things.
      simulators saw. All or nothing. The rest goes back.
    - **k "unsafe" verdicts** → `reject`. Nothing runs. The ETH goes back.
    - **No quorum before the timeout** → `refund` (anyone). Nothing runs. The ETH goes back.
+5. "Goes back" means the ETH is owed to the refund address, which takes it with `withdraw`. So a refund address
+   that refuses ETH cannot block an item.
 
 **Limits (honest).**
 - The chain state can change between the dry run and the real run. The on-chain ETH cap still holds.

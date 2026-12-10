@@ -153,6 +153,9 @@ test('9 pre-flight: a delivered call waits for k-of-n simulators; safe runs unde
   const bob0 = await c.balance('bob');
   const alice0 = await c.balance('alice');
   await pf.send('relayer', 'execute', [id, good, j.cap, G.signQuorum([sims[0].privateKey, sims[2].privateKey], d)]);
+  assert.equal(await pf.call('owed', [a('alice')]), E, 'the unspent ETH is owed back');
+  await pf.send('alice', 'withdraw', []);
+  await assert.rejects(pf.send('alice', 'withdraw', []), /NotPending/, 'nothing left');
   assert.equal(await t.call('x'), 5n);
   assert.equal((await c.balance('bob')) - bob0, E / 2n);
   assert.equal((await c.balance('alice')) - alice0, E, 'the unspent ETH went back');
@@ -168,6 +171,7 @@ test('9 pre-flight: a delivered call waits for k-of-n simulators; safe runs unde
   const att0 = await c.balance('attacker');
   const alice1 = await c.balance('alice');
   await pf.send('relayer', 'reject', [id2, drain, G.signQuorum([sims[1].privateKey, sims[2].privateKey], G.verdictDigest(ctx, id2, drain, G.UNSAFE))]);
+  await pf.send('alice', 'withdraw', []);
   assert.equal(await c.balance('attacker'), att0);
   assert.equal((await c.balance('alice')) - alice1, 2n * E);
 
@@ -185,6 +189,7 @@ test('9 pre-flight: a delivered call waits for k-of-n simulators; safe runs unde
   c.advance(3600);
   const alice2 = await c.balance('alice');
   await pf.send('bob', 'refund', [id4, failing]);
+  await pf.send('alice', 'withdraw', []);
   assert.equal((await c.balance('alice')) - alice2, E);
   await assert.rejects(pf.send('bob', 'refund', [id3, drain]), /NotPending/, 'the data must be the delivered data');
 });
@@ -236,7 +241,9 @@ test('10 immune: a fingerprint of a hack on another bridge holds a copycat trans
   await assert.rejects(im.send('bob', 'screen', honest), /NoMatch/);
   await assert.rejects(im.send('bob', 'screen', small), /NoMatch/, 'under the amount floor');
   const ev = await im.send('bob', 'screen', bad);
-  assert.equal(ev.find((e) => e?.name === 'Screened').args.ruleId, rid);
+  const scr = ev.find((e) => e?.name === 'Screened').args;
+  assert.equal(scr.ruleId, rid);
+  assert.equal(scr.transferId, await r.airlock.call('transferId', bad), 'the same id as the airlock');
   c.advance(Q);
   await assert.rejects(r.airlock.send('relayer', 'release', bad), /Blocked/, 'held in quarantine');
   await r.airlock.send('relayer', 'release', honest);

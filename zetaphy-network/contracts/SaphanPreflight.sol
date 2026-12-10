@@ -12,6 +12,7 @@ pragma solidity 0.8.26;
 ///                                        simulators saw (ETH out of this contract), all or nothing;
 ///           - quorum "unsafe" verdicts -> reject: nothing runs, the ETH goes to the refund address;
 ///           - no quorum before the timeout -> refund (anyone): nothing runs, the ETH goes back.
+///         Refunds are owed to the refund address, which withdraws them (one that refuses ETH cannot block an item).
 ///         data = abi.encode(address refundTo, (address target, uint256 value, bytes data)[] calls).
 ///         Limits: the state can change between the dry run and the run (the on-chain cap still holds); the
 ///         simulators are a k-of-n trust assumption (independent operators, not a proof); calls run from this
@@ -33,6 +34,8 @@ contract SaphanPreflight {
     uint64 public timeout;
     mapping(address => bool) public isSimulator;
     mapping(uint256 => Item) public items;
+    mapping(address => uint256) public owed;     // refunds: the refund address withdraws them (a refund address
+    uint256 public owedTotal;                    // that refuses ETH cannot block an item)
     uint256 public count;
     uint256 private _lock = 1;
 
@@ -40,6 +43,8 @@ contract SaphanPreflight {
     event Executed(uint256 indexed id, uint256 ethOut);
     event Rejected(uint256 indexed id);
     event Refunded(uint256 indexed id, address to, uint256 amount);
+    event Owed(address indexed to, uint256 amount);
+    event Withdrawn(address indexed to, uint256 amount);
     event SimulatorSet(address who, bool on);
     event Config(uint8 quorum, uint64 timeout);
 
@@ -149,8 +154,20 @@ contract SaphanPreflight {
     }
 
     function _pay(address to, uint256 amount) private {
-        if (amount == 0) return;
-        (bool ok, ) = payable(to).call{value: amount}("");
+        if (amount < 1) return;
+        owed[to] += amount;
+        owedTotal += amount;
+        emit Owed(to, amount);
+    }
+
+    /// The caller takes the refunds owed to it.
+    function withdraw() external nonReentrant {
+        uint256 amount = owed[msg.sender];
+        if (amount < 1) revert NotPending();
+        owed[msg.sender] = 0;
+        owedTotal -= amount;
+        emit Withdrawn(msg.sender, amount);
+        (bool ok, ) = payable(msg.sender).call{value: amount}("");
         if (!ok) revert SendFailed();
     }
 
@@ -161,8 +178,8 @@ contract SaphanPreflight {
 
     /// Distinct simulators, signatures in strictly increasing signer order.
     function _quorum(bytes32 d, bytes[] calldata sigs) private view {
-        address last;
-        uint256 n;
+        address last = address(0);
+        uint256 n = 0;
         for (uint256 i = 0; i < sigs.length; i++) {
             address s = _recover(d, sigs[i]);
             if (s <= last || !isSimulator[s]) revert BadVerdict();

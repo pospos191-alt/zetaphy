@@ -127,7 +127,7 @@ contract SaphanImmune {
     function screen(uint256 srcChainId, address srcContract, uint256 srcNonce, address sender, address to, uint256 amount) external returns (bytes32 tid) {
         bytes32 id = matchOf(srcChainId, srcContract, sender, to, amount);
         if (id == bytes32(0)) revert NoMatch();
-        tid = airlock.transferId(srcChainId, srcContract, srcNonce, sender, to, amount);
+        tid = _transferId(srcChainId, srcContract, srcNonce, sender, to, amount);
         heldBy[tid] = id;
         emit Screened(tid, id);
         airlock.hold(tid);
@@ -135,13 +135,18 @@ contract SaphanImmune {
 
     /// Anyone: a transfer this contract held is let go once no active fingerprint matches it.
     function clear(uint256 srcChainId, address srcContract, uint256 srcNonce, address sender, address to, uint256 amount) external {
-        bytes32 tid = airlock.transferId(srcChainId, srcContract, srcNonce, sender, to, amount);
+        bytes32 tid = _transferId(srcChainId, srcContract, srcNonce, sender, to, amount);
         if (heldBy[tid] == bytes32(0)) revert NotHeld();
         bytes32 still = matchOf(srcChainId, srcContract, sender, to, amount);
         if (still != bytes32(0)) revert StillMatches(still);
         delete heldBy[tid];
         emit Cleared(tid);
         airlock.unhold(tid);
+    }
+
+    /// BridgeAirlock.transferId, computed here (no external call before the state change; the test checks they agree).
+    function _transferId(uint256 srcChainId, address srcContract, uint256 srcNonce, address sender, address to, uint256 amount) private pure returns (bytes32) {
+        return keccak256(abi.encode(srcChainId, srcContract, srcNonce, sender, to, amount));
     }
 
     function _active(bytes32 id) private view returns (bool) {
@@ -162,8 +167,8 @@ contract SaphanImmune {
     }
 
     function _quorum(bytes32 d, bytes[] calldata sigs) private view {
-        address last;
-        uint256 n;
+        address last = address(0);
+        uint256 n = 0;
         for (uint256 i = 0; i < sigs.length; i++) {
             address s = _recover(d, sigs[i]);
             if (s <= last || !isReporter[s]) revert BadReport();
