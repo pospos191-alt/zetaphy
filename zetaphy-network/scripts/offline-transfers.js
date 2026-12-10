@@ -7,6 +7,7 @@
 //                                                                                 [อ่าน] sign with no internet: prints ZOTX1:…
 //   node scripts/offline-transfers.js 3 <ZOTX1:… | file>                          [เปลี่ยนเชน] send it (anyone online)
 //   node scripts/offline-transfers.js check <ZOTX1:… | file>                      [อ่าน] what step 3 would do
+//   node scripts/offline-transfers.js claim                                       [เปลี่ยนเชน] ZTPHY someone else sent to you
 //   node scripts/offline-transfers.js vault                                       [อ่าน] the vault key and what it holds
 //   node scripts/offline-transfers.js deploy [--send yes]                         [เปลี่ยนเชน] the owner, once per chain
 //   node scripts/offline-transfers.js verify                                      [อ่าน] the deployment on chain
@@ -67,8 +68,8 @@ async function main(argv) {
     return;
   }
 
-  if (!['1', '3', 'check', 'vault', 'deploy', 'verify'].includes(cmd)) { // help, no network
-    say(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  if (!['1', '3', 'check', 'claim', 'vault', 'deploy', 'verify'].includes(cmd)) { // help, no network
+    say(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 19).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
     return;
   }
   const provider = new JsonRpcProvider(process.env.ZETAPHY_RPC || 'https://rpc.sawasdeecoin.com', undefined, { staticNetwork: true });
@@ -121,6 +122,12 @@ async function main(argv) {
     const tx = await c.fill(k.publicKey, token, amount, { value });
     await tx.wait();
     say(`filled vault ${k.keyHash}: ${o.ztphy ?? 0} ZTPHY${o.token ? ` + ${o.amount} of ${token}` : ''} (tx ${tx.hash}). Next: step 2, offline.`);
+  } else if (cmd === 'claim') {
+    const w = await wallet(), c = ot(w), owed = await c.owed(w.address);
+    if (owed === 0n) { say(`nothing owed to ${w.address}`); return; }
+    const tx = await c.claim();
+    await tx.wait();
+    say(`claimed ${formatUnits(owed, 18)} ZTPHY to ${w.address} (tx ${tx.hash})`);
   } else if (cmd === '3' || cmd === 'check') {
     const s = readTransfer(o._[1]), c = ot();
     if (getAddress(s.contract) !== getAddress(rec.address) || BigInt(s.chainId) !== BigInt(chainId)) throw new Error('signed for another chain or contract');
@@ -133,7 +140,8 @@ async function main(argv) {
     if (cmd === '3') {
       const tx = await ot(await wallet()).send(...pqSendArgs(s));
       await tx.wait();
-      say(`sent: ${t.amount} (raw) to ${t.to}; fee ${formatUnits(t.fee, 18)} ZTPHY to you (tx ${tx.hash})`);
+      const waits = t.token === NATIVE && getAddress(t.to) !== getAddress(await (await wallet()).getAddress());
+      say(`sent: ${t.amount} (raw) to ${t.to}; fee ${formatUnits(t.fee, 18)} ZTPHY to you (tx ${tx.hash})${waits ? '. The receiver runs `claim` to take the ZTPHY.' : ''}`);
     }
   }
 }

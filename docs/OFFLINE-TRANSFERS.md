@@ -2,7 +2,7 @@
 
 *Thai: [OFFLINE-TRANSFERS.th.md](OFFLINE-TRANSFERS.th.md)*
 
-**Status (2026-12-10):** the contract is `zetaphy-network/contracts/ZetaphyOfflineTransfers.sol` and has 8 tests (`test/offlinetransfers.test.js`). It is **not deployed** and **not externally audited**. ZETAPHY has one validator. Try it on the testnet first.
+**Status (2026-12-10):** the contract is `zetaphy-network/contracts/ZetaphyOfflineTransfers.sol` and has 9 tests (`test/offlinetransfers.test.js`). It is **not deployed** and **not externally audited**. ZETAPHY has one validator. Try it on the testnet first.
 
 ## The 3 steps
 
@@ -20,6 +20,7 @@ node scripts/offline-transfers.js 3 transfer-123.txt
 
 - To take money out, use step 2 to yourself, then step 3.
 - To cancel a signed transfer, sign another one with the same nonce (for example to yourself) and send it first.
+- Native ZTPHY sent by someone else waits for the receiver, who runs `claim`. When the receiver sends the transfer itself, it is paid at once. ZTPHY is only ever sent to whoever calls the contract, so a receiver that refuses ZTPHY cannot block a batch.
 - A shop can send everything it collected at once with `sendBatch` (up to 20, all or nothing).
 
 ## Any coin, fee in ZTPHY
@@ -27,7 +28,8 @@ node scripts/offline-transfers.js 3 transfer-123.txt
 The amount can be:
 - native ZTPHY
 - any ERC-20 on ZETAPHY, including tokens that return nothing (USDT-style)
-- fee-on-transfer tokens, which are credited with what actually arrived
+
+Fee-on-transfer tokens are refused at fill, so the vault never shows more than it holds.
 
 The fee is always native ZTPHY from the vault. Whoever sends the transaction pays only gas and earns the fee. That person cannot change the receiver, the amount or the fee: any change breaks the signature.
 
