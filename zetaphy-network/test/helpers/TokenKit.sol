@@ -93,3 +93,10 @@ contract KitThreats {
     function setHeld(address who, bool h) external { held[who] = h; }
     function isContractHeld(address who) external view returns (bool, uint8) { return (held[who], held[who] ? 1 : 0); }
 }
+
+/// ThreatRegistry stand-in with the real view's shape: isContractFlagged(who) as set here.
+contract KitFlags {
+    mapping(address => bool) public flagged;
+    function setFlagged(address who, bool f) external { flagged[who] = f; }
+    function isContractFlagged(address who) external view returns (bool, uint8) { return (flagged[who], flagged[who] ? 2 : 0); }
+}

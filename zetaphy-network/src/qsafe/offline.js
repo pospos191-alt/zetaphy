@@ -158,3 +158,80 @@ export function decodePQOrder(text) {
   const order = normOrder(Object.fromEntries(ORDER_KEYS.map((k, i) => [k, j.o[i]])));
   return { chainId: BigInt(j.c), contract: getAddress(j.k), order, publicKey: hexlify(j.p), sig: hexlify(j.s) };
 }
+
+// ---------------------------------------------------------------- transfers (contracts/ZetaphyOfflineTransfers.sol):
+// any coin, fee in ZTPHY, 3 steps. 1 fill(publicKey, token, amount) online; 2 signPQTransfer offline;
+// 3 send(...pqSendArgs(signed)) by whoever is online. docs/OFFLINE-TRANSFERS.md.
+
+export const PQ_TRANSFER_PREFIX = 'ZOTX1:';
+const TRANSFER_KEYS = ['key', 'token', 'to', 'amount', 'fee', 'nonce', 'deadline'];
+
+const normTransfer = (t) => {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(String(t.key))) throw new Error('key: not a bytes32');
+  const n = {
+    key: String(t.key).toLowerCase(), token: getAddress(t.token ?? NATIVE), to: getAddress(t.to),
+    amount: u256(t.amount, 'amount'), fee: u256(t.fee ?? 0n, 'fee'), nonce: u256(t.nonce, 'nonce'), deadline: u256(t.deadline, 'deadline'),
+  };
+  if (n.amount === 0n) throw new Error('amount: must be more than 0');
+  if (n.to === NATIVE) throw new Error('to: the zero address');
+  return n;
+};
+
+/** ZetaphyOfflineTransfers.transferDigest: what the vault's ML-DSA-44 key signs. */
+export function pqTransferDigest({ chainId, contract }, t) {
+  const n = normTransfer(t);
+  return keccak256(abi.encode(
+    ['string', 'uint256', 'address', 'bytes32', 'address', 'address', 'uint256', 'uint256', 'uint256', 'uint256'],
+    ['ZETAPHY OfflineTransfers v1', BigInt(chainId), getAddress(contract), ...TRANSFER_KEYS.map((k) => n[k])]));
+}
+
+/**
+ * Step 2, offline. key: src/pq.js pqFromSeed(seed). t: { token (default native ZTPHY), to, amount, fee, nonce, deadline };
+ * the vault key is taken from the signing key. Returns { chainId, contract, transfer, publicKey, sig }.
+ */
+export function signPQTransfer(key, ctx, t) {
+  const n = normTransfer({ ...t, key: pqKeyHash(key.publicKey) });
+  return { chainId: BigInt(ctx.chainId), contract: getAddress(ctx.contract), transfer: n, publicKey: hexlify(key.publicKey), sig: key.sign(pqTransferDigest(ctx, n)) };
+}
+
+/**
+ * The receiver's offline check. vault (optional, as last seen on chain): { ztphy, token } balances of the vault
+ * (held(key, 0) and held(key, token)); used: whether the nonce was already spent (isNonceUsed), if known.
+ * Returns { ok, reason }. Being ok offline is a signed promise; the money moves only when the transfer is sent.
+ */
+export function checkPQTransfer(signed, { vault, used, now = Math.floor(Date.now() / 1000), chainId, contract } = {}) {
+  const no = (reason) => ({ ok: false, reason });
+  if (chainId != null && BigInt(chainId) !== BigInt(signed.chainId)) return no('another chain');
+  if (contract && getAddress(contract) !== getAddress(signed.contract)) return no('another contract');
+  let t;
+  try { t = normTransfer(signed.transfer); } catch (e) { return no(`bad transfer (${e.message})`); }
+  if (BigInt(now) > t.deadline) return no('expired');
+  if (used) return no('nonce already used');
+  if (pqKeyHash(signed.publicKey).toLowerCase() !== t.key) return no('not the vault\'s key');
+  if (!pqVerify(pqTransferDigest(signed, t), signed.publicKey, signed.sig)) return no('bad signature');
+  if (vault) {
+    const z = BigInt(vault.ztphy ?? 0), tok = BigInt(vault.token ?? 0);
+    if (t.token === NATIVE ? z < t.fee + t.amount : z < t.fee) return no('not enough ZTPHY in the vault');
+    if (t.token !== NATIVE && tok < t.amount) return no('not enough of the token in the vault');
+  }
+  return { ok: true, reason: vault ? 'ok: send it as soon as you are online' : 'signature valid (vault not checked)' };
+}
+
+/** The Transfer tuple in the contract's field order. */
+export const pqTransferTuple = (t) => { const n = normTransfer(t); return TRANSFER_KEYS.map((k) => n[k]); };
+/** send(t, pk, sig) arguments. */
+export const pqSendArgs = (signed) => [pqTransferTuple(signed.transfer), signed.publicKey, signed.sig];
+/** sendBatch(ts, pks, sigs) arguments. */
+export const pqSendBatchArgs = (list) => [list.map((s) => pqTransferTuple(s.transfer)), list.map((s) => s.publicKey), list.map((s) => s.sig)];
+
+export function encodePQTransfer(signed) {
+  return PQ_TRANSFER_PREFIX + b64url(toJson({ c: signed.chainId, k: signed.contract, t: pqTransferTuple(signed.transfer), p: signed.publicKey, s: signed.sig }));
+}
+export function decodePQTransfer(text) {
+  const t = String(text).trim();
+  if (!t.startsWith(PQ_TRANSFER_PREFIX)) throw new Error(`not an offline transfer (${PQ_TRANSFER_PREFIX}…)`);
+  const j = JSON.parse(unb64url(t.slice(PQ_TRANSFER_PREFIX.length)));
+  if (!Array.isArray(j.t) || j.t.length !== TRANSFER_KEYS.length) throw new Error('bad transfer');
+  const transfer = normTransfer(Object.fromEntries(TRANSFER_KEYS.map((k, i) => [k, j.t[i]])));
+  return { chainId: BigInt(j.c), contract: getAddress(j.k), transfer, publicKey: hexlify(j.p), sig: hexlify(j.s) };
+}
