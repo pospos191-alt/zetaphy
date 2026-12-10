@@ -1,0 +1,40 @@
+# Open a listing pull request for SWD Audit on another project's list (integrations/swd-mcp/external-prs/).
+# Manual only. Dry run by default (shows the one line it would add). Untick dry_run to open the PR from the owner's
+# account. Needs the repository secret EXTERNAL_PR_TOKEN: a GitHub classic token of the owner with only the
+# "public_repo" scope and a short expiry (it forks the list and opens the PR). It is passed only to the last step.
+name: external-prs
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which list (see integrations/swd-mcp/external-prs/targets.json)"
+        type: choice
+        options: [awesome-solana-ai]
+        default: awesome-solana-ai
+      dry_run:
+        description: "Dry run (show the change only)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Show the change
+        run: node integrations/swd-mcp/external-prs/open-pr.mjs "${{ inputs.target }}" --dry-run
+      - name: Open the pull request
+        if: ${{ !inputs.dry_run }}
+        env:
+          EXTERNAL_PR_TOKEN: ${{ secrets.EXTERNAL_PR_TOKEN }}
+        run: node integrations/swd-mcp/external-prs/open-pr.mjs "${{ inputs.target }}"
