@@ -1,0 +1,13 @@
+[
+  {
+    "id": "awesome-solana-ai",
+    "repo": "solana-foundation/awesome-solana-ai",
+    "file": "README.md",
+    "insertBefore": "## Learning Resources",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "- [SWD Audit MCP](https://swd-zetaphy.sawasdeecoin.com/developers) - Free, keyless remote MCP server that audits Solana tokens and contracts (and 13 other chains) for owner powers and sell traps, and checks transactions for scam patterns; results are signed and verifiable.",
+    "branch": "add-swd-audit-mcp",
+    "title": "Add SWD Audit MCP (token and transaction risk checks for agents)",
+    "body": "Adds **SWD Audit MCP** to Developer Tools.\n\n- Remote MCP endpoint (Streamable HTTP, no API key): https://swd-zetaphy.sawasdeecoin.com/api/mcp\n- Listed in the official MCP Registry as `io.github.pospos191-alt/swd-audit`\n- Read-only tools: `swd_audit_contract`, `swd_check_transaction`, `swd_token_info`, `swd_swap_quote`, `swd_info`\n- Results carry an ML-DSA-44 + Ed25519 attestation that can be verified offline\n- Public accuracy benchmark (dataset + code): https://swd-zetaphy.sawasdeecoin.com/audit/accuracy\n- Source (MIT integrations): https://github.com/pospos191-alt/zetaphy/tree/main/integrations/swd-mcp\n\nThis is a developer tool, not a token promotion."
+  }
+]
