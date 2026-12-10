@@ -455,8 +455,11 @@ export function relayerWhitelist(cfg, state) {
   if (!names.length) routeOf(cfg, state, 'base'); // throws: nothing deployed
   return names.flatMap((n) => {
     const R = route(cfg, n), r = deployedRoute(cfg, state, n);
+    const oracle = state?.steps?.[`neuro-oracle-${n}`];
     return [{ originDomain: cfg.zetaphy.domain, senderAddress: bytes32(r.vault), destinationDomain: R.domain },
-      { originDomain: R.domain, senderAddress: bytes32(r.synthetic), destinationDomain: cfg.zetaphy.domain }];
+      { originDomain: R.domain, senderAddress: bytes32(r.synthetic), destinationDomain: cfg.zetaphy.domain },
+      // Neuro Oracle (scripts/neuro-oracle-mainnet.js): ZETAPHY's NeuroOracleSender -> the receiver on this chain
+      ...(oracle?.oracle && oracle?.sender ? [{ originDomain: cfg.zetaphy.domain, senderAddress: bytes32(oracle.sender), destinationDomain: R.domain }] : [])];
   });
 }
 
