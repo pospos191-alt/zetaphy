@@ -78,7 +78,7 @@
 | A9 | mcp.so | K10 | คอมเมนต์ใน issue ที่เปิดอยู่ https://github.com/chatmcp/mcpso/issues/1 ("Submit Your MCP Servers here") หรือกดปุ่ม Submit บนเว็บ | ฟรี | issue ยังเปิด มีคอมเมนต์ล่าสุด 2026-12-08 | **ต้องทำ** |
 | A10 | PulseMCP | K10 | หน้า submit บอกว่า **หยุดรับชั่วคราว** และจะดึงเซิร์ฟเวอร์จาก MCP Registry ทางการเอง | ฟรี | มาจากผลค้นหา ยังไม่ได้ยืนยัน | **น่าจะขึ้นเอง** (ผ่าน A1) ตรวจที่ pulsemcp.com ภายหลัง |
 | A11 | MobinX/awesome-mcp-list | K10 | PR แก้ `README.md` หมวด **💰 Finance & Fintech** เพิ่มหนึ่งบรรทัดตามแม่แบบของเขา | ฟรี | เคลื่อนไหว (2026-12-04) ต้องมี repo สาธารณะบน GitHub | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
-| A12 | toolsdk-ai/awesome-mcp-registry | K10 | PR เพิ่มไฟล์เดียว `packages/security/zetaphy-neuro.json` (ห้ามแก้ README) | ฟรี แต่ CONTRIBUTING ขอให้ผู้ยื่น **กดดาว repo ของเขา** ก่อน | เคลื่อนไหว (2026-12-07) | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| A12 | toolsdk-ai/awesome-mcp-registry | K10 | PR เพิ่มไฟล์เดียว `packages/security/zetaphy-neuro.json` (ห้ามแก้ README) | ฟรี แต่ CONTRIBUTING ขอให้ผู้ยื่น **กดดาว repo ของเขา** ก่อน | เคลื่อนไหว (2026-12-07) | **ลงรายการแล้ว** (PR #1911 merge แล้ว 2026-12-09) |
 | A13 | royyannick/awesome-blockchain-mcps | K10 | PR แก้ `README.md` หมวด **🔍 Blockchain Analytics & Security MCPs** | ฟรี | เคลื่อนไหว (2026-03-17) | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 | A14 | ahmet/awesome-web3 หมวด AI & LLM & MCP | K10 | PR แก้ `README.md` หมวด **AI & LLM & MCP** เรียงตามตัวอักษร **ลิงก์เดียวต่อ PR** ชื่อ PR `Add ZETAPHY Neuro MCP` | ฟรี | เคลื่อนไหว (2026-11-30) | **เปิดอยู่** (เปิด PR #981 แล้ว 2026-12-08) |
 | A15 | thejaypee/awesome-onchain-agents | K10 | PR แก้ `README.md` หมวด **MCP Servers** (บล็อก `###`) หนึ่ง PR ต่อหนึ่งรายการ รับเฉพาะเครื่องมือในระบบนิเวศ Ethereum | ฟรี | คอมมิตล่าสุด 2026-02-28 | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
@@ -233,7 +233,7 @@ ZETAPHY:
 
 | ID | ปลายทาง | แสดงความสามารถ | วิธีและ URL | ค่าใช้จ่าย | ความเคลื่อนไหว / กติกาที่ตรวจ | สถานะ |
 |---|---|---|---|---|---|---|
-| D1 | saeidshirazi/Awesome-Smart-Contract-Security | K6, K8 | PR แก้ `README.md` หมวด **Tools → Runtime Monitoring & Scam Detection** | ฟรี | เคลื่อนไหว (2026-11-29) หมวดนี้รับตัวตรวจโทเคนที่ใช้ฟรี | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
+| D1 | saeidshirazi/Awesome-Smart-Contract-Security | K6, K8 | PR แก้ `README.md` หมวด **Tools → Runtime Monitoring & Scam Detection** | ฟรี | เคลื่อนไหว (2026-11-29) หมวดนี้รับตัวตรวจโทเคนที่ใช้ฟรี | **ผู้ดูแลปิดโดยไม่มีความเห็น** (2026-12-08) ไม่ยื่นซ้ำ |
 | D2 | ahmet/awesome-web3 หมวด Risk Management | K6 (หรือ K12 เมื่อขึ้นสโตร์แล้ว) | PR หมวด **Risk Management** ลิงก์เดียวต่อ PR | ฟรี | เคลื่อนไหว (2026-11-30) | **เปิดอยู่** (เปิด PR #982 แล้ว 2026-12-08) |
 | D3 | Quillhash/Web3-Security-Tools หมวด Rug Checker Tools | K6 | PR แก้ `README.md` หมวด **Rug Checker Tools** | ฟรี | เคลื่อนไหว (2026-08-25) README: "you can create a pull request" | **เปิดอยู่** (เปิด PR แล้ว 2026-12-08) |
 | D4 | Quillhash/Web3-Security-Tools หมวด Browser Extensions | K12 | repo เดิม หมวด **Browser Extensions** (แยก PR) | ฟรี | เหมือนข้างบน | **ยังไม่เข้าเกณฑ์** (ต้องมีลิงก์สโตร์ก่อน: G1–G3) |

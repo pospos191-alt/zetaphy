@@ -80,7 +80,7 @@ Contact for every form: `zetaphy.chain@sawasdeecoin.com`. Logo: https://app.sawa
 | A9 | mcp.so | K10 | Comment on the open issue https://github.com/chatmcp/mcpso/issues/1 ("Submit Your MCP Servers here"), or the site's Submit button | free | Issue open, comments as recent as 2026-12-08 | **to do** |
 | A10 | PulseMCP | K10 | Submit page says submissions are **paused** and that it picks up servers from the Official MCP Registry | free | From search results; not verified | **probably automatic** (via A1); check pulsemcp.com later |
 | A11 | MobinX/awesome-mcp-list | K10 | PR to `README.md`, section **💰 Finance & Fintech**, exactly one bullet in their template | free | Active (2026-12-04). Requires a public GitHub repo | **open** (PR opened 2026-12-08) |
-| A12 | toolsdk-ai/awesome-mcp-registry | K10 | PR adding one file `packages/security/zetaphy-neuro.json` (do not edit README) | free, but CONTRIBUTING asks the submitter to **star their repo** first | Active (2026-12-07) | **open** (PR opened 2026-12-08) |
+| A12 | toolsdk-ai/awesome-mcp-registry | K10 | PR adding one file `packages/security/zetaphy-neuro.json` (do not edit README) | free, but CONTRIBUTING asks the submitter to **star their repo** first | Active (2026-12-07) | **listed** (PR #1911 merged 2026-12-09) |
 | A13 | royyannick/awesome-blockchain-mcps | K10 | PR to `README.md`, section **🔍 Blockchain Analytics & Security MCPs** | free | Active (2026-03-17) | **open** (PR opened 2026-12-08) |
 | A14 | ahmet/awesome-web3, section AI & LLM & MCP | K10 | PR to `README.md`, section **AI & LLM & MCP**, alphabetical; **one link per PR**; title `Add ZETAPHY Neuro MCP` | free | Active (2026-11-30) | **open** (PR #981 opened 2026-12-08) |
 | A15 | thejaypee/awesome-onchain-agents | K10 | PR to `README.md`, section **MCP Servers** (a `###` block); one PR per item; Ethereum-ecosystem tools only | free | Last commit 2026-02-28 | **open** (PR opened 2026-12-08) |
@@ -235,7 +235,7 @@ PR title `Add ZETAPHY to Blockchains`. PR body: one sentence on what the page is
 
 | ID | Target | Showcases | Method and URL | Cost | Activity / rules checked | Status |
 |---|---|---|---|---|---|---|
-| D1 | saeidshirazi/Awesome-Smart-Contract-Security | K6, K8 | PR to `README.md`, section **Tools → Runtime Monitoring & Scam Detection** | free | Active (2026-11-29). The section takes free token checkers | **open** (PR opened 2026-12-08) |
+| D1 | saeidshirazi/Awesome-Smart-Contract-Security | K6, K8 | PR to `README.md`, section **Tools → Runtime Monitoring & Scam Detection** | free | Active (2026-11-29). The section takes free token checkers | **closed without a comment** by the maintainer (2026-12-08); do not resubmit |
 | D2 | ahmet/awesome-web3, section Risk Management | K6 (or K12 once in a store) | PR, section **Risk Management**; one link per PR | free | Active (2026-11-30) | **open** (PR #982 opened 2026-12-08) |
 | D3 | Quillhash/Web3-Security-Tools, Rug Checker Tools | K6 | PR to `README.md`, section **Rug Checker Tools** | free | Active (2026-08-25). README: "you can create a pull request" | **open** (PR opened 2026-12-08) |
 | D4 | Quillhash/Web3-Security-Tools, Browser Extensions | K12 | Same repo, section **Browser Extensions** (separate PR) | free | Same | **not eligible yet** (needs a store link: G1–G3) |
