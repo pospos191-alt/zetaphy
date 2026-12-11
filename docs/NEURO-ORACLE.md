@@ -13,13 +13,13 @@ server: you cannot re-check the answer, and a contract cannot read it. Here:
 - the flag and its reason are on-chain, so a contract can refuse a token in the same transaction;
 - a mistaken flag has a hold window before it is enforced, and can be cleared on appeal.
 
-## Status (2026-12-10)
+## Status (2026-12-11)
 
 | Part | Where | State |
 |---|---|---|
-| NeuroOracleSender | ZETAPHY `0xbf783121F375a27bB724f7D69CA2e58b14204f7A` | deployed 2026-11-29, governance: the ZETAPHY timelock, **no receiver yet** |
-| NeuroOracle (receiver) | BNB Chain, Base | contract and tests done (`zetaphy-network/contracts/NeuroOracle.sol`); **not deployed on mainnet** |
-| Mainnet deploy tool | `zetaphy-network/scripts/neuro-oracle-mainnet.js` | new, tested, dry run only |
+| NeuroOracleSender | ZETAPHY `0xbf783121F375a27bB724f7D69CA2e58b14204f7A` | deployed 2026-11-29, governance: the ZETAPHY timelock; receivers set by proposal #13 (**voting**, then a 48 h delay) |
+| NeuroOracle (receiver) | BNB Chain, Base | **deployed 2026-12-11** at `0x8BFDe682B89e8BD085A896Eeb8E1bdA7341a74ea` on both chains (BNB tx `0x863e6af8…62b4`, Base tx `0xa282ac90…efcef`); `verify` ok on both. Receives nothing until #13 is executed |
+| Mainnet deploy tool | `zetaphy-network/scripts/neuro-oracle-mainnet.js` | used for the 2026-12-11 deploy; record in `zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state.json` |
 | Integrator kit | `zetaphy-sdk/contracts/INeuroOracle.sol`, `NeuroGuarded.sol` | new, tested |
 
 Honest limits:
@@ -78,7 +78,8 @@ without `--send yes`.
 5. [เปลี่ยนไฟล์] Write the proposal:
    `node scripts/neuro-oracle-mainnet.js proposal > ../zetaphy-chain/proposals/neuro-oracle.json`
    This adds no new signer and moves no funds: the ZETAPHY timelock schedules `setReceiver`, one per chain.
-6. [เปลี่ยนเชน] The validator submits the proposal and votes (`gov.sh`, as for earlier proposals). After it passes
+6. [เปลี่ยนเชน] The validator submits the proposal and votes. Its account is quantum-locked, so from the ML-DSA controller:
+   `node cli.js pq native propose <file> --as <operator>` and `pq native vote <id> yes --as <operator>`. After it passes
    and the 48 h delay, anyone executes the printed calldata.
 7. [เปลี่ยนการตั้งค่า] The relayer: `node scripts/saphan-mainnet.js relayer-env` now whitelists sender → chain. Restart
    the relayer with the new `HYP_WHITELIST`.

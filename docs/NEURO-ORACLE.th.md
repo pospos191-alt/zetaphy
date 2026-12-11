@@ -12,13 +12,13 @@
 - ผลตัดสินและเหตุผลอยู่บนเชน สัญญาจึงปฏิเสธเหรียญได้ในธุรกรรมเดียวกัน
 - ถ้าตัดสินผิด มีช่วงพักก่อนบังคับใช้ และยื่นอุทธรณ์ให้ล้างได้
 
-## สถานะ (10 ธ.ค. 2026)
+## สถานะ (11 ธ.ค. 2026)
 
 | ส่วน | อยู่ที่ | สถานะ |
 |---|---|---|
-| NeuroOracleSender | ZETAPHY `0xbf783121F375a27bB724f7D69CA2e58b14204f7A` | deploy แล้ว 29 พ.ย. 2026 governance คือ timelock ของ ZETAPHY **ยังไม่มีตัวรับ** |
-| NeuroOracle (ตัวรับ) | BNB Chain, Base | สัญญาและเทสต์เสร็จแล้ว (`zetaphy-network/contracts/NeuroOracle.sol`) **ยังไม่ deploy บน mainnet** |
-| เครื่องมือ deploy mainnet | `zetaphy-network/scripts/neuro-oracle-mainnet.js` | ใหม่ ผ่านเทสต์ ทดลองแบบไม่ส่งจริงเท่านั้น |
+| NeuroOracleSender | ZETAPHY `0xbf783121F375a27bB724f7D69CA2e58b14204f7A` | deploy แล้ว 29 พ.ย. 2026 governance คือ timelock ของ ZETAPHY ตั้งตัวรับผ่านข้อเสนอ #13 (**กำลังโหวต** แล้วรอ 48 ชม.) |
+| NeuroOracle (ตัวรับ) | BNB Chain, Base | **deploy แล้ว 11 ธ.ค. 2026** ที่ `0x8BFDe682B89e8BD085A896Eeb8E1bdA7341a74ea` ทั้งสองเชน (BNB tx `0x863e6af8…62b4`, Base tx `0xa282ac90…efcef`) `verify` ผ่านทั้งคู่ ยังไม่รับข้อมูลจนกว่า #13 จะ execute |
+| เครื่องมือ deploy mainnet | `zetaphy-network/scripts/neuro-oracle-mainnet.js` | ใช้ deploy เมื่อ 11 ธ.ค. 2026 บันทึกอยู่ใน `zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state.json` |
 | ชุดสำหรับนักพัฒนา | `zetaphy-sdk/contracts/INeuroOracle.sol`, `NeuroGuarded.sol` | ใหม่ ผ่านเทสต์ |
 
 ข้อจำกัดที่ต้องบอกตรงๆ:
@@ -77,7 +77,8 @@ contract MyLaunchpad is NeuroGuarded {
 5. [เปลี่ยนไฟล์] เขียนข้อเสนอ:
    `node scripts/neuro-oracle-mainnet.js proposal > ../zetaphy-chain/proposals/neuro-oracle.json`
    ข้อเสนอนี้ไม่เพิ่มผู้ลงนามใหม่และไม่ย้ายเงิน timelock ของ ZETAPHY แค่ตั้งเวลาเรียก `setReceiver` เชนละครั้ง
-6. [เปลี่ยนเชน] validator ยื่นข้อเสนอและโหวต (`gov.sh` แบบเดียวกับข้อเสนอก่อนหน้า) เมื่อผ่านและพ้นช่วงรอ 48 ชม.
+6. [เปลี่ยนเชน] validator ยื่นข้อเสนอและโหวต บัญชีถูก quantum-lock แล้ว จึงใช้ ML-DSA controller:
+   `node cli.js pq native propose <file> --as <operator>` และ `pq native vote <id> yes --as <operator>` เมื่อผ่านและพ้นช่วงรอ 48 ชม.
    ใครก็ส่ง calldata ที่พิมพ์ออกมาเพื่อ execute ได้
 7. [เปลี่ยนการตั้งค่า] relayer: `node scripts/saphan-mainnet.js relayer-env` จะมีรายการ sender → เชน ใน whitelist แล้ว
    ให้รีสตาร์ท relayer ด้วยค่า `HYP_WHITELIST` ใหม่
