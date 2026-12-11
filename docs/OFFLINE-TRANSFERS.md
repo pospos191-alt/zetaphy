@@ -2,7 +2,7 @@
 
 *Thai: [OFFLINE-TRANSFERS.th.md](OFFLINE-TRANSFERS.th.md)*
 
-**Status (2026-12-10):** the contract is `zetaphy-network/contracts/ZetaphyOfflineTransfers.sol` and has 9 tests (`test/offlinetransfers.test.js`). It is **not deployed** and **not externally audited**. ZETAPHY has one validator. Try it on the testnet first.
+**Status (2026-12-11):** the contract is `zetaphy-network/contracts/ZetaphyOfflineTransfers.sol` and has 9 tests (`test/offlinetransfers.test.js`). It is **deployed on mainnet 3659** at `0x3F1b684A7dabA92B2a3Eb58411fD76Ff3B93BF99` (tx `0x27d6…f6c6`, record `zetaphy-network/deployments/offline-transfers-3659.json`; `verify` passed: code, `threats()` = ThreatRegistry, ML-DSA-44 precompile). It is **not externally audited**, and ZETAPHY has one validator. The testnet was shut down on 2026-11-14, so it was never tried there. Start with small amounts.
 
 ## The 3 steps
 

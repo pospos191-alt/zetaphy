@@ -2,7 +2,7 @@
 
 *English: [OFFLINE-TRANSFERS.md](OFFLINE-TRANSFERS.md)*
 
-**สถานะ (2026-12-10):** สัญญาคือ `zetaphy-network/contracts/ZetaphyOfflineTransfers.sol` มีเทสต์ 9 ชุด (`test/offlinetransfers.test.js`) **ยังไม่ได้ deploy** และ**ยังไม่มีการตรวจสอบจากภายนอก** ZETAPHY มี validator ตัวเดียว ควรลองบน testnet ก่อน
+**สถานะ (2026-12-11):** สัญญาคือ `zetaphy-network/contracts/ZetaphyOfflineTransfers.sol` มีเทสต์ 9 ชุด (`test/offlinetransfers.test.js`) **deploy บน mainnet 3659 แล้ว** ที่ `0x3F1b684A7dabA92B2a3Eb58411fD76Ff3B93BF99` (tx `0x27d6…f6c6` บันทึกใน `zetaphy-network/deployments/offline-transfers-3659.json` ผ่าน `verify` แล้ว: มีโค้ด, `threats()` = ThreatRegistry, precompile ML-DSA-44) **ยังไม่มีการตรวจสอบจากภายนอก** และ ZETAPHY มี validator ตัวเดียว testnet ปิดไปตั้งแต่ 2026-11-14 จึงไม่เคยลองบน testnet ควรเริ่มด้วยจำนวนน้อย
 
 ## 3 ขั้นตอน
 
