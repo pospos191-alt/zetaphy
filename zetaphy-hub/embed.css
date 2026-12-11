@@ -78,3 +78,13 @@ html.hub-embed .hub-tip {
   background: #1a2130; border: 1px solid rgba(255, 255, 255, .14); color: var(--hub-text); font: 12.5px/1.55 "Inter", system-ui, "Noto Sans Thai", sans-serif;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45); white-space: pre-line;
 }
+
+/* swap-any.html and p2p.html as modes of the Swap tab: the hub has the title, the language and the mode's name */
+html.hub-embed[data-app="swap-any"] h1, html.hub-embed[data-app="swap-any"] #lang,
+html.hub-embed[data-app="p2p"] h1, html.hub-embed[data-app="p2p"] #lang,
+html.hub-embed[data-app="swap-any"] main > p:last-child, html.hub-embed[data-app="p2p"] main > p:last-child { display: none !important; }
+html.hub-embed[data-app="swap-any"] main, html.hub-embed[data-app="p2p"] main { padding-top: 12px !important; }
+html.hub-embed[data-app="swap-any"] section, html.hub-embed[data-app="p2p"] section,
+html.hub-embed[data-app="swap-any"] .risk, html.hub-embed[data-app="p2p"] .risk { background: var(--hub-card) !important; border-color: var(--hub-line) !important; }
+html.hub-embed[data-app="swap-any"] button, html.hub-embed[data-app="p2p"] button,
+html.hub-embed[data-app="swap-any"] .btn, html.hub-embed[data-app="p2p"] .btn { --btn: var(--hub-accent); border-radius: 21px !important; }
