@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Saphan: ZTPHY between ZETAPHY and other chains</title>
+<meta name="description" content="Move ZTPHY from ZETAPHY to BNB Chain or Base and back through ZETAPHY Saphan: locked on ZETAPHY, minted on the other chain after a delay in which guardians can stop a forged transfer.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/saphan-bridge.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<script type="module" src="saphan-bridge.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Saphan: ZTPHY between ZETAPHY and other chains</h1>
+  <p class="lede" data-t="lede"></p>
+  <div class="risk"><p data-t="risk"></p></div>
+  <p class="state bad" id="notOpen" data-t="notOpen" hidden></p>
+
+  <section id="bridge" hidden>
+    <label for="route" data-t="route"></label>
+    <select id="route"></select>
+    <div class="row" id="dirs">
+      <button type="button" id="dirOut"></button>
+      <button type="button" class="ghost" id="dirBack"></button>
+    </div>
+    <h2 data-t="status"></h2>
+    <p class="state" id="statusState" role="status"></p>
+    <ul id="statusList"></ul>
+  </section>
+
+  <section id="walletBox" hidden>
+    <div class="row" id="wallets"></div>
+    <div id="inapp" hidden><p class="note" data-t="noWallet"></p><div class="row" id="inappLinks"></div></div>
+    <p class="note mono" id="me"></p>
+    <label for="amount" data-t="amount"></label>
+    <input id="amount" inputmode="decimal" autocomplete="off" placeholder="1">
+    <p class="note" id="bal"></p>
+    <label for="to" data-t="to"></label>
+    <input id="to" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <p class="note" id="fee"></p>
+    <p class="row"><button type="button" id="send" data-t="send"></button></p>
+    <p class="state" id="txState" role="status"></p>
+    <p id="done" hidden><span data-t="sent"></span> <a id="txLink" href="#" target="_blank" rel="noopener noreferrer" data-t="explorer"></a></p>
+  </section>
+
+  <section id="mineBox" hidden>
+    <h2 data-t="mine"></h2>
+    <p class="row"><button type="button" class="ghost" id="refresh" data-t="refresh"></button></p>
+    <div id="list"></div>
+  </section>
+
+  <p><a href="https://github.com/pospos191-alt/zetaphy/blob/main/docs/SAPHAN-MAINNET.md" target="_blank" rel="noopener noreferrer" data-t="docs"></a> · <a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>
