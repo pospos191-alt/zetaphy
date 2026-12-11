@@ -46,6 +46,19 @@ const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 // line equal to afterLine (alphabetical spot inside a section). entry may hold several lines ("\n").
 function withEntry(text) {
   const lines = text.split("\n");
+  // appendAfterLastPrefix: inside the section that starts at afterLine (up to the next "## " heading), the entry goes
+  // after the last line starting with that text (end of a table "|" or of a list "- [").
+  if (t.appendAfterLastPrefix) {
+    const from = lines.findIndex((l) => l.includes(t.afterLine));
+    if (from < 0) return null;
+    let end = lines.findIndex((l, i) => i > from && l.startsWith("## "));
+    if (end < 0) end = lines.length;
+    let last = -1;
+    for (let i = from + 1; i < end; i++) if (lines[i].startsWith(t.appendAfterLastPrefix)) last = i;
+    if (last < 0) return null;
+    lines.splice(last + 1, 0, ...t.entry.split("\n"));
+    return lines.join("\n");
+  }
   if (t.insertBeforePrefix) {
     const from = t.afterLine ? lines.findIndex((l) => l.includes(t.afterLine)) : 0;
     if (from < 0) return null;
@@ -73,10 +86,10 @@ if (current.includes(t.skipIfContains)) {
 }
 const next = withEntry(current);
 if (next === null) {
-  console.log(`::error::anchor "${t.insertBefore || t.insertBeforePrefix}" not found in ${t.repo}/${t.file} — the list changed; update targets.json`);
+  console.log(`::error::anchor "${t.insertBefore || t.insertBeforePrefix || t.appendAfterLastPrefix}" not found in ${t.repo}/${t.file} — the list changed; update targets.json`);
   process.exit(1);
 }
-console.log(`${t.repo}: adds before "${t.insertBefore || t.insertBeforePrefix}":\n${t.entry}`);
+console.log(`${t.repo}: adds before "${t.insertBefore || t.insertBeforePrefix || t.appendAfterLastPrefix}":\n${t.entry}`);
 if (dry) process.exit(0);
 if (!TOKEN) {
   console.log("::error::add the repository secret EXTERNAL_PR_TOKEN first");
