@@ -10,7 +10,7 @@ on:
       target:
         description: "Which list (see integrations/swd-mcp/external-prs/targets.json)"
         type: choice
-        options: [awesome-solana-ai]
+        options: [awesome-solana-ai, awesome-remote-mcp-servers]
         default: awesome-solana-ai
       dry_run:
         description: "Dry run (show the change only)"

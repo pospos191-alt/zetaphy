@@ -41,14 +41,24 @@ const api = async (path, init = {}) => {
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 
-// Insert the entry after the last non-blank line above the anchor heading.
+// insertBefore: the entry goes after the last non-blank line above that heading (end of a section).
+// insertBeforePrefix: the entry goes right above the first line starting with that text, searched only after the
+// line equal to afterLine (alphabetical spot inside a section). entry may hold several lines ("\n").
 function withEntry(text) {
   const lines = text.split("\n");
+  if (t.insertBeforePrefix) {
+    const from = t.afterLine ? lines.findIndex((l) => l.includes(t.afterLine)) : 0;
+    if (from < 0) return null;
+    const at = lines.findIndex((l, i) => i > from && l.startsWith(t.insertBeforePrefix));
+    if (at < 0) return null;
+    lines.splice(at, 0, ...t.entry.split("\n"));
+    return lines.join("\n");
+  }
   const at = lines.findIndex((l) => l.trim() === t.insertBefore);
   if (at < 0) return null;
   let i = at - 1;
   while (i >= 0 && lines[i].trim() === "") i--;
-  lines.splice(i + 1, 0, t.entry);
+  lines.splice(i + 1, 0, ...t.entry.split("\n"));
   return lines.join("\n");
 }
 
@@ -63,10 +73,10 @@ if (current.includes(t.skipIfContains)) {
 }
 const next = withEntry(current);
 if (next === null) {
-  console.log(`::error::anchor "${t.insertBefore}" not found in ${t.repo}/${t.file} — the list changed; update targets.json`);
+  console.log(`::error::anchor "${t.insertBefore || t.insertBeforePrefix}" not found in ${t.repo}/${t.file} — the list changed; update targets.json`);
   process.exit(1);
 }
-console.log(`${t.repo}: adds before "${t.insertBefore}":\n${t.entry}`);
+console.log(`${t.repo}: adds before "${t.insertBefore || t.insertBeforePrefix}":\n${t.entry}`);
 if (dry) process.exit(0);
 if (!TOKEN) {
   console.log("::error::add the repository secret EXTERNAL_PR_TOKEN first");
@@ -79,6 +89,9 @@ if (open.data?.length) {
   console.log(`skip: PR already open: ${open.data[0].html_url}`);
   process.exit(0);
 }
+
+// some lists only merge PRs from accounts that starred them (the list's own rule)
+if (t.star) await api(`/user/starred/${t.repo}`, { method: "PUT" });
 
 // fork (returns the existing fork when there is one), then wait until it answers
 const fork = (await api(`/repos/${t.repo}/forks`, { method: "POST", body: JSON.stringify({ default_branch_only: true }) })).data;
