@@ -10,7 +10,7 @@ on:
       target:
         description: "Which list (see integrations/swd-mcp/external-prs/targets.json)"
         type: choice
-        options: [awesome-solana-ai, awesome-remote-mcp-servers]
+        options: [awesome-solana-ai, awesome-remote-mcp-servers, crypto-tools-directory, tensorblock-mcp]
         default: awesome-solana-ai
       dry_run:
         description: "Dry run (show the change only)"

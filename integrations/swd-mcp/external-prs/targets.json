@@ -22,5 +22,29 @@
     "branch": "add-swd-audit",
     "title": "Add SWD Audit (Security)",
     "body": "Adds **SWD Audit** to Security.\n\n- Endpoint (Streamable HTTP, no auth): `https://swd-zetaphy.sawasdeecoin.com/api/mcp` — answers `initialize`; tools: `swd_audit_contract`, `swd_check_transaction`, `swd_token_info`, `swd_swap_quote`, `swd_info`\n- Glama connector: https://glama.ai/mcp/connectors/io.github.pospos191-alt/swd-audit\n- Backlink to the Glama listing on our site: https://swd-zetaphy.sawasdeecoin.com/developers\n- Also in the MCP Registry as `io.github.pospos191-alt/swd-audit`\n\nPlaced alphabetically in Security (after Solana Pulse)."
+  },
+  {
+    "id": "crypto-tools-directory",
+    "repo": "CryptoToolsDirectory/Awesome-Crypto-Tools-Directory",
+    "file": "README.md",
+    "afterLine": "## 🚨 Crypto Scam & Abuse Detectors",
+    "appendAfterLastPrefix": "|",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "| [SWD Audit](https://swd-zetaphy.sawasdeecoin.com/audit) | — | Token + transaction scanner | Checking a token or transaction before you buy or sign | Free, no login; Solana + 13 more chains; mint, freeze, blacklist, fee and upgrade powers; buy/sell simulation; signed results; public accuracy benchmark |",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit to Crypto Scam & Abuse Detectors",
+    "body": "Adds **SWD Audit** to **Crypto Scam & Abuse Detectors** (one tool, one row, same columns).\n\nWhat it does: paste a token, contract or transaction; it reports what the owner can do (mint, freeze, blacklist, pause, change fees, upgrade), simulates a buy and a sell, and signs the result (ML-DSA-44 + Ed25519) so it can be verified. Free, no login. Solana plus 13 other chains.\n\n- Tool: https://swd-zetaphy.sawasdeecoin.com/audit\n- Public accuracy benchmark (dataset + code): https://swd-zetaphy.sawasdeecoin.com/audit/accuracy\n\nNot scored on cryptotoolsdirectory.com yet, so the score cell is left empty (—). No referral links."
+  },
+  {
+    "id": "tensorblock-mcp",
+    "repo": "TensorBlock/awesome-mcp-servers",
+    "file": "docs/security.md",
+    "afterLine": "## 🔒 Security",
+    "appendAfterLastPrefix": "- [",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "- [SWD Audit](https://github.com/pospos191-alt/zetaphy/tree/main/integrations/swd-mcp): Lets an agent check a token, contract or transaction on Solana and 13 other chains for scam risks (owner powers, sell traps) with signed results. Remote, no key: `https://swd-zetaphy.sawasdeecoin.com/api/mcp`.",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit (Security)",
+    "body": "Adds **SWD Audit** to Security.\n\n- Remote MCP server (Streamable HTTP, no key): `https://swd-zetaphy.sawasdeecoin.com/api/mcp`\n- Tools: `swd_audit_contract`, `swd_check_transaction`, `swd_token_info`, `swd_swap_quote`, `swd_info`\n- MCP Registry: `io.github.pospos191-alt/swd-audit` · Glama: https://glama.ai/mcp/connectors/io.github.pospos191-alt/swd-audit\n- Source (MIT): https://github.com/pospos191-alt/zetaphy/tree/main/integrations/swd-mcp\n\nSearched the repo: not listed yet."
   }
 ]
