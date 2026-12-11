@@ -207,7 +207,9 @@ function buildTabs() {
   el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })),
   // swap-any.html (ZTPHY for any coin) and p2p.html (person to person) are modes of the Swap tab (SWAP_MODES)
   // ZTPHY to and from BNB Chain / Base through Saphan (vault + synthetic, delayed payouts): a page of its own
-  el('a', { class: 'tab', href: 'saphan-bridge.html', id: 'nav-saphan-bridge', 'data-tip': T('tipSaphanBridge') }, svg('wallet'), el('span', { text: T('navSaphanBridge') })));
+  el('a', { class: 'tab', href: 'saphan-bridge.html', id: 'nav-saphan-bridge', 'data-tip': T('tipSaphanBridge') }, svg('wallet'), el('span', { text: T('navSaphanBridge') })),
+  // pay with no internet: an ML-DSA-44 vault key signs, whoever is online sends (ZetaphyOfflineTransfers, mainnet)
+  el('a', { class: 'tab', href: 'offline-transfers.html', id: 'nav-offline-transfers', 'data-tip': T('tipOfflineTransfers') }, svg('wallet'), el('span', { text: T('navOfflineTransfers') })));
   const quick = $('quick');
   quick.replaceChildren(...TABS.filter((t) => t.id !== 'home' && !t.group).map((t) => el('a', { class: 'chip', href: `?tab=${t.id}`, 'data-tab': t.id, 'data-tip': tabText(t, TIP) }, svg(t.id), el('span', { text: tabText(t, LABEL) }))));
 }
