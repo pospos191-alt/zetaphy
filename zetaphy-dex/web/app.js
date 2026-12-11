@@ -595,7 +595,9 @@ function swapButton(text, enabled) {
 
 async function updateSwap() {
   const seq = ++swapSeq;
+  // No plan while this runs: the button stays off until it is recomputed, so a click never lands on a cleared plan.
   swapPlan = null;
+  $('swap-btn').disabled = true;
   $('swap-approve').hidden = true;
   $('swap-details').hidden = true;
   $('swap-ack-impact-row').hidden = true;
@@ -736,7 +738,9 @@ let addEdited = 'a';
 async function updateAdd(source) {
   if (source === 'a' || source === 'b') addEdited = source;
   const seq = ++addSeq;
+  // No plan while this runs: the button stays off until it is recomputed, so a click never lands on a cleared plan.
   addPlan = null;
+  $('add-btn').disabled = true;
   $('add-approve-a').hidden = true;
   $('add-approve-b').hidden = true;
   $('add-ack-flag-row').hidden = true;
