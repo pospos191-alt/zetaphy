@@ -9,5 +9,18 @@
     "branch": "add-swd-audit-mcp",
     "title": "Add SWD Audit MCP (token and transaction risk checks for agents)",
     "body": "Adds **SWD Audit MCP** to Developer Tools.\n\n- Remote MCP endpoint (Streamable HTTP, no API key): https://swd-zetaphy.sawasdeecoin.com/api/mcp\n- Listed in the official MCP Registry as `io.github.pospos191-alt/swd-audit`\n- Read-only tools: `swd_audit_contract`, `swd_check_transaction`, `swd_token_info`, `swd_swap_quote`, `swd_info`\n- Results carry an ML-DSA-44 + Ed25519 attestation that can be verified offline\n- Public accuracy benchmark (dataset + code): https://swd-zetaphy.sawasdeecoin.com/audit/accuracy\n- Source (MIT integrations): https://github.com/pospos191-alt/zetaphy/tree/main/integrations/swd-mcp\n\nThis is a developer tool, not a token promotion."
+  },
+  {
+    "id": "awesome-remote-mcp-servers",
+    "repo": "punkpeye/awesome-remote-mcp-servers",
+    "file": "README.md",
+    "afterLine": "<a name=\"security\"></a>Security",
+    "insertBeforePrefix": "- [TamingDNS]",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "star": true,
+    "entry": "- [SWD Audit](https://swd-zetaphy.sawasdeecoin.com/developers) `https://swd-zetaphy.sawasdeecoin.com/api/mcp`\n  [![SWD Audit MCP connector](https://glama.ai/mcp/connectors/io.github.pospos191-alt/swd-audit/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.pospos191-alt/swd-audit)\n  🔓 - Checks tokens, contracts and transactions on Solana and 13 other chains for scam risks; signed results.",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit (Security)",
+    "body": "Adds **SWD Audit** to Security.\n\n- Endpoint (Streamable HTTP, no auth): `https://swd-zetaphy.sawasdeecoin.com/api/mcp` — answers `initialize`; tools: `swd_audit_contract`, `swd_check_transaction`, `swd_token_info`, `swd_swap_quote`, `swd_info`\n- Glama connector: https://glama.ai/mcp/connectors/io.github.pospos191-alt/swd-audit\n- Backlink to the Glama listing on our site: https://swd-zetaphy.sawasdeecoin.com/developers\n- Also in the MCP Registry as `io.github.pospos191-alt/swd-audit`\n\nPlaced alphabetically in Security (after Solana Pulse)."
   }
 ]
