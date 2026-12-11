@@ -11,7 +11,9 @@ import { TIMELOCK_ABI, operationId, DEFAULT_DELAY } from '../src/timelock.js';
 import { GOV_MODULE_BECH32 } from '../src/timelockcli.js';
 
 const cfg = M.loadMainnet();
-const state = M.loadState();
+const recorded = M.loadState();
+// the state as it was before the receivers went out (2026-12-11): the plan, dry run and whitelist cases start from it
+const state = { ...recorded, steps: Object.fromEntries(Object.entries(recorded.steps).filter(([k]) => !k.startsWith('neuro-oracle-'))) };
 const TL = new Interface(TIMELOCK_ABI);
 const SND = new Interface(['function setReceiver(uint32 domain, bytes32 receiver)']);
 const O = { bsc: '0x' + 'b5'.repeat(20), base: '0x' + 'ba'.repeat(20) };
@@ -91,4 +93,20 @@ test('relayer whitelist: the sender -> chain lane appears only once the receiver
   assert.equal(after.length, before.length + 1);
   assert.ok(lane(after, 56));
   assert.equal(lane(after, 8453), false);
+});
+
+test('the mainnet record: one receiver per route, for this sender, with its route\'s roles; the committed proposal matches it', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const n of ROUTES) {
+    const d = recorded.steps[stepId(n)], a = receiverArgs(cfg, state, n);
+    assert.ok(d?.oracle, `${stepId(n)} recorded`);
+    assert.equal(getAddress(d.sender), SENDER);
+    assert.equal(getAddress(d.ism), a.ism);
+    assert.equal(getAddress(d.governance), a.governance);
+    assert.equal(getAddress(d.guardian), a.guardian);
+    assert.equal(d.domain, a.domain);
+    assert.match(d.tx, /^0x[0-9a-f]{64}$/);
+  }
+  const committed = JSON.parse(readFileSync(new URL('../../zetaphy-chain/proposals/neuro-oracle.json', import.meta.url), 'utf8'));
+  assert.deepEqual(committed, JSON.parse(JSON.stringify(proposal(cfg, recorded).proposal)));
 });
