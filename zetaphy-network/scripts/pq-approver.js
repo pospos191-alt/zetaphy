@@ -8,7 +8,8 @@
 //   ZETAPHY_HOME=/etc/pq-approver node scripts/pq-approver.js address                              [อ่าน] its 0x / zetaphy1 address
 //   ZETAPHY_HOME=/etc/pq-approver node scripts/pq-approver.js activate                             [เปลี่ยนเชน] one 0-value tx to itself: its ML-DSA key goes on chain
 //   ZETAPHY_HOME=/etc/pq-approver node scripts/pq-approver.js check --ism 0x<PQApprovalIsm>         [อ่าน] approver? native ML-DSA?
-//   ZETAPHY_HOME=/etc/pq-approver node scripts/pq-approver.js run --ism 0x… --state /var/lib/pq-approver/state.json [--once] [--from-<route> <block>]
+//   ZETAPHY_HOME=/etc/pq-approver node scripts/pq-approver.js run --ism 0x… --state /var/lib/pq-approver/state.json [--once] [--pause ms] [--from-<route> <block>]
+//     progress is saved after every block range; --pause (default 250 ms) spaces the getLogs calls for public RPCs
 //
 // The seed: ZETAPHY_HOME/pq.seed (wallet page's seed backup file works too); it is never created here (keygen: the
 // wallet page, or `node cli.js pq native` with ZETAPHY_HOME set). The account needs a little ZTPHY for gas.
@@ -50,7 +51,7 @@ async function safeHead(p, reorgPeriod) {
  *   origin(route) -> provider; zp: ZETAPHY provider; submitter: pqSubmitter; me: its 0x address; ism: PQApprovalIsm
  * Returns { state, approved: [id], refused: [{ id, reason }], waiting: [id] }.
  */
-export async function approvePass({ routes, origin, zp, submitter, me, ism, threats = null, zetaphy, state = {}, log = () => {} }) {
+export async function approvePass({ routes, origin, zp, submitter, me, ism, threats = null, zetaphy, state = {}, log = () => {}, onProgress = () => {}, pause = 0 }) {
   const st = { routes: { ...(state.routes ?? {}) } };
   const approved = [], refused = [], waiting = [];
   const dispatchTopic = EVENTS.getEvent('Dispatch').topicHash;
@@ -58,39 +59,50 @@ export async function approvePass({ routes, origin, zp, submitter, me, ism, thre
     const rs = st.routes[r.name] ?? { next: r.fromBlock, waiting: [] };
     const p = await origin(r);
     const head = await safeHead(p, r.reorgPeriod);
-    const found = [];
+    const stillWaiting = [];
+    /** Decides and (if it passes) approves each item; a held one is kept for the next pass. */
+    const handle = async (items) => {
+      for (const item of items) {
+        const rc = await p.getTransactionReceipt(item.tx);
+        const sent = (rc?.logs ?? []).filter((l) => getAddress(l.address) === r.synthetic)
+          .map((l) => { try { const e = EVENTS.parseLog(l); return e?.name === 'Sent' ? { args: e.args, address: l.address } : null; } catch { return null; } }).filter(Boolean);
+        const held = {};
+        if (threats) {
+          for (const e of sent) for (const a of [e.args.sender, e.args.to]) {
+            const out = await zp.call({ to: threats, data: THREATS.encodeFunctionData('isContractHeld', [a]) });
+            if (THREATS.decodeFunctionResult('isContractHeld', out)[0]) held[getAddress(a).toLowerCase()] = true;
+          }
+        }
+        const d = decideInbound(item.message, { route: r, zetaphy, sent, held });
+        if (!d.approve) {
+          if (d.wait) { stillWaiting.push(item); waiting.push(item.tx); }
+          else refused.push({ tx: item.tx, reason: d.reason });
+          log(T(`${r.name} tx ${item.tx}: NOT approved: ${d.reason}${d.wait ? ' (re-checked every pass)' : ''}`));
+          continue;
+        }
+        const done = ISM.decodeFunctionResult('approvedBy', await zp.call({ to: ism, data: ISM.encodeFunctionData('approvedBy', [d.id, me]) }))[0];
+        if (done) continue;
+        const res = await submitter.callEVM({ to: ism, data: ISM.encodeFunctionData('approve', [d.id]), evmGasLimit: APPROVE_GAS });
+        await submitter.confirm(res);
+        approved.push(d.id);
+        log(T(`${r.name} message ${d.id}: approved with ML-DSA-44 (tx ${res.txHash}; ${d.amount} wei to ${d.to})`));
+      }
+    };
+    // Progress is kept after every chunk: a pass that fails half way (a public RPC's rate limit) resumes where it
+    // stopped instead of rescanning from the last fully successful pass. The held items are kept until re-checked.
+    const keep = (next) => { st.routes[r.name] = { next, waiting: [...stillWaiting, ...pending] }; onProgress(st); };
+    let pending = [...rs.waiting];
+    await handle(rs.waiting);
+    pending = [];
+    keep(rs.next);
     for (let a = rs.next; a <= head; a += r.chunk) {
       const b = Math.min(head, a + r.chunk - 1);
+      if (pause && a !== rs.next) await new Promise((ok) => setTimeout(ok, pause));
       const logs = await p.getLogs({ address: r.mailbox, topics: [dispatchTopic, zeroPadValue(r.synthetic, 32), zeroPadValue('0x' + zetaphy.domain.toString(16).padStart(8, '0'), 32)], fromBlock: a, toBlock: b });
-      for (const lg of logs) found.push({ tx: lg.transactionHash, message: EVENTS.parseLog(lg).args.message });
+      await handle(logs.map((lg) => ({ tx: lg.transactionHash, message: EVENTS.parseLog(lg).args.message })));
+      keep(b + 1);
     }
-    const stillWaiting = [];
-    for (const item of [...rs.waiting, ...found]) {
-      const rc = await p.getTransactionReceipt(item.tx);
-      const sent = (rc?.logs ?? []).filter((l) => getAddress(l.address) === r.synthetic)
-        .map((l) => { try { const e = EVENTS.parseLog(l); return e?.name === 'Sent' ? { args: e.args, address: l.address } : null; } catch { return null; } }).filter(Boolean);
-      const held = {};
-      if (threats) {
-        for (const e of sent) for (const a of [e.args.sender, e.args.to]) {
-          const out = await zp.call({ to: threats, data: THREATS.encodeFunctionData('isContractHeld', [a]) });
-          if (THREATS.decodeFunctionResult('isContractHeld', out)[0]) held[getAddress(a).toLowerCase()] = true;
-        }
-      }
-      const d = decideInbound(item.message, { route: r, zetaphy, sent, held });
-      if (!d.approve) {
-        if (d.wait) { stillWaiting.push(item); waiting.push(item.tx); }
-        else refused.push({ tx: item.tx, reason: d.reason });
-        log(T(`${r.name} tx ${item.tx}: NOT approved: ${d.reason}${d.wait ? ' (re-checked every pass)' : ''}`));
-        continue;
-      }
-      const done = ISM.decodeFunctionResult('approvedBy', await zp.call({ to: ism, data: ISM.encodeFunctionData('approvedBy', [d.id, me]) }))[0];
-      if (done) continue;
-      const res = await submitter.callEVM({ to: ism, data: ISM.encodeFunctionData('approve', [d.id]), evmGasLimit: APPROVE_GAS });
-      await submitter.confirm(res);
-      approved.push(d.id);
-      log(T(`${r.name} message ${d.id}: approved with ML-DSA-44 (tx ${res.txHash}; ${d.amount} wei to ${d.to})`));
-    }
-    st.routes[r.name] = { next: Math.max(rs.next, head + 1), waiting: stillWaiting };
+    keep(Math.max(rs.next, head + 1));
   }
   return { state: st, approved, refused, waiting };
 }
@@ -134,7 +146,7 @@ async function main() {
   console.log(T(`approver ${addr.hex} (${addr.bech32}): on chain ${acct.exists ? `yes, key ${acct.pubKeyType}` : 'NO (send it ZTPHY first)'}; approver of ${ism}: ${isApprover} (${list.length} approvers, threshold ${t})`));
   if (acct.exists && acct.pubKeyType !== 'mldsa44') throw new Error(`${addr.hex} is not a native ML-DSA account (key ${acct.pubKeyType})`);
   if (cmd === 'check') return;
-  if (cmd !== 'run') throw new Error('usage: address | activate | check --ism 0x… | run --ism 0x… [--state file] [--once] [--from-<route> <block>]');
+  if (cmd !== 'run') throw new Error('usage: address | activate | check --ism 0x… | run --ism 0x… [--state file] [--once] [--pause ms] [--from-<route> <block>]');
   if (!isApprover) throw new Error(`${addr.hex} is not an approver of ${ism} yet (governance: setApprovers)`);
   const routes = routesOf({ cfg }).map((r) => (o[`from-${r.name}`] ? { ...r, fromBlock: Number(o[`from-${r.name}`]) } : r));
   // the vault's origin token (ZETAPHY's ZTPHY precompile): a message naming another token is refused
@@ -145,12 +157,11 @@ async function main() {
   let state = existsSync(sp) ? JSON.parse(readFileSync(sp, 'utf8')) : {};
   const every = Number(o.every ?? 20) * 1000;
   for (;;) {
+    const save = (s2) => { state = s2; mkdirSync(dirname(sp), { recursive: true }); writeFileSync(sp + '.tmp', JSON.stringify(s2)); renameSync(sp + '.tmp', sp); };
     try {
       const res = await approvePass({ routes, origin, zp, submitter, me: addr.hex, ism, threats: cfg.zetaphy.threats ? getAddress(cfg.zetaphy.threats) : null,
-        zetaphy: { domain: cfg.zetaphy.domain, chainId: cfg.zetaphy.chainId }, state, log: (m) => console.log(m) });
-      state = res.state;
-      mkdirSync(dirname(sp), { recursive: true });
-      writeFileSync(sp + '.tmp', JSON.stringify(state)); renameSync(sp + '.tmp', sp);
+        zetaphy: { domain: cfg.zetaphy.domain, chainId: cfg.zetaphy.chainId }, state, log: (m) => console.log(m), onProgress: save, pause: Number(o.pause ?? 250) });
+      save(res.state);
       if (res.approved.length || res.refused.length) console.log(T(`pass: approved ${res.approved.length}, refused ${res.refused.length}, waiting ${res.waiting.length}`));
     } catch (e) { console.log(T(`pass failed: ${e.shortMessage ?? e.message}`)); }
     if (o.once) return;
