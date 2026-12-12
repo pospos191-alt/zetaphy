@@ -185,6 +185,39 @@ test('approvePass: approves a checked Dispatch with ML-DSA once, skips what it a
   assert.deepEqual(r.state.routes.bsc.waiting, []);
 });
 
+test('approvePass: progress is kept after every block range, so a rate-limited pass resumes where it stopped', async () => {
+  const { approvePass, ISM } = await import('../scripts/pq-approver.js');
+  const { EVENTS } = await import('../src/neurovalidator.js');
+  const R = { ...route, mailbox: '0x' + 'ad'.repeat(20), reorgPeriod: 'finalized', chunk: 1000, fromBlock: 100 };
+  const good = message();
+  const tx1 = '0x' + '1'.repeat(64);
+  const logOf = (m) => ({ ...EVENTS.encodeEventLog('Dispatch', [SYN, 3659, zeroPadValue(VAULT, 32), m]), address: R.mailbox, transactionHash: tx1 });
+  const sentLog = (m) => ({ ...EVENTS.encodeEventLog('Sent', [7n, ALICE, BOB, 10n ** 18n, keccak256(m)]), address: SYN });
+  let failAt = 2100;
+  const ranges = [];
+  const p = {
+    getBlock: async () => ({ number: 3500 }),
+    getLogs: async (f) => { if (f.fromBlock === failAt) throw new Error('exceeded maximum retry limit'); ranges.push(f.fromBlock); return f.fromBlock === 1100 ? [logOf(good)] : []; },
+    getTransactionReceipt: async () => ({ logs: [sentLog(good)] }),
+  };
+  const approvedOnChain = new Set();
+  const zp = { call: async ({ data }) => ISM.encodeFunctionResult('approvedBy', [approvedOnChain.has(ISM.decodeFunctionData('approvedBy', data)[0])]) };
+  const calls = [];
+  const submitter = { callEVM: async (c) => { calls.push(c); approvedOnChain.add(ISM.decodeFunctionData('approve', c.data)[0]); return { txHash: '0xfeed' }; }, confirm: async () => ({}) };
+  let saved = null;
+  const run = (state) => approvePass({ routes: [R], origin: async () => p, zp, submitter, me: '0x' + 'cc'.repeat(20), ism: '0x' + 'ab'.repeat(20), zetaphy: ZETAPHY, state, onProgress: (s) => { saved = structuredClone(s); } });
+  await assert.rejects(run({}), /maximum retry limit/);
+  assert.deepEqual(ranges, [100, 1100]);
+  assert.equal(saved.routes.bsc.next, 2100, 'kept up to the last range read');
+  assert.equal(calls.length, 1, 'the message in a range already read was approved');
+  failAt = -1;
+  ranges.length = 0;
+  const r = await run(saved);
+  assert.deepEqual(ranges, [2100, 3100], 'resumes at the range that failed, not at fromBlock');
+  assert.equal(calls.length, 1, 'nothing approved twice');
+  assert.equal(r.state.routes.bsc.next, 3501);
+});
+
 test('pq-inbound-ism proposal: the timelock schedules setInterchainSecurityModule(PQAndIsm) on each vault, 48 h', async () => {
   const { build, vaultsOf, VAULT: VI } = await import('../scripts/pq-inbound-ism.js');
   const { TIMELOCK } = await import('../src/timelock.js');
