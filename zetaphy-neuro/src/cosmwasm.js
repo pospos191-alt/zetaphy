@@ -84,7 +84,12 @@ async function readContractInfo(api, addr) {
 async function readFactoryDenom(api, denom, creator) {
   // Paths as osmojs builds them: the denom goes in raw, slashes and all.
   let auth;
-  try { auth = await api.get(`/osmosis/tokenfactory/v1beta1/denoms/${denom}/authority_metadata`); } catch { auth = null; }
+  // A denom that does not exist is a 404 (null) or a 400 from the node. Anything else (every endpoint down, 5xx,
+  // refused) is thrown: "could not check" must never read as "no token here".
+  try { auth = await api.get(`/osmosis/tokenfactory/v1beta1/denoms/${denom}/authority_metadata`); } catch (e) {
+    if (!/HTTP 400\b/.test(String(e?.message))) throw e;
+    auth = null;
+  }
   if (!auth?.authority_metadata) return { kind: 'missing' };
   const q = encodeURIComponent(denom);
   const optional = async (path) => { try { return await api.get(path); } catch { return null; } };

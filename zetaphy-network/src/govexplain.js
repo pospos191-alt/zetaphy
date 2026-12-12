@@ -14,7 +14,7 @@ import { Interface, getAddress, formatEther } from 'ethers';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ART_DIRS = ['zetaphy-network/artifacts', 'zetaphy-dex/artifacts', 'zetaphy-nft/artifacts'];
 
-/** selector -> [{ contract, fragment }] from every artifact (first ABI wins per contract). */
+/** selector -> [{ contract, fragment }] from every artifact (one entry per distinct signature with its parameter names). */
 export function loadSelectors(dirs = ART_DIRS.map((d) => join(ROOT, d))) {
   const by = new Map();
   for (const dir of dirs) {
@@ -29,7 +29,7 @@ export function loadSelectors(dirs = ART_DIRS.map((d) => join(ROOT, d))) {
       iface.forEachFunction((fn) => {
         if (fn.constant || fn.stateMutability === 'view' || fn.stateMutability === 'pure') return;
         const list = by.get(fn.selector) ?? [];
-        if (!list.some((x) => x.fragment.format() === fn.format())) list.push({ contract: f.replace(/\.json$/, ''), fragment: fn });
+        if (!list.some((x) => x.fragment.format('full') === fn.format('full'))) list.push({ contract: f.replace(/\.json$/, ''), fragment: fn });
         by.set(fn.selector, list);
       });
     }
@@ -136,7 +136,10 @@ export function explainCall(to, data, { selectors, labels = {} }) {
   const label = labels[String(to).toLowerCase()];
   const where = `${label ? `${label} ` : ''}\`${getAddress(to)}\``;
   if (!data || data === '0x') return { text: `send coins to ${where}`, severity: 'high', why: 'a plain transfer of native coins' };
-  const cands = selectors.get(data.slice(0, 10)) ?? [];
+  // several contracts can share a selector: the one the watch list names this address as comes first (its own
+  // parameter names), then the rest in artifact order
+  const named = label ? label.replace(/[^a-z0-9]/gi, '').toLowerCase() : null;
+  const cands = [...(selectors.get(data.slice(0, 10)) ?? [])].sort((x, y) => (y.contract.toLowerCase() === named) - (x.contract.toLowerCase() === named));
   for (const c of cands) {
     let args;
     try { args = c.fragment.inputs.length ? new Interface([c.fragment]).decodeFunctionData(c.fragment, data) : []; } catch { continue; }

@@ -61,3 +61,17 @@ import "@zetaphy/sdk/contracts/IThreatRegistry.sol";
 (bool flagged, ) = IThreatRegistry(0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139).isContractFlagged(token);
 require(!flagged, "flagged by Neuro");
 ```
+
+## Solidity: สัญญาบน BNB Chain และ Base (Neuro Oracle)
+
+`contracts/INeuroOracle.sol` และ `contracts/NeuroGuarded.sol` ให้สัญญาบน BNB Chain หรือ Base ปฏิเสธเหรียญที่ Neuro
+ตัดสินว่าอันตราย โดยอ่านจากตัวรับ NeuroOracle บนเชนนั้น ตัวรับนี้ **ยังไม่ได้ deploy บน mainnet** ขั้นตอนและข้อจำกัด
+อยู่ใน [docs/NEURO-ORACLE.th.md](../docs/NEURO-ORACLE.th.md)
+
+```solidity
+import "@zetaphy/sdk/contracts/NeuroGuarded.sol";
+contract MyLaunchpad is NeuroGuarded {
+    constructor(INeuroOracle oracle) NeuroGuarded(oracle, false) {}
+    function list(address token) external neuroSafe(token) { /* revert เฉพาะผลตัดสินที่บังคับใช้แล้ว */ }
+}
+```

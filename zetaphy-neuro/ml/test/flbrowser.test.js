@@ -203,7 +203,12 @@ test('simulation: symmetric label noise costs little; many missed scams (automat
   const mild = simulate({ world, rounds: 30, labelNoise: { fp: 0.1, fn: 0.1 } });
   const missed = simulate({ world, rounds: 30, labelNoise: { fp: 0.1, fn: 0.3 } });
   assert.ok(mild.after.auc > mild.before.auc + 0.03 && mild.after.acc > mild.before.acc + 0.05, `mild noise AUC ${mild.after.auc}, accuracy ${mild.after.acc}`);
-  // scores pushed down: accuracy falls BELOW the untouched model's, and the canary gate does not catch it
-  assert.ok(missed.after.acc < missed.before.acc, `missed-scam noise accuracy ${missed.before.acc} -> ${missed.after.acc}`);
-  assert.ok(missed.after.auc < mild.after.auc - 0.03, `missed-scam noise AUC ${missed.after.auc} vs ${mild.after.auc}`);
+  // without the mean-score rule (gate.js maxScoreDrop): scores pushed down, accuracy falls BELOW the untouched model's
+  const ungated = simulate({ world, rounds: 30, labelNoise: { fp: 0.1, fn: 0.3 }, gateOpts: { maxScoreDrop: 1 } });
+  assert.ok(ungated.after.acc < ungated.before.acc, `missed-scam noise, no score rule: accuracy ${ungated.before.acc} -> ${ungated.after.acc}`);
+  assert.ok(ungated.after.auc < mild.after.auc - 0.03, `missed-scam noise, no score rule: AUC ${ungated.after.auc} vs ${mild.after.auc}`);
+  // with it the gate refuses the rounds that lower the scams' scores: no worse than the untouched model, but most of the gain is still lost
+  assert.ok(missed.refused > ungated.refused, `refused ${ungated.refused} -> ${missed.refused}`);
+  assert.ok(missed.after.acc >= missed.before.acc, `missed-scam noise accuracy ${missed.before.acc} -> ${missed.after.acc}`);
+  assert.ok(missed.after.acc < mild.after.acc - 0.05, `missed-scam noise accuracy ${missed.after.acc} vs ${mild.after.acc}`);
 });

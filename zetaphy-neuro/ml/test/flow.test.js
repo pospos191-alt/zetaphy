@@ -48,6 +48,23 @@ contract TimeBomb { ${BASE} ${OWNED}
   function setLp(address p) external onlyOwner { _lp = p; }
   function transfer(address t, uint256 v) external returns (bool) {
     require(t != _lp || msg.sender == owner || block.timestamp < _t0 + 3 days, "late"); _move(msg.sender, t, v); return true; } }
+contract TimeFee { ${BASE}
+  uint256 private _t0; address private _lp; constructor() { _t0 = block.timestamp; }
+  function transfer(address t, uint256 v) external returns (bool) {
+    uint256 fee = 0; if (t == _lp && block.timestamp > _t0 + 7 days) fee = v * 90 / 100;
+    _move(msg.sender, t, v - fee); return true; } }
+contract BlockMark { ${BASE}
+  uint256 private _b0; address private _lp; mapping(address => bool) private _bl; constructor() { _b0 = block.number; }
+  function transfer(address t, uint256 v) external returns (bool) {
+    require(!_bl[msg.sender], "bl"); if (msg.sender == _lp && block.number > _b0 + 100) _bl[t] = true;
+    _move(msg.sender, t, v); return true; } }
+contract Vesting { ${BASE}
+  address private constant _team = address(7); uint256 private _unlock; constructor() { _unlock = block.timestamp + 90 days; }
+  function transfer(address t, uint256 v) external returns (bool) {
+    require(msg.sender != _team || block.timestamp >= _unlock, "vest"); _move(msg.sender, t, v); return true; } }
+contract Rewards { ${BASE}
+  uint256 private _acc; uint256 private _last;
+  function transfer(address t, uint256 v) external returns (bool) { _acc += block.number - _last; _last = block.number; _move(msg.sender, t, v); return true; } }
 contract GasPrice { ${BASE}
   function transfer(address t, uint256 v) external returns (bool) { require(tx.gasprice == 0 || t != address(1), "x"); _move(msg.sender, t, v); return true; } }
 `;
@@ -107,6 +124,11 @@ for (const [mode, B] of Object.entries(BINS)) {
     assert.equal(ff(B.Plain).x_tx_time, 0);
     assert.equal(ff(B.Plain).x_tx_guard, 0);
     assert.equal(ff(B.GasPrice).x_tx_gasprice, 1);
+    // switched on by time or block (a fee, a mark) vs a time require() (vesting, a sell window) or time arithmetic
+    assert.equal(ff(B.TimeFee).x_tx_time_gate, 1, 'a fee that starts after 7 days');
+    assert.equal(ff(B.BlockMark).x_tx_time_gate, 1, 'buyers marked after block N');
+    for (const name of ['Vesting', 'Rewards', 'TimeBomb', 'Plain']) assert.equal(ff(B[name]).x_tx_time_gate, 0, name);
+    assert.equal(ff(B.Vesting).x_tx_time, 1, 'vesting still reads the time');
     assert.equal(ff(B.Plain).x_tx_gasprice, 0);
   });
 }
@@ -133,5 +155,7 @@ test('path checks (ml/checks.js): fire on owner powers found by following the co
   assert.deepEqual(runChecks(feats(BINS.opt.Drain)).map((c) => c.id), ['owner-moves-tokens']);
   assert.deepEqual(runChecks(feats(BINS.noopt.FakeRenounce)).map((c) => c.id).sort(), ['hidden-owner', 'owner-moves-tokens']);
   assert.equal(checksRank(feats(BINS.opt.FreeMint)), 2);
+  assert.deepEqual(runChecks(feats(BINS.opt.TimeFee)).map((c) => c.id), ['switches-on-later']);
+  assert.deepEqual(runChecks(feats(BINS.noopt.Vesting)), [], 'a vesting lock is not flagged');
   assert.match(runChecks(feats(BINS.opt.Drain), 'th')[0].label, /เจ้าของ/);
 });

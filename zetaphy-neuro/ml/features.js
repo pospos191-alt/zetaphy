@@ -98,6 +98,7 @@ const INFO = {
   x_tx_found: L('transfer code could be traced', 'ติดตามโค้ดการโอนได้'),
   x_tx_guard: L('transfers check for one special address (owner exemption)', 'การโอนตรวจหาที่อยู่พิเศษ (เจ้าของได้รับยกเว้น)'),
   x_tx_time: L('transfers depend on the time or block number', 'การโอนขึ้นกับเวลาหรือหมายเลขบล็อก'),
+  x_tx_time_gate: L('transfers switch something on by themselves after a time or block (a branch on it that never reverts)', 'การโอนเปิดบางอย่างเองหลังถึงเวลาหรือบล็อกหนึ่ง (มีทางแยกตามเวลาที่ไม่ revert)'),
   x_tx_gasprice: L('transfers depend on the gas price', 'การโอนขึ้นกับราคา gas'),
   x_tx_origin: L('transfers read tx.origin', 'การโอนอ่าน tx.origin'),
   x_tx_codesize: L('transfers check whether the sender is a contract', 'การโอนตรวจว่าผู้ส่งเป็นสัญญาหรือไม่'),

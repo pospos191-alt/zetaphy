@@ -15,6 +15,7 @@ const L = (en, th) => ({ en, th });
 export const CHECKS = Object.freeze([
   { id: 'owner-moves-tokens', feature: 'x_priv_xfer_free', level: 'medium', label: L('The owner can move or create tokens with no fixed limit (a function only the owner can call emits Transfer).', 'เจ้าของย้ายหรือสร้างเหรียญได้โดยไม่มีเพดานตายตัว (มีฟังก์ชันที่เจ้าของเท่านั้นเรียกได้และปล่อย Transfer)') },
   { id: 'owner-sets-any-fee', feature: 'x_fee_owner_free', level: 'medium', label: L('The owner can set the transfer fee to any value: there is no cap in the code.', 'เจ้าของตั้งค่าธรรมเนียมการโอนเป็นค่าใดก็ได้ ในโค้ดไม่มีเพดาน') },
+  { id: 'switches-on-later', feature: 'x_tx_time_gate', level: 'medium', label: L('Transfers change by themselves after a set time or block (for example a sell fee or a block list that turns on later), so a check today may not show it.', 'การโอนเปลี่ยนเองเมื่อถึงเวลาหรือบล็อกที่ตั้งไว้ (เช่น ค่าธรรมเนียมขายหรือรายชื่อบล็อกที่เปิดทีหลัง) การตรวจวันนี้จึงอาจไม่เห็น') },
   { id: 'hidden-owner', feature: 'x_fake_renounce', level: 'medium', label: L('owner() says nobody owns it, yet some functions still answer to one address only.', 'owner() บอกว่าไม่มีเจ้าของ แต่ยังมีฟังก์ชันที่ตอบเฉพาะที่อยู่เดียว') },
 ]);
 
