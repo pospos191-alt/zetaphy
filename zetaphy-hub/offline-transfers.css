@@ -1,0 +1,11 @@
+/* offline-transfers.html on top of got-ztphy.css: icon headings, the step numbers, the result badge */
+h2.ico { display: flex; align-items: center; gap: .55rem; }
+h2.ico svg { width: 1.6rem; height: 1.6rem; flex: none; stroke: var(--btn); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+h2.ico .n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--btn); color: #fff; font-size: .9rem; flex: none; }
+.badge { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
+.badge.ok::before { content: "✓"; } .badge.bad::before { content: "✕"; }
+textarea.payload { min-height: 6rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .75rem; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .split > div { min-width: 0; }
+@media (max-width: 380px) { .split { grid-template-columns: 1fr; } }
+.big { font-size: 1.6rem; font-weight: 800; margin: .2rem 0; overflow-wrap: anywhere; }
+details > summary { cursor: pointer; color: var(--muted); margin: .5rem 0; }

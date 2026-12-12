@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Offline transfers on ZETAPHY</title>
+<meta name="description" content="Sign a ZTPHY or token payment with no internet, with a quantum-safe ML-DSA-44 key. Whoever gets online first sends it on ZETAPHY mainnet. Not externally audited.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/offline-transfers.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<link rel="stylesheet" href="offline-transfers.css">
+<script type="module" src="offline-transfers.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Offline transfers</h1>
+  <p class="lede" data-t="lede"></p>
+  <div class="risk"><p data-t="risk"></p></div>
+  <p class="state bad" id="notOpen" data-t="notOpen" hidden></p>
+
+  <div id="app" hidden>
+  <section id="keyBox">
+    <h2 class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><span data-t="key"></span></h2>
+    <div id="keyNone" hidden>
+      <p class="note" data-t="keyNone"></p>
+      <input type="password" id="pass" autocomplete="new-password">
+      <input type="password" id="pass2" autocomplete="new-password">
+      <p class="row"><button type="button" id="create" data-t="create"></button></p>
+      <details><summary data-t="importSeed"></summary>
+        <input id="seed" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+        <p class="row"><button type="button" class="ghost" id="import" data-t="importBtn"></button></p>
+      </details>
+    </div>
+    <div id="keyHave" hidden>
+      <p class="note mono" id="keyId"></p>
+      <p class="big" id="held"></p>
+      <div id="locked"><input type="password" id="unlockPass" autocomplete="current-password"><p class="row"><button type="button" id="unlock" data-t="unlock"></button></p></div>
+      <p class="row"><button type="button" class="ghost" id="lock" data-t="lock" hidden></button><button type="button" class="ghost" id="backup" data-t="backup"></button><button type="button" class="ghost" id="forget" data-t="forget"></button></p>
+    </div>
+    <p class="state" id="keyState" role="status"></p>
+  </section>
+
+  <section id="walletBox">
+    <h2 class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg><span class="mono note" id="me"></span></h2>
+    <div class="row" id="wallets"></div>
+    <div id="inapp" hidden><p class="note" data-t="noWallet"></p><div class="row" id="inappLinks"></div></div>
+    <p class="state" id="txState" role="status"></p>
+    <p id="done" hidden><span data-t="done"></span> <a id="txLink" href="#" target="_blank" rel="noopener noreferrer" data-t="explorer"></a></p>
+  </section>
+
+  <section id="fillBox">
+    <h2 class="ico"><span class="n">1</span><span data-t="step1"></span></h2>
+    <label for="fillZtphy" data-t="ztphyAmt"></label>
+    <input id="fillZtphy" inputmode="decimal" autocomplete="off" placeholder="5">
+    <details><summary data-t="tokenAddr"></summary>
+      <input id="fillToken" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+      <label for="fillTokenAmt" data-t="tokenAmt"></label>
+      <input id="fillTokenAmt" inputmode="decimal" autocomplete="off" placeholder="100">
+    </details>
+    <p class="row"><button type="button" id="fill" data-t="fill"></button></p>
+  </section>
+
+  <section id="signBox">
+    <h2 class="ico"><span class="n">2</span><span data-t="step2"></span></h2>
+    <label for="to" data-t="to"></label>
+    <input id="to" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+    <div class="split">
+      <div><label for="amount" data-t="amount"></label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="1"></div>
+      <div><label for="fee" data-t="fee"></label><input id="fee" inputmode="decimal" autocomplete="off" value="0.01"></div>
+    </div>
+    <details><summary data-t="tokenAddr"></summary>
+      <input id="signToken" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42">
+      <label for="signDecimals" data-t="decimals"></label>
+      <input id="signDecimals" inputmode="numeric" value="18">
+    </details>
+    <label for="hours" data-t="hours"></label>
+    <input id="hours" inputmode="numeric" value="72">
+    <p class="row"><button type="button" id="sign" data-t="sign"></button></p>
+    <p class="state" id="signState" role="status"></p>
+    <div id="signedBox" hidden>
+      <textarea id="signedText" class="payload" readonly></textarea>
+      <p class="row"><button type="button" class="ghost" id="copy" data-t="copy"></button><button type="button" class="ghost" id="save" data-t="download"></button></p>
+    </div>
+  </section>
+
+  <section id="sendBox">
+    <h2 class="ico"><span class="n">3</span><span data-t="step3"></span></h2>
+    <textarea id="inText" class="payload" spellcheck="false"></textarea>
+    <p class="row"><label class="btn ghost" for="inFile" data-t="loadFile"></label><input type="file" id="inFile" accept=".txt,text/plain" hidden>
+      <button type="button" class="ghost" id="check" data-t="check"></button><button type="button" id="send" data-t="send" disabled></button></p>
+    <p class="badge" id="verdict"></p>
+    <p class="note mono" id="details"></p>
+  </section>
+
+  <section id="claimBox">
+    <h2 class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M8 13l4 4 4-4"/></svg><span data-t="claimTitle"></span></h2>
+    <p class="big" id="owed"></p>
+    <p class="row"><button type="button" id="claim" data-t="claim" disabled></button></p>
+  </section>
+  </div>
+
+  <p><a href="https://github.com/pospos191-alt/zetaphy/blob/main/docs/OFFLINE-TRANSFERS.md" rel="noopener noreferrer" data-t="docs"></a> · <a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>

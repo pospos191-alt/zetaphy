@@ -2070,3 +2070,43 @@ findings:
     decided_by: pospos191 (owner, confirmed 2026-11-18 "เพิ่มได้"; proposed by claude-agent, PR #198)
     date: 2026-11-18
     # yarn.lock (picomatch@2.3.2 via anymatch, readdirp)
+  - id: slither:arbitrary-send-eth:zetaphy-network/contracts/ZetaphyOfflineTransfers.sol:8c1b53ab0ad4
+    status: false-positive
+    reason: "_payCaller only sends to msg.sender: the ZTPHY fee (plus the amount when the receiver sends the transfer itself) in send/sendBatch, or owed[msg.sender] in claim(). All callers are nonReentrant and spend the nonce / zero owed before the call."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: aderyn:eth-send-unchecked-address:zetaphy-network/contracts/ZetaphyOfflineTransfers.sol:a7c915c36298
+    status: false-positive
+    reason: "the destination is always msg.sender (claim zeroes owed[msg.sender] first, nonReentrant); there is no caller-supplied address to check."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: slither:reentrancy-balance:zetaphy-network/contracts/ZetaphyOfflineTransfers.sol:50637a735b61
+    status: false-positive
+    reason: "balance-before/after check that refuses fee-on-transfer tokens in fill; the credit is written before the call and fill/send/sendBatch/claim are nonReentrant; same pattern as the triaged ZetaphyPQCheques entry."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: slither:arbitrary-send-eth:zetaphy-network/contracts/SaphanPanic.sol:a2f36072d3cf
+    status: accepted-risk
+    reason: "_run executes caller-chosen calls by design (a smart-account owner). Reachable only from execute (operator, not after a panic) and recover (an ML-DSA-44 signature over chainid, this, nonce and keccak(calls)); both nonReentrant. Testnet only, not deployed."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: aderyn:eth-send-unchecked-address:zetaphy-network/contracts/SaphanPanic.sol:62c3f8d33d19
+    status: false-positive
+    reason: "rescue sends only to `safe`, a state variable checked non-zero in the constructor and in setSafe, which needs an ML-DSA-44 signature; no caller-supplied address."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: slither:arbitrary-send-eth:zetaphy-network/contracts/SaphanPreflight.sol:727fc4a5b308
+    status: accepted-risk
+    reason: "execute runs the delivered calls by design, only after a k-of-n simulator quorum signs SAFE over keccak(data) and the ETH cap; net ETH out is capped by the item's value and the signed cap; nonReentrant, state set DONE first. Testnet only."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: slither:arbitrary-send-eth:zetaphy-network/contracts/SaphanPreflight.sol:8188905f7d8b
+    status: false-positive
+    reason: "simulate() always reverts (Simulated error), so nothing it sends ever leaves; it exists for eth_call dry runs only."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10
+  - id: aderyn:eth-send-unchecked-address:zetaphy-network/contracts/SaphanPreflight.sol:bdc3dfee842f
+    status: false-positive
+    reason: "withdraw pays only msg.sender its own owed refunds (zeroed first, nonReentrant); no caller-supplied address."
+    decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
+    date: 2026-12-10

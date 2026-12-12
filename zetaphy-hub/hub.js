@@ -110,6 +110,16 @@ let HUB = { contracts: {}, dex: {}, nft: {}, saphan: [], saphanTokens: [] }; // 
 const ep = () => ({ evm: NODE, ws: `${NODE.replace(/^https:/, 'wss:')}/ws`, comet: `${NODE}/rpc`, rest: `${NODE}/rest`, files: `${NODE}/zetaphy` });
 let current = null;
 const frames = new Map();
+// The Swap tab holds the three ways to swap, one frame each: the pools (AMM / DLMM, swap/), ZTPHY for any coin
+// through LI.FI (swap-any.html) and person to person on ZETAPHY (p2p.html). Chosen with icons; remembered here.
+const ZTPHY_COIN = ['img', 'zetaphy-32.svg']; // the coin's own logo (this site)
+const SWAP_MODES = [
+  { mode: 'pool', src: 'swap/', key: 'swap', app: 'swap', coins: [ZTPHY_COIN, ['#26a17b', '$']] },
+  { mode: 'any', src: 'swap-any.html', key: 'swap-any', app: 'swap-any', coins: [ZTPHY_COIN, ['#f0b90b', 'B'], ['#627eea', 'E']] },
+  { mode: 'p2p', src: 'p2p.html', key: 'swap-p2p', app: 'p2p', coins: [ZTPHY_COIN, ['#3fc8ff', '⇄'], ['#e85d9b', 'T']] },
+];
+const pickMode = (m) => SWAP_MODES.find((x) => x.mode === m) ?? SWAP_MODES[0];
+let swapMode = pickMode(new URL(location.href).searchParams.get('mode') ?? store.get('zetaphy-hub:swap-mode'));
 
 // ------------------------------------------------------------------ helpers
 async function evmCall(method, params = []) {
@@ -195,10 +205,11 @@ function buildTabs() {
   el('a', { class: 'tab', href: 'got-ztphy.html', id: 'nav-got', 'data-tip': T('tipGot') }, svg('wallet'), el('span', { text: T('navGot') })),
   // SWD, the project's coin on Solana: the official mint, links and safety rules, a page of its own (swd.html)
   el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })),
-  // swap ZTPHY (BNB Chain, Base) for any coin through LI.FI's routes: a page of its own (swap-any.html)
-  el('a', { class: 'tab', href: 'swap-any.html', id: 'nav-swap-any', 'data-tip': T('tipSwapAny') }, svg('wallet'), el('span', { text: T('navSwapAny') })),
-  // swap any two tokens on ZETAPHY person to person (ZetaphyOrderBook, no pool): a page of its own (p2p.html)
-  el('a', { class: 'tab', href: 'p2p.html', id: 'nav-p2p', 'data-tip': T('tipP2p') }, svg('wallet'), el('span', { text: T('navP2p') })));
+  // swap-any.html (ZTPHY for any coin) and p2p.html (person to person) are modes of the Swap tab (SWAP_MODES)
+  // ZTPHY to and from BNB Chain / Base through Saphan (vault + synthetic, delayed payouts): a page of its own
+  el('a', { class: 'tab', href: 'saphan-bridge.html', id: 'nav-saphan-bridge', 'data-tip': T('tipSaphanBridge') }, svg('wallet'), el('span', { text: T('navSaphanBridge') })),
+  // pay with no internet: an ML-DSA-44 vault key signs, whoever is online sends (ZetaphyOfflineTransfers, mainnet)
+  el('a', { class: 'tab', href: 'offline-transfers.html', id: 'nav-offline-transfers', 'data-tip': T('tipOfflineTransfers') }, svg('wallet'), el('span', { text: T('navOfflineTransfers') })));
   const quick = $('quick');
   quick.replaceChildren(...TABS.filter((t) => t.id !== 'home' && !t.group).map((t) => el('a', { class: 'chip', href: `?tab=${t.id}`, 'data-tab': t.id, 'data-tip': tabText(t, TIP) }, svg(t.id), el('span', { text: tabText(t, LABEL) }))));
 }
@@ -224,25 +235,59 @@ function show(id, { hash, push = true } = {}) {
   } else if (gp) gp.hidden = true;
   if (tab.page && !gate) openPage(tab.id);
   renderHow(tab.id);
-  for (const [fid, f] of frames) f.hidden = fid !== tab.id;
-  if (tab.src && !gate) {
-    let f = frames.get(tab.id);
+  // the Swap tab: the mode bar above its frame, and the frame of the chosen mode
+  const mode = tab.id === 'swap' && !gate ? swapMode : null;
+  const src = mode ? mode.src : tab.src;
+  const key = mode ? mode.key : tab.id;
+  renderModes(mode);
+  for (const [fid, f] of frames) f.hidden = fid !== key;
+  if (src && !gate) {
+    let f = frames.get(key);
     if (!f) {
-      f = el('iframe', { title: TAB_TEXT.en[tab.id][LABEL], src: tab.src + (hash ?? ''), allow: 'clipboard-write' });
+      f = el('iframe', { title: mode ? modeText(mode.mode) : TAB_TEXT.en[tab.id][LABEL], src: src + (hash ?? ''), allow: 'clipboard-write' });
       f.style.visibility = 'hidden'; // shown once the hub look is in (no flash of the app's own colours)
-      f.addEventListener('load', () => embed(f, tab.id));
+      f.addEventListener('load', () => embed(f, mode ? mode.app : tab.id));
       $('frames').append(f);
-      frames.set(tab.id, f);
+      frames.set(key, f);
     } else if (hash) {
-      try { f.contentWindow.location.hash = hash; } catch { f.src = tab.src + hash; }
+      try { f.contentWindow.location.hash = hash; } catch { f.src = src + hash; }
     }
   }
   if (tab.id === 'stake') loadStake();
   if (push) {
     const u = new URL(location.href);
     u.searchParams.set('tab', tab.id);
+    if (mode && mode.mode !== 'pool') u.searchParams.set('mode', mode.mode); else u.searchParams.delete('mode');
     if (u.href !== location.href) history.pushState({ tab: tab.id }, '', u);
   }
+}
+
+// ------------------------------------------------------------------ the Swap tab's modes
+const modeText = (id, tip = false) => T(`swapMode${id[0].toUpperCase()}${id.slice(1)}${tip ? 'Tip' : ''}`);
+/** A coin: a filled disc with its letter (drawn here, no outside image). */
+function coin([fill, letter]) {
+  if (fill === 'img') return el('img', { class: 'coin', src: letter, alt: '', width: '26', height: '26' });
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'coin'); s.setAttribute('aria-hidden', 'true');
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '11'); c.setAttribute('fill', fill);
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', '12'); t.setAttribute('y', '16.2'); t.setAttribute('text-anchor', 'middle'); t.textContent = letter;
+  s.append(c, t);
+  return s;
+}
+function renderModes(mode) {
+  let bar = $('swap-modes');
+  $('frames').classList.toggle('with-modes', !!mode);
+  if (!mode) { if (bar) bar.hidden = true; return; }
+  if (!bar) { bar = el('nav', { class: 'swap-modes', id: 'swap-modes' }); $('stage').insertBefore(bar, $('frames')); }
+  bar.hidden = false;
+  bar.setAttribute('aria-label', tabText(TABS.find((t) => t.id === 'swap'), LABEL));
+  bar.replaceChildren(...SWAP_MODES.map((m) => el('button', {
+    type: 'button', class: 'swap-mode', 'data-mode': m.mode, 'data-tip': modeText(m.mode, true), 'aria-pressed': String(m === mode),
+    onclick: () => { swapMode = m; store.set('zetaphy-hub:swap-mode', m.mode); show('swap'); },
+  }, el('span', { class: 'coins' }, m.coins.map(coin)), el('span', { class: 'mode-label', text: modeText(m.mode) }))));
 }
 
 // ------------------------------------------------------------------ "How it works" strip and running jobs
@@ -313,6 +358,8 @@ function openPage(id) {
 const FOLD = {
   wallet: '.hint',
   swap: '.hint',
+  'swap-any': '.lede, .note, .risk',
+  p2p: '.lede, .note, .risk',
   neuro: '.disclaimer',
 };
 function fold(doc, app) {

@@ -43,7 +43,7 @@ const HUB_FILES = ['index.html', 'walletbar.js', 'wallet-safety.js', 'wallet-saf
   'work.js', 'work-i18n.js', 'work-core.js', 'work-worker.js', 'train-core.js', 'train-worker.js', 'fuzz-core.js', 'fuzz-hook.js', 'vendor/evm.js', 'bounties/vulnerable-vault.json', 'bounties/sample-scan.json', 'agents.js', 'agents-lib.js', 'agents-i18n.js', 'intent-core.js', 'assist.js', 'assist-i18n.js', 'govassist.js', 'presign.js', 'presign-probe.js', 'pqattest.js', 'embed.css', 'logo.svg', 'favicon.svg', 'og.png', 'about/about.css', 'flow.js', 'flow-i18n.js', 'aimap.js', 'aichain.js', 'aichain-i18n.js', 'offline.js', 'offline-core.js', 'offline-pq-core.js', 'offline-i18n.js', 'offline-cash.js', 'offline-cash-i18n.js', 'cash-core.js', 'mesh-frames.js', 'audit.js', 'audit-core.js', 'audit-i18n.js', 'audit.html', 'audits.html', 'aas.css', 'aas-core.js', 'aas-i18n.js', 'aas-page.js', 'aas-verify.js', 'aas-directory.js', 'quantum.js', 'quantum-core.js', 'quantum-i18n.js', 'airdrop.js', 'airdrop-i18n.js', 'airdrop-core.js', 'mainnet.js', 'mainnet-i18n.js', 'network.js', 'faucet-core.js', 'faucet-i18n.js', 'zkid.js', 'zkid-i18n.js', 'zkid-core.js', 'zkid-poseidon.js', 'zkid-worker.js', 'zkid/manifest.json', 'zkid/identity.wasm', 'zkid/identity.zkey', 'vendor/qrcode.js', 'zearly.svg', 'zearly-256.png', 'zetaphy-256.png', 'zetaphy-32.png', 'zetaphy-32.svg', 'txguard.js', 'pqsnap.js', 'count.js', 'count.html', 'count-page.js', 'count.css',
   'airdrop-link.html', 'airdrop-link.js', 'airdrop-link-core.js', 'airdrop-link-i18n.js', 'airdrop-link.css', 'rpc.js',
   'got-ztphy.html', 'got-ztphy.js', 'got-ztphy-core.js', 'got-ztphy-i18n.js', 'got-ztphy.css',
-  'create-token.html', 'create-token.js', 'create-token-core.js', 'create-token-i18n.js', 'build.html', 'build-page.js', 'build-i18n.js', 'ai.html', 'ai-page.js', 'ai-i18n.js', 'neuro-accuracy.html', 'neuro-accuracy.css', 'neuro-accuracy.js', 'neuro-accuracy-i18n.js', 'swd.html', 'swd-page.js', 'swd-i18n.js', 'swap-any.html', 'swap-any.js', 'swap-any-core.js', 'swap-any-i18n.js', 'p2p.html', 'p2p.js', 'p2p-core.js', 'p2p-i18n.js'];
+  'create-token.html', 'create-token.js', 'create-token-core.js', 'create-token-i18n.js', 'build.html', 'build-page.js', 'build-i18n.js', 'ai.html', 'ai-page.js', 'ai-i18n.js', 'neuro-accuracy.html', 'neuro-accuracy.css', 'neuro-accuracy.js', 'neuro-accuracy-i18n.js', 'swd.html', 'swd-page.js', 'swd-i18n.js', 'swap-any.html', 'swap-any.js', 'swap-any-core.js', 'swap-any-i18n.js', 'p2p.html', 'p2p.js', 'p2p-core.js', 'p2p-i18n.js', 'saphan-bridge.html', 'saphan-bridge.js', 'saphan-bridge-i18n.js', 'saphan-mainnet-core.js', 'offline-transfers.html', 'offline-transfers.js', 'offline-transfers.css', 'offline-transfers-core.js', 'offline-transfers-i18n.js'];
 
 /**
  * The Audit Directory's fallback copy of the public certificate registry (docs/future/audit-as-a-service.md): the
@@ -193,7 +193,50 @@ export function mainnetHub(read) {
     immuneNet: isAddr(contracts.immuneRegistry) ? { registry: contracts.immuneRegistry, mirrors: [], feedUrl: null, chains: IMMUNE_CHAINS.length, simMedian: immuneSimulate({ trials: 200, seed: 7 }).median } : null,
     features: deployedFeatures(contracts, { nft, nftCodeKeysProtected }),
     ...(dropOk && listUrl(drop.list) ? { airdrop: { list: drop.list } } : {}),
+    saphan: saphanMainnetHub(read),
+    offlineTransfers: offlineTransfersHub(read),
   };
+}
+
+/**
+ * hub-config.json `mainnet.offlineTransfers`: ZetaphyOfflineTransfers on mainnet (docs/OFFLINE-TRANSFERS.md), from the
+ * record zetaphy-network/scripts/offline-transfers.js wrote when it deployed; null until then.
+ */
+export const OFFLINE_TRANSFERS_MAINNET = 'zetaphy-network/deployments/offline-transfers-3659.json';
+export function offlineTransfersHub(read) {
+  const r = read(OFFLINE_TRANSFERS_MAINNET);
+  return r?.chainId === 3659 && isAddr(r.address) && isAddr(r.threats) ? { address: r.address, threats: r.threats } : null;
+}
+
+/** ZETAPHY Saphan on mainnet: the config and what the runbook deployed (docs/SAPHAN-MAINNET.md). */
+export const SAPHAN_MAINNET_FILE = 'zetaphy-chain/hyperlane/mainnet/saphan-mainnet.json';
+export const SAPHAN_MAINNET_STATE = 'zetaphy-chain/hyperlane/mainnet/saphan-mainnet-state.json';
+/** Per route: where its chain is in saphan-mainnet.json and which state steps hold its vault and synthetic. */
+const SAPHAN_MAINNET_ROUTES = [
+  { key: 'bsc', chain: (c) => c.destinations?.bsc, vault: 'zetaphy-vault-bsc', synthetic: 'bsc-synthetic', gas: 'BNB' },
+  { key: 'base', chain: (c) => c.base, vault: 'zetaphy-vault', synthetic: 'base-synthetic', gas: 'ETH' },
+];
+/**
+ * hub-config.json `mainnet.saphan`: the ZTPHY routes whose vault (ZETAPHY) and synthetic (the other chain) are both
+ * deployed, with the other chain's public RPCs and explorer. Public data only. Whether a route is open is read from
+ * the chain by the page (paused()), never from here.
+ */
+export function saphanMainnetHub(read) {
+  const cfg = read(SAPHAN_MAINNET_FILE);
+  const steps = read(SAPHAN_MAINNET_STATE)?.steps ?? {};
+  if (!cfg || cfg.token?.address !== '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE') return null;
+  const https = (u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u);
+  const routes = [];
+  for (const r of SAPHAN_MAINNET_ROUTES) {
+    const ch = r.chain(cfg);
+    const vault = steps[r.vault]?.vault;
+    const synthetic = steps[r.synthetic]?.synthetic;
+    if (!ch || ch.enabled === false || !Number.isInteger(ch.chainId) || !isAddr(vault) || !isAddr(synthetic)) continue;
+    const rpc = (Array.isArray(ch.rpc) ? ch.rpc : []).filter(https);
+    if (!rpc.length || !https(ch.explorer)) continue;
+    routes.push({ key: r.key, displayName: String(ch.displayName ?? r.key), chainId: ch.chainId, rpc, explorer: ch.explorer, vault, synthetic, gasSymbol: r.gas });
+  }
+  return routes.length ? { token: { symbol: 'ZTPHY', decimals: 18 }, routes } : null;
 }
 
 /** The Q-day readiness the Quantum tab shows: the inventory's score, counts and the open rows (public data only). */
@@ -388,7 +431,7 @@ export function build() {
 const SHELL_SKIP = new Set(['vendor/snarkjs.min.js', 'vendor/evm.js', 'vendor/ledger-hid.js', 'og.png', 'zearly-256.png', 'zetaphy-256.png', 'zetaphy-32.png', 'zetaphy-32.svg']);
 const SHELL_EXTRA = ['wallet/vendor/pqwallet.js', 'hub-config.json'];
 export function shellFiles(dir) {
-  const own = HUB_FILES.filter((f) => /\.(js|css|svg)$/.test(f) && !SHELL_SKIP.has(f) && !/^(validators|forecasts|ceremony|got-ztphy|create-token|swap-any|p2p|build[-.]|aas[-.]|audits?\.html)/.test(f) && !/-worker\.js$/.test(f));
+  const own = HUB_FILES.filter((f) => /\.(js|css|svg)$/.test(f) && !SHELL_SKIP.has(f) && !/^(validators|forecasts|ceremony|got-ztphy|create-token|swap-any|p2p|saphan-(bridge|mainnet)|offline-transfers|build[-.]|aas[-.]|audits?\.html)/.test(f) && !/-worker\.js$/.test(f));
   const out = new Set([...own, ...SHELL_EXTRA]);
   const queue = [...out].filter((f) => f.endsWith('.js'));
   while (queue.length) {
