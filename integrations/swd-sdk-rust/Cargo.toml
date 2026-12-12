@@ -22,7 +22,7 @@ blocking = ["reqwest/blocking"]
 registry = ["dep:sha2", "dep:bs58", "dep:curve25519-dalek"]
 
 [dependencies]
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2"
