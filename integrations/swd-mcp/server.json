@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.pospos191-alt/swd-audit",
+  "title": "SWD Audit",
+  "description": "Free token, contract and transaction scam checks on Solana and 13 more chains. Signed results.",
+  "repository": { "url": "https://github.com/pospos191-alt/zetaphy", "source": "github", "subfolder": "integrations/swd-mcp" },
+  "websiteUrl": "https://swd-zetaphy.sawasdeecoin.com/developers",
+  "version": "1.0.0",
+  "remotes": [
+    { "type": "streamable-http", "url": "https://swd-zetaphy.sawasdeecoin.com/api/mcp" }
+  ]
+}
