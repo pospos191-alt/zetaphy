@@ -72,7 +72,8 @@ const TABS = [
   { id: 'saphan', page: true, fresh: true, feature: 'bridge' },
   // also: the tab opens when any of these is on (on mainnet the airdrop card can come before the agent contracts)
   { id: 'agents', page: true, fresh: true, feature: 'agents', also: ['airdrop'] },
-  { id: 'offline', page: true, fresh: true, feature: 'offline' },
+  // no feature: offline transfers (a mode) are on mainnet; the cheques mode needs the 'offline' contracts (OFFLINE_MODES)
+  { id: 'offline', page: true, fresh: true },
   { id: 'audit', page: true, fresh: true, feature: 'audit' },
   { id: 'quantum', page: true, fresh: true, feature: 'quantumWallet' },
   { id: 'nft', src: 'nft/', feature: 'nft' },
@@ -110,16 +111,29 @@ let HUB = { contracts: {}, dex: {}, nft: {}, saphan: [], saphanTokens: [] }; // 
 const ep = () => ({ evm: NODE, ws: `${NODE.replace(/^https:/, 'wss:')}/ws`, comet: `${NODE}/rpc`, rest: `${NODE}/rest`, files: `${NODE}/zetaphy` });
 let current = null;
 const frames = new Map();
-// The Swap tab holds the three ways to swap, one frame each: the pools (AMM / DLMM, swap/), ZTPHY for any coin
-// through LI.FI (swap-any.html) and person to person on ZETAPHY (p2p.html). Chosen with icons; remembered here.
+// A tab with modes holds one frame (or its own page) per mode, chosen with icons in a bar above it; remembered here.
+// The Swap tab: the pools (AMM / DLMM, swap/), ZTPHY for any coin through LI.FI (swap-any.html) and person to
+// person on ZETAPHY (p2p.html). The Offline tab: offline transfers on mainnet (offline-transfers.html, an ML-DSA-44
+// vault key) and the cheques / swap orders / offline cash page (offline.js, its contracts only where `feature` is on).
 const ZTPHY_COIN = ['img', 'zetaphy-32.svg']; // the coin's own logo (this site)
 const SWAP_MODES = [
   { mode: 'pool', src: 'swap/', key: 'swap', app: 'swap', coins: [ZTPHY_COIN, ['#26a17b', '$']] },
   { mode: 'any', src: 'swap-any.html', key: 'swap-any', app: 'swap-any', coins: [ZTPHY_COIN, ['#f0b90b', 'B'], ['#627eea', 'E']] },
   { mode: 'p2p', src: 'p2p.html', key: 'swap-p2p', app: 'p2p', coins: [ZTPHY_COIN, ['#3fc8ff', '⇄'], ['#e85d9b', 'T']] },
 ];
-const pickMode = (m) => SWAP_MODES.find((x) => x.mode === m) ?? SWAP_MODES[0];
-let swapMode = pickMode(new URL(location.href).searchParams.get('mode') ?? store.get('zetaphy-hub:swap-mode'));
+const OFFLINE_MODES = [
+  { mode: 'transfers', src: 'offline-transfers.html', key: 'offline-transfers', app: 'offline-transfers', coins: [ZTPHY_COIN, ['#7c6cff', '⇢']] },
+  // page: drawn by the tab's own page (offline.js), no frame; gated on its contracts like a tab
+  { mode: 'cheques', page: true, feature: 'offline', coins: [['#f0b90b', '✓'], ['#e85d9b', '⇄']] },
+];
+const MODE_SETS = { swap: { list: SWAP_MODES, text: 'swapMode' }, offline: { list: OFFLINE_MODES, text: 'offlineMode' } };
+{
+  const asked = new URL(location.href).searchParams.get('mode');
+  for (const [id, set] of Object.entries(MODE_SETS)) {
+    const pick = (m) => set.list.find((x) => x.mode === m);
+    set.current = pick(asked) ?? pick(store.get(`zetaphy-hub:${id}-mode`)) ?? set.list[0];
+  }
+}
 
 // ------------------------------------------------------------------ helpers
 async function evmCall(method, params = []) {
@@ -205,11 +219,10 @@ function buildTabs() {
   el('a', { class: 'tab', href: 'got-ztphy.html', id: 'nav-got', 'data-tip': T('tipGot') }, svg('wallet'), el('span', { text: T('navGot') })),
   // SWD, the project's coin on Solana: the official mint, links and safety rules, a page of its own (swd.html)
   el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })),
-  // swap-any.html (ZTPHY for any coin) and p2p.html (person to person) are modes of the Swap tab (SWAP_MODES)
+  // swap-any.html (ZTPHY for any coin) and p2p.html (person to person) are modes of the Swap tab (SWAP_MODES),
+  // offline-transfers.html a mode of the Offline tab (OFFLINE_MODES)
   // ZTPHY to and from BNB Chain / Base through Saphan (vault + synthetic, delayed payouts): a page of its own
-  el('a', { class: 'tab', href: 'saphan-bridge.html', id: 'nav-saphan-bridge', 'data-tip': T('tipSaphanBridge') }, svg('wallet'), el('span', { text: T('navSaphanBridge') })),
-  // pay with no internet: an ML-DSA-44 vault key signs, whoever is online sends (ZetaphyOfflineTransfers, mainnet)
-  el('a', { class: 'tab', href: 'offline-transfers.html', id: 'nav-offline-transfers', 'data-tip': T('tipOfflineTransfers') }, svg('wallet'), el('span', { text: T('navOfflineTransfers') })));
+  el('a', { class: 'tab', href: 'saphan-bridge.html', id: 'nav-saphan-bridge', 'data-tip': T('tipSaphanBridge') }, svg('wallet'), el('span', { text: T('navSaphanBridge') })));
   const quick = $('quick');
   quick.replaceChildren(...TABS.filter((t) => t.id !== 'home' && !t.group).map((t) => el('a', { class: 'chip', href: `?tab=${t.id}`, 'data-tab': t.id, 'data-tip': tabText(t, TIP) }, svg(t.id), el('span', { text: tabText(t, LABEL) }))));
 }
@@ -224,27 +237,29 @@ function show(id, { hash, push = true } = {}) {
   document.title = `${tabText(tab, LABEL)} · ZETAPHY`;
   $('panel-home').hidden = tab.id !== 'home';
   $('panel-stake').hidden = tab.id !== 'stake';
-  for (const p of document.querySelectorAll('.panel[data-page]')) p.hidden = p.dataset.page !== tab.id;
-  // a tab whose contracts are not on mainnet yet: "not on mainnet yet", never its page or app
-  const gate = gated(tab);
+  // a tab with modes: the chosen one (a frame, or the tab's own page); a mode can need contracts of its own
+  const set = MODE_SETS[tab.id];
+  const mode = set && !gated(tab) ? set.current : null;
+  const usePage = tab.page && (!mode || mode.page);
+  // a tab (or mode) whose contracts are not on mainnet yet: "not on mainnet yet", never its page or app
+  const gate = gated(tab) ? tab.feature : (mode?.feature && !hasFeature(NET, mode.feature) ? mode.feature : null);
+  for (const p of document.querySelectorAll('.panel[data-page]')) p.hidden = p.dataset.page !== tab.id || !usePage || !!gate;
   let gp = $('panel-gate');
   if (gate) {
     if (!gp) { gp = el('section', { class: 'panel gate-panel', id: 'panel-gate' }); $('stage').insertBefore(gp, $('frames')); }
-    gp.replaceChildren(notOnMainnetBox(document, { lang, feature: tab.feature }));
+    gp.replaceChildren(notOnMainnetBox(document, { lang, feature: gate }));
     gp.hidden = false;
   } else if (gp) gp.hidden = true;
-  if (tab.page && !gate) openPage(tab.id);
+  if (usePage && !gate) openPage(tab.id);
   renderHow(tab.id);
-  // the Swap tab: the mode bar above its frame, and the frame of the chosen mode
-  const mode = tab.id === 'swap' && !gate ? swapMode : null;
+  renderModes(tab, mode);
   const src = mode ? mode.src : tab.src;
-  const key = mode ? mode.key : tab.id;
-  renderModes(mode);
+  const key = mode ? (mode.key ?? tab.id) : tab.id;
   for (const [fid, f] of frames) f.hidden = fid !== key;
   if (src && !gate) {
     let f = frames.get(key);
     if (!f) {
-      f = el('iframe', { title: mode ? modeText(mode.mode) : TAB_TEXT.en[tab.id][LABEL], src: src + (hash ?? ''), allow: 'clipboard-write' });
+      f = el('iframe', { title: mode ? modeText(tab.id, mode.mode) : TAB_TEXT.en[tab.id][LABEL], src: src + (hash ?? ''), allow: 'clipboard-write' });
       f.style.visibility = 'hidden'; // shown once the hub look is in (no flash of the app's own colours)
       f.addEventListener('load', () => embed(f, mode ? mode.app : tab.id));
       $('frames').append(f);
@@ -257,13 +272,13 @@ function show(id, { hash, push = true } = {}) {
   if (push) {
     const u = new URL(location.href);
     u.searchParams.set('tab', tab.id);
-    if (mode && mode.mode !== 'pool') u.searchParams.set('mode', mode.mode); else u.searchParams.delete('mode');
+    if (mode && mode !== set.list[0]) u.searchParams.set('mode', mode.mode); else u.searchParams.delete('mode');
     if (u.href !== location.href) history.pushState({ tab: tab.id }, '', u);
   }
 }
 
-// ------------------------------------------------------------------ the Swap tab's modes
-const modeText = (id, tip = false) => T(`swapMode${id[0].toUpperCase()}${id.slice(1)}${tip ? 'Tip' : ''}`);
+// ------------------------------------------------------------------ the modes of a tab (Swap, Offline)
+const modeText = (tabId, id, tip = false) => T(`${MODE_SETS[tabId].text}${id[0].toUpperCase()}${id.slice(1)}${tip ? 'Tip' : ''}`);
 /** A coin: a filled disc with its letter (drawn here, no outside image). */
 function coin([fill, letter]) {
   if (fill === 'img') return el('img', { class: 'coin', src: letter, alt: '', width: '26', height: '26' });
@@ -277,17 +292,20 @@ function coin([fill, letter]) {
   s.append(c, t);
   return s;
 }
-function renderModes(mode) {
+function renderModes(tab, mode) {
   let bar = $('swap-modes');
   $('frames').classList.toggle('with-modes', !!mode);
+  $('stage').classList.toggle('with-modes', !!mode);
   if (!mode) { if (bar) bar.hidden = true; return; }
   if (!bar) { bar = el('nav', { class: 'swap-modes', id: 'swap-modes' }); $('stage').insertBefore(bar, $('frames')); }
   bar.hidden = false;
-  bar.setAttribute('aria-label', tabText(TABS.find((t) => t.id === 'swap'), LABEL));
-  bar.replaceChildren(...SWAP_MODES.map((m) => el('button', {
-    type: 'button', class: 'swap-mode', 'data-mode': m.mode, 'data-tip': modeText(m.mode, true), 'aria-pressed': String(m === mode),
-    onclick: () => { swapMode = m; store.set('zetaphy-hub:swap-mode', m.mode); show('swap'); },
-  }, el('span', { class: 'coins' }, m.coins.map(coin)), el('span', { class: 'mode-label', text: modeText(m.mode) }))));
+  bar.dataset.tab = tab.id;
+  bar.setAttribute('aria-label', tabText(tab, LABEL));
+  const set = MODE_SETS[tab.id];
+  bar.replaceChildren(...set.list.map((m) => el('button', {
+    type: 'button', class: 'swap-mode', 'data-mode': m.mode, 'data-tip': modeText(tab.id, m.mode, true), 'aria-pressed': String(m === mode),
+    onclick: () => { set.current = m; store.set(`zetaphy-hub:${tab.id}-mode`, m.mode); show(tab.id); },
+  }, el('span', { class: 'coins' }, m.coins.map(coin)), el('span', { class: 'mode-label', text: modeText(tab.id, m.mode) }))));
 }
 
 // ------------------------------------------------------------------ "How it works" strip and running jobs
@@ -360,6 +378,7 @@ const FOLD = {
   swap: '.hint',
   'swap-any': '.lede, .note, .risk',
   p2p: '.lede, .note, .risk',
+  'offline-transfers': '.lede, .note, .risk',
   neuro: '.disclaimer',
 };
 function fold(doc, app) {

@@ -52,7 +52,7 @@ test('Offline tab: works with the network gone after one visit: key, cheques sig
     page.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(m.text()); });
 
     // ---- online, once
-    await page.goto(`${site.url}?tab=offline`);
+    await page.goto(`${site.url}?tab=offline&mode=cheques`);
     assert.ok(await page.waitForSelector('.tab[data-tab="offline"]', { state: 'attached', timeout: 10000 }), 'listed with the tabs');
     await page.waitForSelector('#off-create-form');
     await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 60_000 });

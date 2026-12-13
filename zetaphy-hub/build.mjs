@@ -427,11 +427,12 @@ export function build() {
 // ------------------------------------------------------------------ the offline app shell (sw.js)
 // What the service worker keeps: the hub page, its own scripts, styles and icons, hub-config.json, and every module
 // they import statically (e.g. wallet/wallets.js), plus what the Offline tab loads on demand (the QR encoder;
-// keccak-256 and secp256k1 from the wallet's bundle). Never the big vendor bundles of other pages, never anything from the network.
+// keccak-256 and secp256k1 from the wallet's bundle), and offline-transfers.html, the Offline tab's Transfers mode, with its
+// script and styles (signing a transfer needs no network). Never the big vendor bundles of other pages, never anything from the network.
 const SHELL_SKIP = new Set(['vendor/snarkjs.min.js', 'vendor/evm.js', 'vendor/ledger-hid.js', 'og.png', 'zearly-256.png', 'zetaphy-256.png', 'zetaphy-32.png', 'zetaphy-32.svg']);
-const SHELL_EXTRA = ['wallet/vendor/pqwallet.js', 'hub-config.json'];
+const SHELL_EXTRA = ['wallet/vendor/pqwallet.js', 'hub-config.json', 'offline-transfers.html', 'got-ztphy.css'];
 export function shellFiles(dir) {
-  const own = HUB_FILES.filter((f) => /\.(js|css|svg)$/.test(f) && !SHELL_SKIP.has(f) && !/^(validators|forecasts|ceremony|got-ztphy|create-token|swap-any|p2p|saphan-(bridge|mainnet)|offline-transfers|build[-.]|aas[-.]|audits?\.html)/.test(f) && !/-worker\.js$/.test(f));
+  const own = HUB_FILES.filter((f) => /\.(js|css|svg)$/.test(f) && !SHELL_SKIP.has(f) && !/^(validators|forecasts|ceremony|got-ztphy|create-token|swap-any|p2p|saphan-(bridge|mainnet)|build[-.]|aas[-.]|audits?\.html)/.test(f) && !/-worker\.js$/.test(f));
   const out = new Set([...own, ...SHELL_EXTRA]);
   const queue = [...out].filter((f) => f.endsWith('.js'));
   while (queue.length) {
