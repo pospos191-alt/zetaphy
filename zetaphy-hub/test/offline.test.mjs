@@ -270,6 +270,8 @@ test('the hub: an Offline tab with its page; the service worker keeps only the s
   const out = build();
   const files = shellFiles(out);
   for (const f of ['./', 'hub.js', 'hub.css', 'offline.js', 'offline-core.js', 'offline-pq-core.js', 'offline-i18n.js', 'vendor/qrcode.js', 'wallet/vendor/pqwallet.js', 'wallet/wallets.js', 'i18n.js', 'pages.js', 'hub-config.json']) assert.ok(files.includes(f), f);
+  // the Transfers mode of the Offline tab works offline too: its page, script, styles and the modules they import
+  for (const f of ['offline-transfers.html', 'offline-transfers.js', 'offline-transfers.css', 'offline-transfers-core.js', 'offline-transfers-i18n.js', 'got-ztphy.css', 'swap-any-core.js']) assert.ok(files.includes(f), f);
   for (const f of files) assert.ok(f === './' || !/^(https?:|\/|api\/)/.test(f), `local only: ${f}`);
   for (const f of ['vendor/snarkjs.min.js', 'vendor/evm.js', 'ceremony.html']) assert.ok(!files.includes(f), `not in the shell: ${f}`);
   const sw = readFileSync(join(out, 'sw.js'), 'utf8');
