@@ -71,7 +71,7 @@ export function toRss(feed, { base = '', n = 100 } = {}) {
   const items = feed.items.slice(0, n).map((e) => `<item><title>${xml(title(e))}</title><guid isPermaLink="false">${xml(`${e.key}:${e.round}`)}</guid>`
     + `<pubDate>${new Date(e.since * 1000).toUTCString()}</pubDate><link>${xml(`${base}feed.json#${e.key}`)}</link><description>${xml(descr(e))}</description></item>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>ZETAPHY immune network: threat flags</title><link>${xml(base + 'feed.json')}</link>`
-    + `<description>Flags agreed by k-of-n bonded Neuro runners on ZETAPHY (testnet prototype). Not financial or legal advice.</description>`
+    + `<description>Flags agreed by k-of-n bonded Neuro runners on ZETAPHY. Not externally audited. Not financial or legal advice.</description>`
     + `<lastBuildDate>${new Date(feed.generatedAt * 1000).toUTCString()}</lastBuildDate>${items}</channel></rss>\n`;
 }
 
