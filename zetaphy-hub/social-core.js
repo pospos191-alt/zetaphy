@@ -107,11 +107,11 @@ export function hashtags(group) {
  * A post. kind: 'item' | 'group' | 'all' | 'live'. Returns { headline, sub, badge, points, link, tags, tiles, text }.
  * `lang`: a LANGS code or 'th_en' (Thai then English). `live`: {height, validators, blockSecs, saphanOpen[], open} or null.
  */
-export function compose({ items, kind, key = null, group = null, lang = 'en', platform = 'general', tags = true, live = null, honest = true, soon = true }) {
+export function compose({ items, kind, key = null, group = null, about = null, lang = 'en', platform = 'general', tags = true, live = null, honest = true, soon = true }) {
   if (lang === 'th_en') {
     // Thai in full, then the English headline in one line; the link and hashtags once
-    const th = compose({ items, kind, key, group, lang: 'th', platform: 'general', tags, live, honest, soon });
-    const en = compose({ items, kind, key, group, lang: 'en', platform: 'general', tags: false, live, honest: false, soon });
+    const th = compose({ items, kind, key, group, about, lang: 'th', platform: 'general', tags, live, honest, soon });
+    const en = compose({ items, kind, key, group, about, lang: 'en', platform: 'general', tags: false, live, honest: false, soon });
     const points = [...th.points, `🌐 ${en.headline} — ${en.sub}`];
     return { ...th, points, text: fit({ head: `${th.headline}\n${th.sub}`, points, foot: th.foot }, platform) };
   }
@@ -120,7 +120,14 @@ export function compose({ items, kind, key = null, group = null, lang = 'en', pl
   const shown = items.filter((i) => soon || i.on);
   const sys = systems(items, { soon });
   let headline = ''; let sub = ''; let badge = ''; let points = []; let link = SITE; let grp = null; let tiles = [];
-  if (kind === 'item') {
+  if (kind === 'about' && about) {
+    // a news item or an update: its own words (already in the post's language), its link, its system's hashtags
+    const pick = (v) => (v && typeof v === 'object' ? (v[lang] ?? v.en ?? '') : String(v ?? ''));
+    grp = about.group ?? null;
+    headline = pick(about.title); sub = pick(about.sub) || P.news; badge = about.badge ?? 'ZETAPHY';
+    points = lines(pick(about.points)); link = about.link ? new URL(about.link, SITE).href : SITE;
+    tiles = [];
+  } else if (kind === 'item') {
     const it = items.find((i) => i.key === key) ?? shown[0];
     grp = it.group;
     headline = it.title(lang); badge = G[it.group]; link = it.href;
@@ -149,7 +156,7 @@ export function compose({ items, kind, key = null, group = null, lang = 'en', pl
     if (Number.isInteger(live?.open)) points.push(fill(P.openCount, { k: live.open }));
     tiles = [];
   }
-  if (kind !== 'live' && kind !== 'item' && live) points = [...points, ...liveLines({ height: live.height, validators: live.validators }, lang)];
+  if (kind !== 'live' && kind !== 'item' && kind !== 'about' && live) points = [...points, ...liveLines({ height: live.height, validators: live.validators }, lang)];
   // the honest line, short where the platform is short (X, Threads)
   if (honest) points.push((limitOf(platform) ?? Infinity) <= 500 ? P.honestShort : P.honest);
   const tagList = tags ? hashtags(grp) : [];
@@ -177,6 +184,19 @@ export function fit({ head, points, foot }, platform) {
   let h = head;
   while (over() && h.length > 10) { h = `${graphemes(h).slice(0, -2).join('').trimEnd()}…`; t = build(ps, tags, h); }
   return t;
+}
+
+/** The live values a post's text can hold ({{height}} …): filled in when it goes out; a value the chain did not give is dropped. */
+export const VARS = ['height', 'validators', 'blockTime', 'systems', 'link'];
+export function fillVars(text, live, link = SITE) {
+  const v = {
+    height: Number.isFinite(live?.height) ? live.height.toLocaleString('en-US') : '',
+    validators: Number.isInteger(live?.validators) ? String(live.validators) : '',
+    blockTime: Number.isFinite(live?.blockSecs) ? live.blockSecs.toFixed(1) : '',
+    systems: Number.isInteger(live?.open) ? String(live.open) : '',
+    link,
+  };
+  return String(text ?? '').replace(/\{\{(\w+)\}\}/g, (m, k) => (k in v ? v[k] : m));
 }
 
 /** Share links of each network (open in a new tab; nothing is sent from this page). */
