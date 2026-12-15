@@ -453,7 +453,8 @@ function addTag(tag) {
   const ls = body.split('\n');
   const last = (ls[ls.length - 1] ?? '').trim();
   if (body.split(/\s+/).includes(tag)) return;
-  $('text').value = /^(#\S+\s*)+$/u.test(last) ? `${ls.slice(0, -1).join('\n')}${ls.length > 1 ? '\n' : ''}${last} ${tag}` : `${body}\n\n${tag}`;
+  const tagsOnly = last !== '' && last.split(/\s+/).every((w) => w.length > 1 && w[0] === '#');
+  $('text').value = tagsOnly ? `${ls.slice(0, -1).join('\n')}${ls.length > 1 ? '\n' : ''}${last} ${tag}` : `${body}\n\n${tag}`;
   edited();
 }
 function togglePop(btn, pop) {
