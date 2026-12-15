@@ -69,7 +69,8 @@ const TABS = [
   // feature: the network.js feature the tab needs; where mainnet has none yet, the tab shows "not on mainnet yet"
   { id: 'earn', page: true, fresh: true, feature: 'faucet' },
   { id: 'mine', page: true, fresh: true, feature: 'mining' },
-  { id: 'saphan', page: true, fresh: true, feature: 'bridge' },
+  // no feature: ZTPHY to BNB Chain / Base (a mode) is on mainnet; the IBC mode needs the 'bridge' contracts (SAPHAN_MODES)
+  { id: 'saphan', page: true, fresh: true },
   // also: the tab opens when any of these is on (on mainnet the airdrop card can come before the agent contracts)
   { id: 'agents', page: true, fresh: true, feature: 'agents', also: ['airdrop'] },
   // no feature: offline transfers (a mode) are on mainnet; the cheques mode needs the 'offline' contracts (OFFLINE_MODES)
@@ -126,7 +127,13 @@ const OFFLINE_MODES = [
   // page: drawn by the tab's own page (offline.js), no frame; gated on its contracts like a tab
   { mode: 'cheques', page: true, feature: 'offline', coins: [['#f0b90b', '✓'], ['#e85d9b', '⇄']] },
 ];
-const MODE_SETS = { swap: { list: SWAP_MODES, text: 'swapMode' }, offline: { list: OFFLINE_MODES, text: 'offlineMode' } };
+// The Saphan tab: ZTPHY between ZETAPHY and BNB Chain / Base on mainnet (saphan-bridge.html, Hyperlane: vault and
+// synthetic) and coins over IBC (the tab's own page, pages.js; its contracts only where `feature` is on).
+const SAPHAN_MODES = [
+  { mode: 'ztphy', src: 'saphan-bridge.html', key: 'saphan-bridge', app: 'saphan-bridge', coins: [ZTPHY_COIN, ['#f0b90b', 'B'], ['#0052ff', 'B']] },
+  { mode: 'ibc', page: true, feature: 'bridge', coins: [['#2775ca', '$'], ['#6f7390', '⚛']] },
+];
+const MODE_SETS = { swap: { list: SWAP_MODES, text: 'swapMode' }, offline: { list: OFFLINE_MODES, text: 'offlineMode' }, saphan: { list: SAPHAN_MODES, text: 'saphanMode' } };
 {
   const asked = new URL(location.href).searchParams.get('mode');
   for (const [id, set] of Object.entries(MODE_SETS)) {
@@ -218,11 +225,9 @@ function buildTabs() {
   // "Did you get ZTPHY?": any address's balance, the airdrop list and the safety rules, a page of its own (got-ztphy.html)
   el('a', { class: 'tab', href: 'got-ztphy.html', id: 'nav-got', 'data-tip': T('tipGot') }, svg('wallet'), el('span', { text: T('navGot') })),
   // SWD, the project's coin on Solana: the official mint, links and safety rules, a page of its own (swd.html)
-  el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })),
+  el('a', { class: 'tab', href: 'swd.html', id: 'nav-swd', 'data-tip': T('tipSwd') }, svg('wallet'), el('span', { text: T('navSwd') })));
   // swap-any.html (ZTPHY for any coin) and p2p.html (person to person) are modes of the Swap tab (SWAP_MODES),
-  // offline-transfers.html a mode of the Offline tab (OFFLINE_MODES)
-  // ZTPHY to and from BNB Chain / Base through Saphan (vault + synthetic, delayed payouts): a page of its own
-  el('a', { class: 'tab', href: 'saphan-bridge.html', id: 'nav-saphan-bridge', 'data-tip': T('tipSaphanBridge') }, svg('wallet'), el('span', { text: T('navSaphanBridge') })));
+  // offline-transfers.html a mode of the Offline tab (OFFLINE_MODES), saphan-bridge.html of the Saphan tab (SAPHAN_MODES)
   const quick = $('quick');
   quick.replaceChildren(...TABS.filter((t) => t.id !== 'home' && !t.group).map((t) => el('a', { class: 'chip', href: `?tab=${t.id}`, 'data-tab': t.id, 'data-tip': tabText(t, TIP) }, svg(t.id), el('span', { text: tabText(t, LABEL) }))));
 }
@@ -378,6 +383,7 @@ const FOLD = {
   swap: '.hint',
   'swap-any': '.lede, .note, .risk',
   p2p: '.lede, .note, .risk',
+  'saphan-bridge': '.lede, .note, .risk',
   'offline-transfers': '.lede, .note, .risk',
   neuro: '.disclaimer',
 };
