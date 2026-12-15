@@ -134,7 +134,11 @@ drifted world as below, 30 rounds, trimmed mean, gate on): symmetric noise of 10
 lowers accuracy below the untouched model** (AUC 0.746, accuracy 0.607 vs 0.641) **without the canary gate noticing**
 (it refused only 4 rounds): missed scams push scores down in exactly the new families the canaries do not cover yet.
 That is why the automatic 0 waits 30 days and needs a clean history, and why fresh, drifted canaries are listed below
-as remaining work.
+as remaining work. **Update 2026-12-09:** the gate now also refuses a round that lowers the mean score of the scam
+canaries by more than 0.02 (`ml/fl/gate.js` `maxScoreDrop`). In the current simulator world, 10% / 30% noise then
+ends no worse than the untouched model (accuracy 0.625 → 0.631, 6 rounds refused) instead of below it (0.614), and on
+three more seeds 0.62–0.70 instead of 0.62–0.65; most of the gain is still lost (mild noise reaches 0.71–0.74), and
+honest runs are unchanged on all four seeds. Fresh canaries are still needed.
 
 ### Privacy: what epsilon means here
 
@@ -273,7 +277,7 @@ A new tree model from the weekly training (`neuro-ml.yml`) resets the head to th
   operation away. Until then the panel stores answers locally and sends nothing.
 - **No real labels yet**, so no claim about real-world accuracy. All numbers above are a synthetic drift scenario.
   The automatic labels' real error rates are unknown; the simulation shows one-sided noise (missed scams) can undo the
-  gain without the gate noticing. Before a head trained on real labels is proposed, governance should see the rejected
+  gain (since 2026-12-09 the gate's mean-score rule stops it falling below the untouched model, but not the lost gain). Before a head trained on real labels is proposed, governance should see the rejected
   rounds and add **fresh canaries from the drifted world** (recent, independently confirmed scams and clean tokens),
   so the gate measures what the labels claim to teach.
 - **Sybil resistance is not provided.** One address = one update per round; anyone can make many addresses. Robust

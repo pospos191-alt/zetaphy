@@ -7,20 +7,23 @@ const ZERO = '0x0000000000000000000000000000000000000000';
 const RANK = { high: 3, medium: 2, low: 1, info: 0, good: 0 };
 
 // Owner-gated powers. `base` is the severity while someone still holds control
-// and every function of the code has a known name. Many well-known tokens hold
-// mint / blacklist / pause powers (stablecoins, bridged coins), so on their own
-// they mean "you must trust the owner" (medium). Next to functions the rules
-// cannot name they are raised to high (`opaque`): that pairing is typical of
-// scam tokens (SWD Audit benchmark 2026-11-11: 774 labelled tokens).
-// Seizing holders' coins stays high: it takes coins that are already bought.
+// and every function of the code has a known name. Most honest tokens hold one
+// such power (a capped mint, a pause, a small adjustable tax, a launch switch),
+// so on its own a power is a "low" note: you trust the owner with it (NEURO-NEXT
+// step 3; on the synthetic corpus these alone made 25% of honest tokens alarm).
+// Next to functions the rules cannot name, mint / blacklist / pause are raised to
+// medium (`opaque`; SWD Audit benchmark 2026-11-11: that pairing is typical of scam
+// tokens). Three or more trap powers together (the kit) stay high, and seizing
+// holders' coins stays high: it takes coins that are already bought. Uncapped
+// owner powers found by following the code are rated by ml/checks.js.
 const POWERS = [
-  { cat: 'mint', id: 'can-mint', base: 'medium', opaque: 'high' },
-  { cat: 'blacklist', id: 'can-blacklist', base: 'medium', opaque: 'high' },
-  { cat: 'pause', id: 'can-pause', base: 'medium', opaque: 'high' },
+  { cat: 'mint', id: 'can-mint', base: 'low', opaque: 'medium' },
+  { cat: 'blacklist', id: 'can-blacklist', base: 'low', opaque: 'medium' },
+  { cat: 'pause', id: 'can-pause', base: 'low', opaque: 'medium' },
   { cat: 'seize', id: 'can-seize', base: 'high' },
-  { cat: 'fee', id: 'can-change-fee', base: 'medium' },
-  { cat: 'trading', id: 'trading-switch', base: 'medium' },
-  { cat: 'limit', id: 'can-limit', base: 'medium' },
+  { cat: 'fee', id: 'can-change-fee', base: 'low' },
+  { cat: 'trading', id: 'trading-switch', base: 'low' },
+  { cat: 'limit', id: 'can-limit', base: 'low' },
 ];
 
 // Powers that can stop holders from selling or tax them. Three or more of

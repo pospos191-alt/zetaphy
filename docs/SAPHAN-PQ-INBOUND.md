@@ -2,6 +2,19 @@
 
 # Saphan PQ inbound: ECDSA AND ML-DSA for ZTPHY coming back into ZETAPHY
 
+## Status (2026-12-12)
+
+**On for both vaults on mainnet.** Proposal #12 passed and was executed on 2026-12-12:
+
+| Route | Vault ISM now | Execute tx (ZETAPHY) |
+|---|---|---|
+| BNB Chain | `PQAndIsm` `0x942B4Ec193834fE387fB763956eD884b5702a8aD` | `0x17dbd85ec4217454174b8a85cea9cf910674f9cc52cd737414e82f0638a04f03` |
+| Base | `PQAndIsm` `0xCE667720f198dBEE3d36C29609BE1EBF27A39f18` | `0xa34a748d669a1fd43217815fc673d876f97671449816064df68427a0150946cf` |
+
+`node scripts/pq-inbound-ism.js status` reads both back as `PQAndIsm: ECDSA AND ML-DSA`, operation Done. From now on a
+transfer into ZETAPHY waits until the PQ approver (one ML-DSA account, threshold 1) has approved it. Not audited
+externally; ZETAPHY has one validator.
+
 When ZTPHY comes back from BSC or Base, the ZetaphyTokenVault on ZETAPHY releases it if Hyperlane's validators signed
 the message. Those signatures are **ECDSA (secp256k1)**, which a quantum computer could forge, and a forged
 checkpoint would release real ZTPHY from the vault.

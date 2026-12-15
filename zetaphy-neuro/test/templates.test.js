@@ -38,10 +38,12 @@ test('registered ZETAPHY template: recognised, tax rule shown as decrease-only',
   assert.equal(r.analysis.level, 'low');
 });
 
-test('without the template the same tax setter is medium risk', async () => {
+test('without the template the same tax setter is a low note, without the decrease-only promise', async () => {
   const a = await chain.deploy('ZetaStyleToken', args(10n ** 24n, 5));
   const r = await readContract('bsc', a, { rpc: chain.rpc, templates: [] });
-  assert.equal(find(r, 'can-change-fee').severity, 'medium');
+  const fee = find(r, 'can-change-fee');
+  assert.equal(fee.severity, 'low');
+  assert.ok(!fee.params.decreaseOnly, 'only the template proves the fee can only go down');
   assert.ok(!find(r, 'template-match'));
 });
 

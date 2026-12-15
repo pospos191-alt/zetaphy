@@ -107,6 +107,30 @@ env:
 # proven on 24.04. Bump deliberately, in its own commit, when ready.
 
 jobs:
+  # docs/SECRETS.md: every push and pull request, whatever changed. Fails on anything that looks like a private
+  # key, seed phrase, keystore, API token or password in a tracked file. ~1 min (the npm install is only for the
+  # BIP-39 word list of the seed-phrase check).
+  secrets:
+    name: secret scan (keys, seeds, tokens)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install the BIP-39 word list (ethers, from zetaphy-network's lockfile)
+        run: npm ci --no-audit --no-fund --ignore-scripts --prefix zetaphy-network
+
+      - name: Scan every tracked file
+        run: node .github/scripts/secret-scan.mjs
+
   changes:
     name: what changed
     runs-on: ubuntu-24.04

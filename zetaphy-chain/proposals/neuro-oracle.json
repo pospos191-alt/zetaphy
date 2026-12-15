@@ -1,0 +1,25 @@
+{
+  "messages": [
+    {
+      "@type": "/zetaphy.pq.v1.MsgEVMCall",
+      "Sender": "zetaphy10d07y265gmmuvt4z0w9aw880jnsr700jvr86lj",
+      "To": "0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA",
+      "Value": "0",
+      "Data": "AdUGKgAAAAAAAAAAAAAAAL94MSHzdaJ7tyT31pyi5YsUIE96AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAg5N/Z23Z7ZJyMADPdV2CgoLHCkI5QoPqzZvgy5aK+KcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABEL0xlygAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAi/3mgriei9CFqJbuuOG9pzQadOoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "GasLimit": "500000"
+    },
+    {
+      "@type": "/zetaphy.pq.v1.MsgEVMCall",
+      "Sender": "zetaphy10d07y265gmmuvt4z0w9aw880jnsr700jvr86lj",
+      "To": "0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA",
+      "Value": "0",
+      "Data": "AdUGKgAAAAAAAAAAAAAAAL94MSHzdaJ7tyT31pyi5YsUIE96AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAD73Q/ZRop1hu9zNRzNrzZMjrnPSB276kiMHDssLmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABEL0xlygAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACEFAAAAAAAAAAAAAAAAi/3mgriei9CFqJbuuOG9pzQadOoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "GasLimit": "500000"
+    }
+  ],
+  "metadata": "",
+  "deposit": "10000000000000000000000azetaphy",
+  "title": "Neuro Oracle: send threat flags to BNB Smart Chain and Base",
+  "summary": "Connects Neuro's threat flags to BNB Smart Chain and Base: the ZETAPHY timelock 0x9fC29E85005e37b3C2e1CA31B3D89521A5C4f9cA schedules NeuroOracleSender(0xbf783121F375a27bB724f7D69CA2e58b14204f7A).setReceiver for BNB Smart Chain (domain 56): NeuroOracle 0x8BFDe682B89e8BD085A896Eeb8E1bdA7341a74ea, operation 0x793d25178a308c7bde85ff8f1e1da37950e20f8859e3cc9178a5374f313161aa; Base (domain 8453): NeuroOracle 0x8BFDe682B89e8BD085A896Eeb8E1bdA7341a74ea, operation 0xfaa15273d71659a734263f310a8e278753c56c6f26d30e9df87491e0f5108201, runnable 48 h after this vote passes. Each receiver accepts messages only from its chain's Hyperlane Mailbox, from origin ZETAPHY and from this sender, verified by the same validator ISM that guards the Saphan route there; its governance is that route's timelock, its guardian (pause only) the route multisig. The sender sends only what the ThreatRegistry holds when it is called; anyone may push, paying the Hyperlane fee. No funds move and nothing else is called.",
+  "expedited": false
+}

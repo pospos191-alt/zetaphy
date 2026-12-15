@@ -89,6 +89,28 @@
       "tx": "0x4f12fca52b30b3608ddb90facbd5e9657991ff335b1e3442bdf8f6ffdcfeb84d",
       "block": 59023808,
       "at": "2026-11-18T09:45:43.953Z"
+    },
+    "neuro-oracle-bsc": {
+      "oracle": "0x8BFDe682B89e8BD085A896Eeb8E1bdA7341a74ea",
+      "sender": "0xbf783121F375a27bB724f7D69CA2e58b14204f7A",
+      "ism": "0xcAF6e250b5eAd400097004055628B5DC9D6197FF",
+      "governance": "0x7841608c96da5D35cbedFa13139A9f9952fc7695",
+      "guardian": "0x54EF410b2C7cbec6238fA6d6D9DbAaEABa0F4519",
+      "domain": 56,
+      "tx": "0x863e6af817995a17d2bd3861e895dd775e1b9873ff20a2d128f36de0e54d62b4",
+      "block": 138673056,
+      "at": "2026-12-11T06:18:36.345Z"
+    },
+    "neuro-oracle-base": {
+      "oracle": "0x8BFDe682B89e8BD085A896Eeb8E1bdA7341a74ea",
+      "sender": "0xbf783121F375a27bB724f7D69CA2e58b14204f7A",
+      "ism": "0xD1044D43a7df117094A46e0AD01B000965Fe35fB",
+      "governance": "0x7841608c96da5D35cbedFa13139A9f9952fc7695",
+      "guardian": "0x54EF410b2C7cbec6238fA6d6D9DbAaEABa0F4519",
+      "domain": 8453,
+      "tx": "0xa282ac90a99adb6f2301ee02203cefcb5a2c5e4af07d1da5b15b26c9f08efcef",
+      "block": 68901086,
+      "at": "2026-12-11T06:29:52.950Z"
     }
   }
 }

@@ -80,3 +80,17 @@ import "@zetaphy/sdk/contracts/IThreatRegistry.sol";
 (bool flagged, ) = IThreatRegistry(0xaACfc7Cf7148b7AE530c2Ab891D4220E648A2139).isContractFlagged(token);
 require(!flagged, "flagged by Neuro");
 ```
+
+## Solidity: contracts on BNB Chain and Base (Neuro Oracle)
+
+`contracts/INeuroOracle.sol` and `contracts/NeuroGuarded.sol` let a contract on BNB Chain or Base refuse tokens that
+Neuro has flagged, read from the NeuroOracle mirror on that chain. The mirror is **not deployed on mainnet yet**; the
+steps and limits are in [docs/NEURO-ORACLE.md](../docs/NEURO-ORACLE.md).
+
+```solidity
+import "@zetaphy/sdk/contracts/NeuroGuarded.sol";
+contract MyLaunchpad is NeuroGuarded {
+    constructor(INeuroOracle oracle) NeuroGuarded(oracle, false) {}
+    function list(address token) external neuroSafe(token) { /* reverts only for an enforced flag */ }
+}
+```

@@ -116,6 +116,10 @@ test('Token Factory coin: admin and before-send hook', async () => {
 test('missing contract and missing denom', async () => {
   assert.ok(ids(await readContract('osmosis', CONTRACT, { api: fakeLcd({}) })).includes('cw-not-found'));
   assert.ok(ids(await readContract('osmosis', `factory/${ADMIN}/nope`, { api: fakeLcd({}) })).includes('cw-not-found'));
+  const path = `/osmosis/tokenfactory/v1beta1/denoms/factory/${ADMIN}/nope/authority_metadata`;
+  assert.ok(ids(await readContract('osmosis', `factory/${ADMIN}/nope`, { api: fakeLcd({ [path]: new Error('all RPC endpoints failed: HTTP 400') }) })).includes('cw-not-found'), 'a 400 from the node is "no such denom"');
+  // the endpoints being down is not "no token here": it is an error the caller shows as "not checked"
+  await assert.rejects(readContract('osmosis', `factory/${ADMIN}/nope`, { api: fakeLcd({ [path]: new Error('all RPC endpoints failed: HTTP 503') }) }), /all RPC endpoints failed: HTTP 503/);
 });
 
 test('REST client: GET only and only the expected chain id', async () => {

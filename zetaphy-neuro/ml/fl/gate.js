@@ -10,7 +10,10 @@
 //    that the current head shows at medium+ must stay medium+;
 //  - on all rows, recall at the medium threshold must not fall by more than
 //    `maxRecallDrop` and the false-alarm rate must not rise by more than
-//    `maxFprRise`.
+//    `maxFprRise`;
+//  - the mean score of the scam rows must not fall by more than `maxScoreDrop`:
+//    a push-down that keeps most scams just above the threshold still lowers
+//    them all, and the next round would take them under it.
 
 import { headProbability } from './head.js';
 
@@ -21,16 +24,17 @@ import { headProbability } from './head.js';
  * @param {Array<{id?:string, f:object, label:0|1, strict?:boolean}>} rows
  * @returns {{ok:boolean, reasons:string[], stats:object}}
  */
-export function gateHead(model, current, candidate, rows, { maxFprRise = 0.1, maxRecallDrop = 0.01 } = {}) {
+export function gateHead(model, current, candidate, rows, { maxFprRise = 0.1, maxRecallDrop = 0.01, maxScoreDrop = 0.02 } = {}) {
   const th = model.thresholds?.medium ?? 0.8;
   const reasons = [];
-  let pos = 0; let neg = 0; let tpC = 0; let tpN = 0; let fpC = 0; let fpN = 0;
+  let pos = 0; let neg = 0; let tpC = 0; let tpN = 0; let fpC = 0; let fpN = 0; let sumC = 0; let sumN = 0;
   const lost = [];
   for (const r of rows) {
     const pc = headProbability(model, current, r.f);
     const pn = headProbability(model, candidate, r.f);
     if (r.label === 1) {
       pos++;
+      sumC += pc; sumN += pn;
       if (pc >= th) tpC++;
       if (pn >= th) tpN++;
       if (r.strict && pc >= th && pn < th) lost.push(r.id ?? '?');
@@ -46,6 +50,9 @@ export function gateHead(model, current, candidate, rows, { maxFprRise = 0.1, ma
   const fprN = neg ? fpN / neg : 0;
   if (lost.length) reasons.push(`${lost.length} recorded evasion(s) fell below medium: ${lost.slice(0, 5).join(', ')}`);
   if (recallN < recallC - maxRecallDrop - 1e-12) reasons.push(`recall fell ${recallC.toFixed(3)} -> ${recallN.toFixed(3)}`);
+  const scoreC = pos ? sumC / pos : 0;
+  const scoreN = pos ? sumN / pos : 0;
+  if (scoreN < scoreC - maxScoreDrop - 1e-12) reasons.push(`mean scam score fell ${scoreC.toFixed(3)} -> ${scoreN.toFixed(3)}`);
   if (fprN > fprC + maxFprRise + 1e-12) reasons.push(`false alarms rose ${fprC.toFixed(3)} -> ${fprN.toFixed(3)}`);
-  return { ok: reasons.length === 0, reasons, stats: { pos, neg, recallC, recallN, fprC, fprN, lost: lost.length } };
+  return { ok: reasons.length === 0, reasons, stats: { pos, neg, recallC, recallN, fprC, fprN, scoreC, scoreN, lost: lost.length } };
 }

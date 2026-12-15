@@ -1,5 +1,7 @@
-// Severity policy (2026-11-11): owner-held powers alone are "trust the owner" (medium);
-// next to unnamed functions, as a 3+ trapping-power kit, or for seize / Solana freeze they are high.
+// Severity policy (NEURO-NEXT step 3, 2026-12): one owner-held power alone is a "trust the owner" note (low);
+// next to unnamed functions mint / blacklist / pause are medium; a 3+ trapping-power kit, seize and Solana freeze
+// are high. (Before: medium alone, high next to unnamed functions. On the synthetic corpus that alarmed on 25% of
+// honest tokens; uncapped owner powers are now rated by the path checks in ml/checks.js instead.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze } from '../src/analyze.js';
@@ -15,18 +17,22 @@ const run = (extra, o = {}) => analyze({
 });
 const sev = (r, id) => r.findings.find((f) => f.id === id)?.severity;
 
-test('one owner power with every function named: medium', () => {
+test('one owner power with every function named: low', () => {
   for (const [cat, id] of [['mint', 'can-mint'], ['blacklist', 'can-blacklist'], ['pause', 'can-pause']]) {
     const r = run([fn(cat, 'x()')]);
-    assert.equal(sev(r, id), 'medium', id);
-    assert.equal(r.level, 'medium', id);
+    assert.equal(sev(r, id), 'low', id);
+    assert.equal(r.level, 'low', id);
   }
 });
 
-test('the same power next to unnamed functions: high', () => {
-  const r = run([fn('mint', 'mint(address,uint256)')], { unknownSelectors: ['0xdeadbeef'] });
-  assert.equal(sev(r, 'can-mint'), 'high');
-  assert.equal(r.level, 'high');
+test('the same power next to unnamed functions: medium', () => {
+  for (const [cat, id] of [['mint', 'can-mint'], ['blacklist', 'can-blacklist'], ['pause', 'can-pause']]) {
+    const r = run([fn(cat, 'x()')], { unknownSelectors: ['0xdeadbeef'] });
+    assert.equal(sev(r, id), 'medium', id);
+    assert.equal(r.level, 'medium', id);
+  }
+  // fee / trading / limit have no opaque raise: alone they stay a low note
+  assert.equal(sev(run([fn('fee', 'c()')], { unknownSelectors: ['0xdeadbeef'] }), 'can-change-fee'), 'low');
 });
 
 test('upgradeable proxy: medium when named, high with unnamed functions', () => {
@@ -35,11 +41,12 @@ test('upgradeable proxy: medium when named, high with unnamed functions', () => 
   assert.equal(sev(run([], { ...p, unknownSelectors: ['0xdeadbeef'] }), 'proxy-upgradeable'), 'high');
 });
 
-test('three trapping powers together (honeypot kit): high; two: medium', () => {
+test('three trapping powers together (honeypot kit): high; two: low', () => {
   const three = run([fn('blacklist', 'a()'), fn('trading', 'b()'), fn('fee', 'c()')]);
   for (const id of ['can-blacklist', 'trading-switch', 'can-change-fee']) assert.equal(sev(three, id), 'high', id);
   const two = run([fn('blacklist', 'a()'), fn('fee', 'c()')]);
-  assert.equal(two.level, 'medium');
+  assert.equal(two.level, 'low');
+  for (const id of ['can-blacklist', 'can-change-fee']) assert.equal(sev(two, id), 'low', id);
 });
 
 test('seize stays high; renounced owner and official issuers stay low', () => {

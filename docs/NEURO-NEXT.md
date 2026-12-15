@@ -68,6 +68,35 @@ The weekly `neuro-ml.yml` run trains on the new data and opens a model PR only i
 - Fees and blacklists that switch on by themselves (after a time, after N blocks, or when an owner flips a mode flag): step 2's variants show the rules miss them.
 - Measured by: each new type has generators, red-team variants and a leave-one-family-out row.
 
+**Status (2026-12-09): code ready on a branch, not merged.** One change set for steps 3 and 4, measured on the
+synthetic corpus (local run, no public data, same seed; held-out split; "alarm" = shown at medium or higher):
+
+| | Before | After |
+|---|---|---|
+| False alarms on safe contracts, rules | 25.4% | 12.2% |
+| False alarms on safe contracts, rules + model + checks | 25.4% | 12.2% |
+| Scams caught, rules + model + checks | 99% | 99% |
+| Scams caught, rules alone | 66% | 56% |
+| Leave-one-family-out, rules + model + checks: dormant-fee | 47.9% | 73.2% |
+| Leave-one-family-out, rules + model + checks: blacklist-trap | 45.5% | 54.5% |
+
+- Step 3 (`src/analyze.js`): one owner power alone (mint, blacklist, pause, fee setter, trading switch, limit) is a
+  "low" note; mint / blacklist / pause next to unnamed functions are medium; three or more trap powers together and
+  seize stay high. Every false alarm in the corpus came from these single powers on honest families (capped mint,
+  pausable, anti-whale, launch switch, compliance, small tax). The target of under 10% is not met yet (12.2%).
+- Step 4 (`ml/flow.js`, `ml/checks.js`): new path check `switches-on-later` (medium): inside `transfer()` a branch on
+  the time or block number where neither way reverts, so a fee or a mark turns itself on later. On the generators it
+  fires on 12/12 of the time-fee, block-fee and auto-mark variants and on 0 rows of every honest family, vesting and
+  rewards included (they read the time too, but in a `require()` or in arithmetic). It does not catch a sell window
+  that closes (`require(... || now < t0 + N)`): in bytecode that looks the same as a vesting lock.
+- The cost, said plainly: the network verdict uses the rules alone, and rules alone now catch fewer scams (66% → 56%):
+  a token with only a blacklist and a fee setter is "low" for the rules. The web page and CLI show rules + model +
+  checks, which stays at 99%.
+- `ml/fl/gate.js`: a federated round is also refused when it lowers the mean score of the scam canaries by more than
+  0.02 (a push-down that keeps recall above the threshold passed one round in the simulation before).
+- Not merged before the first real-world numbers (weekly run, 14 Dec 2026). Then a skill vote
+  (`neuro-skill-proposal.js write`), because `src/` changes the skill id.
+
 ### 5. More chains for on-chain checks (governance, no code)
 - Neuro's reader already handles more chains than NeuroJobs takes requests for. Add EVM chains with `gov.sh neuro approve-chain KEY` once their readers pass the same tests.
 

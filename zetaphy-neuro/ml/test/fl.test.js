@@ -220,6 +220,13 @@ test('gate: refuses a head that lowers recorded evasions or real scams; accepts 
   const g2 = gateHead(MODEL, zero, up, benign, { maxFprRise: 0 });
   assert.equal(g2.ok, false);
   assert.match(g2.reasons.join(' '), /false alarms/);
+  // a small push-down: every scam a bit lower. Recall may still hold (the strict rows are off here), the mean score does not
+  const loose = canaries.map((r) => ({ ...r, strict: false }));
+  const nudge = { ...zero, theta: zero.theta.map((w, i) => (i === 0 ? -1 : w)) };
+  const g3 = gateHead(MODEL, zero, nudge, loose, { maxRecallDrop: 1 });
+  assert.equal(g3.ok, false);
+  assert.match(g3.reasons.join(' '), /mean scam score/);
+  assert.ok(g3.stats.scoreN < g3.stats.scoreC);
 });
 
 test('committed manifest matches ml/model.json and ml/fl/head.json byte for byte', async () => {

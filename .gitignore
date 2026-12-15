@@ -1,8 +1,20 @@
-# --- secrets: never commit ---
+# --- secrets: never commit (docs/SECRETS.md; CI's secret scan checks the rest) ---
 .env*
+!.env.example
+!**/*.env.example
 **/*keypair*.json
 **/id.json
 .vercel
+*.key
+*.seed
+*.seed.json
+**/keystore*.json
+**/*private*.pem
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.p12
+*.pfx
 
 # --- build / tool output ---
 target/

@@ -2,6 +2,19 @@
 
 # Saphan ขาเข้าแบบ PQ: ต้องผ่านทั้ง ECDSA และ ML-DSA ก่อน ZTPHY จะกลับเข้า ZETAPHY
 
+## สถานะ (12 ธ.ค. 2026)
+
+**เปิดใช้แล้วกับ vault ทั้งสองตัวบน mainnet** ข้อเสนอ #12 ผ่านและ execute แล้วเมื่อ 12 ธ.ค. 2026:
+
+| เส้นทาง | ISM ของ vault ตอนนี้ | tx ที่ execute (ZETAPHY) |
+|---|---|---|
+| BNB Chain | `PQAndIsm` `0x942B4Ec193834fE387fB763956eD884b5702a8aD` | `0x17dbd85ec4217454174b8a85cea9cf910674f9cc52cd737414e82f0638a04f03` |
+| Base | `PQAndIsm` `0xCE667720f198dBEE3d36C29609BE1EBF27A39f18` | `0xa34a748d669a1fd43217815fc673d876f97671449816064df68427a0150946cf` |
+
+`node scripts/pq-inbound-ism.js status` อ่านกลับมาได้ `PQAndIsm: ECDSA AND ML-DSA` และ operation Done ทั้งคู่ ต่อจากนี้
+การโอนเข้า ZETAPHY จะรอจนผู้อนุมัติ PQ (บัญชี ML-DSA หนึ่งบัญชี threshold 1) อนุมัติก่อน ยังไม่มี audit จากภายนอก และ
+ZETAPHY มี validator ตัวเดียว
+
 เวลา ZTPHY กลับมาจาก BSC หรือ Base, ZetaphyTokenVault บน ZETAPHY จะปล่อยเหรียญถ้า validator ของ Hyperlane เซ็น
 ข้อความนั้นแล้ว ลายเซ็นพวกนี้เป็น **ECDSA (secp256k1)** ซึ่งคอมพิวเตอร์ควอนตัมปลอมได้ และ checkpoint ปลอมจะปล่อย ZTPHY
 จริงออกจาก vault ได้

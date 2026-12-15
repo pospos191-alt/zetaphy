@@ -189,7 +189,7 @@ function step(d, pc, o, st, mem) {
 
 /** Explores one function from its entry. */
 function explore(d, entry, budgetFn = BUDGET_FN) {
-  const r = { ops: new Set(), transfer: false, sstore: false, guarded: false, capped: false, txGuard: false, jumpis: 0, sloads: 0, done: true, setSlots: new Set(), mulSlots: new Set() };
+  const r = { ops: new Set(), transfer: false, sstore: false, guarded: false, capped: false, txGuard: false, timeGate: false, jumpis: 0, sloads: 0, done: true, setSlots: new Set(), mulSlots: new Set() };
   const seen = new Set();
   const work = [{ pc: entry, st: [], mem: { t: 0 }, wrote: false }];
   let budget = budgetFn;
@@ -238,6 +238,14 @@ function explore(d, entry, budgetFn = BUDGET_FN) {
             if (cond.t & T.CAP) r.capped = true;
           }
         }
+        if ((cond.t & T.TIME) && !(cond.t & (T.GUARD | T.CAP))) {
+          // a branch on the time or block number where neither way reverts: something switches on (or off) by itself
+          // later, such as a fee or a mark. A require() on the time (a vesting unlock) or an overflow check reverts on
+          // one side and is not counted.
+          const revTaken = to != null && revertsSoon(d, to, st.slice());
+          const revFall = revertsSoon(d, fall, st.slice());
+          if (to != null && !revTaken && !revFall) r.timeGate = true;
+        }
         if (to != null) work.push({ pc: to, st: st.slice(), mem: { t: mem.t }, wrote });
         pc = fall;
         continue;
@@ -252,7 +260,7 @@ function explore(d, entry, budgetFn = BUDGET_FN) {
 export const FLOW_FEATURES = [
   'x_fn_found', 'x_fn_xfer', 'x_priv_fns', 'x_priv_unknown', 'x_priv_xfer', 'x_priv_xfer_unknown', 'x_priv_xfer_free', 'x_priv_sstore', 'x_priv_capped',
   'x_owner_const', 'x_fake_renounce', 'x_fee_owner_set', 'x_fee_owner_free',
-  'x_tx_found', 'x_tx_guard', 'x_tx_time', 'x_tx_gasprice', 'x_tx_origin', 'x_tx_codesize', 'x_tx_balance', 'x_tx_coinbase', 'x_tx_gas',
+  'x_tx_found', 'x_tx_guard', 'x_tx_time', 'x_tx_time_gate', 'x_tx_gasprice', 'x_tx_origin', 'x_tx_codesize', 'x_tx_balance', 'x_tx_coinbase', 'x_tx_gas',
   'x_tx_branches', 'x_tx_sloads', 'x_tx_div',
 ];
 
@@ -310,6 +318,7 @@ export function flowFeatures(codeHex, { known = () => false } = {}) {
     out.x_tx_found = 1;
     out.x_tx_guard = tx.some((f) => f.txGuard) ? 1 : 0;
     out.x_tx_time = has(0x42, 0x43);
+    out.x_tx_time_gate = tx.some((f) => f.timeGate) ? 1 : 0;
     out.x_tx_gasprice = has(0x3a);
     out.x_tx_origin = has(0x32);
     out.x_tx_codesize = has(0x3b, 0x3f);
