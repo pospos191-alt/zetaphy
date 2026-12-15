@@ -126,6 +126,7 @@ test('the hub: tabs, one screen, hover text, embedded apps, stake and vote', { t
     await shot('earn');
     // ZETAPHY Saphan: routes from the chain, send out through the ICS-20 precompile from MetaMask
     await page.click('.tab[data-tab="saphan"]');
+    await page.click('#swap-modes [data-mode="ibc"]');
     await page.waitForFunction(() => document.querySelectorAll('#sp-routes tr').length === 1 && /Noble testnet/.test(document.getElementById('sp-routes').textContent));
     assert.match(await page.textContent('#sp-routes'), /channel-0 → channel-123/);
     // EVM routes (Hyperlane) from the chain table in hub-config.json: every chain listed, planned until deployed

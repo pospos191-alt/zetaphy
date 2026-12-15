@@ -4,6 +4,7 @@
 // snapshot.pq.json. Run by .github/workflows/immune-feed.yml, which pushes the files to the `immune-feed` branch.
 //   node scripts/immune-feed.js [--out _immune-feed] [--rpc https://…] [--config ../zetaphy-chain/hyperlane/immune-network.json]
 // Not deployed yet (registry null): an empty, honest feed ("not-deployed") is written, so links never 404.
+// The chain is the RPC's: ZETAPHY mainnet (3659, config `mainnet.registry`) or the old testnet (77390, `registry`).
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRpc } from '../src/immune/rpc.js';
@@ -20,18 +21,20 @@ async function main() {
   const cfg = existsSync(cfgPath) ? JSON.parse(readFileSync(cfgPath, 'utf8')) : {};
   const out = opt('--out', '_immune-feed');
   const isAddr = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a);
+  // ZETAPHY mainnet (3659) since the testnet was retired: its registry is `mainnet.registry` (from zetaphy-launch's
+  // 3659.contracts.json); the testnet's (77390) is `registry`. The RPC says which chain it is; another chain is refused.
+  const rpc = createRpc({ urls: [opt('--rpc', ZETAPHY.rpc[0])], rps: ZETAPHY.rps });
+  const chainId = Number(BigInt(await rpc.send('eth_chainId', [])));
+  const registry = chainId === 3659 ? cfg.mainnet?.registry : chainId === ZETAPHY.id ? cfg.registry : null;
+  if (chainId !== 3659 && chainId !== ZETAPHY.id) throw new Error(`that RPC is chain ${chainId}, not ZETAPHY mainnet (3659) or its testnet (${ZETAPHY.id})`);
   let items = []; let status = 'not-deployed';
-  if (isAddr(cfg.registry)) {
-    const rpc = createRpc({ urls: [opt('--rpc', ZETAPHY.rpc[0])], rps: ZETAPHY.rps });
-    // the immune network is on the testnet only for now: never read (and label as 77390) another chain's registry
-    const id = Number(BigInt(await rpc.send('eth_chainId', [])));
-    if (id !== ZETAPHY.id) throw new Error(`that RPC is chain ${id}${id === 3659 ? ' (ZETAPHY mainnet)' : ''}: the immune network runs on the ZETAPHY testnet (${ZETAPHY.id}) only for now`);
-    items = await readRegistry(rpc.send, cfg.registry);
+  if (isAddr(registry)) {
+    items = await readRegistry(rpc.send, registry);
     status = 'live';
   }
   const vdir = join(here, 'immune/vaccines');
   const vaccines = existsSync(vdir) ? readdirSync(vdir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(vdir, f), 'utf8'))) : [];
-  const feed = buildFeed({ items, vaccines, source: { registry: cfg.registry ?? null, status, mirrors: Object.keys(cfg.mirrors ?? {}) } });
+  const feed = buildFeed({ items, vaccines, source: { chainId, registry: registry ?? null, status, mirrors: Object.keys(cfg.mirrors ?? {}) } });
   const seed = process.env.IMMUNE_FEED_PQ_SEED;
   const key = seed && /^0x[0-9a-fA-F]{64}$/.test(seed) ? pqFromSeed(seed) : null;
   const files = await feedFiles(feed, { key, base: process.env.IMMUNE_FEED_BASE ?? cfg.feed?.url ?? '' });

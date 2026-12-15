@@ -633,6 +633,8 @@ dialog form { display: flex; flex-direction: column; gap: 10px; }
 /* ---------- the Swap tab's modes: pools, any coin, person to person (hub.js SWAP_MODES) ---------- */
 .swap-modes { position: absolute; top: 0; left: 0; right: 0; height: 58px; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
 .frames.with-modes, .frames.with-modes iframe { top: 58px; height: calc(100% - 58px); }
+/* a mode drawn by the tab's own page (or "not on mainnet yet"): below the mode bar */
+.stage.with-modes > .panel { top: 58px; }
 .swap-mode { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 8px; border-radius: 21px; border: 1px solid var(--line-2, rgba(255,255,255,.14)); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .swap-mode:hover { background: rgba(255, 255, 255, .05); }
 .swap-mode[aria-pressed="true"] { background: var(--grad, #7c6cff); border-color: transparent; color: #fff; }

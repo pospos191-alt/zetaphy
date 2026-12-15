@@ -49,13 +49,15 @@ async function safeHead(p, reorgPeriod) {
  * One pass over every route: new Dispatch events of the synthetic to ZETAPHY up to the safe head, plus the messages
  * still waiting (a Neuro hold), each decided and, if it passes and is not approved yet, approved with ML-DSA.
  *   origin(route) -> provider; zp: ZETAPHY provider; submitter: pqSubmitter; me: its 0x address; ism: PQApprovalIsm
- * Returns { state, approved: [id], refused: [{ id, reason }], waiting: [id] }.
+ * Each route on its own: one whose RPC fails (a public RPC's rate limit) is reported in `failed` and onRouteError(route,
+ * error) is called (main then tries that chain's next RPC); the other routes still run in the same pass.
+ * Returns { state, approved: [id], refused: [{ id, reason }], waiting: [id], failed: [{ route, error }] }.
  */
-export async function approvePass({ routes, origin, zp, submitter, me, ism, threats = null, zetaphy, state = {}, log = () => {}, onProgress = () => {}, pause = 0 }) {
+export async function approvePass({ routes, origin, zp, submitter, me, ism, threats = null, zetaphy, state = {}, log = () => {}, onProgress = () => {}, onRouteError = () => {}, pause = 0 }) {
   const st = { routes: { ...(state.routes ?? {}) } };
-  const approved = [], refused = [], waiting = [];
+  const approved = [], refused = [], waiting = [], failed = [];
   const dispatchTopic = EVENTS.getEvent('Dispatch').topicHash;
-  for (const r of routes) {
+  for (const r of routes) try {
     const rs = st.routes[r.name] ?? { next: r.fromBlock, waiting: [] };
     const p = await origin(r);
     const head = await safeHead(p, r.reorgPeriod);
@@ -103,8 +105,13 @@ export async function approvePass({ routes, origin, zp, submitter, me, ism, thre
       keep(b + 1);
     }
     keep(Math.max(rs.next, head + 1));
+  } catch (e) {
+    const error = e.shortMessage ?? e.message;
+    failed.push({ route: r.name, error });
+    log(T(`${r.name}: route failed at block ${st.routes[r.name]?.next ?? r.fromBlock}: ${error}`));
+    onRouteError(r, e);
   }
-  return { state: st, approved, refused, waiting };
+  return { state: st, approved, refused, waiting, failed };
 }
 
 function args(argv) {
@@ -151,8 +158,16 @@ async function main() {
   const routes = routesOf({ cfg }).map((r) => (o[`from-${r.name}`] ? { ...r, fromBlock: Number(o[`from-${r.name}`]) } : r));
   // the vault's origin token (ZETAPHY's ZTPHY precompile): a message naming another token is refused
   for (const r of routes) r.originToken = getAddress(await new Contract(r.vault, VAULT, zp).originToken());
-  const providers = {};
-  const origin = async (r) => (providers[r.name] ??= await providerFor(process.env[`${r.name.toUpperCase()}_RPC`] || r.rpc.join(','), r.chainId));
+  // per chain: its RPC list (env <ROUTE>_RPC first), turned one step after each failure, so a rate-limited public RPC
+  // is not asked again and again while the others are free
+  const providers = {}, turn = {};
+  const rpcsOf = (r) => (process.env[`${r.name.toUpperCase()}_RPC`] || r.rpc.join(',')).split(',').map((u) => u.trim()).filter(Boolean);
+  const origin = async (r) => {
+    if (providers[r.name]) return providers[r.name];
+    const list = rpcsOf(r), k = (turn[r.name] ?? 0) % list.length;
+    return (providers[r.name] = await providerFor([...list.slice(k), ...list.slice(0, k)].join(','), r.chainId));
+  };
+  const onRouteError = (r) => { providers[r.name]?.destroy?.(); delete providers[r.name]; turn[r.name] = (turn[r.name] ?? 0) + 1; };
   const sp = o.state ?? '/var/lib/pq-approver/state.json';
   let state = existsSync(sp) ? JSON.parse(readFileSync(sp, 'utf8')) : {};
   const every = Number(o.every ?? 20) * 1000;
@@ -160,9 +175,9 @@ async function main() {
     const save = (s2) => { state = s2; mkdirSync(dirname(sp), { recursive: true }); writeFileSync(sp + '.tmp', JSON.stringify(s2)); renameSync(sp + '.tmp', sp); };
     try {
       const res = await approvePass({ routes, origin, zp, submitter, me: addr.hex, ism, threats: cfg.zetaphy.threats ? getAddress(cfg.zetaphy.threats) : null,
-        zetaphy: { domain: cfg.zetaphy.domain, chainId: cfg.zetaphy.chainId }, state, log: (m) => console.log(m), onProgress: save, pause: Number(o.pause ?? 250) });
+        zetaphy: { domain: cfg.zetaphy.domain, chainId: cfg.zetaphy.chainId }, state, log: (m) => console.log(m), onProgress: save, onRouteError, pause: Number(o.pause ?? 250) });
       save(res.state);
-      if (res.approved.length || res.refused.length) console.log(T(`pass: approved ${res.approved.length}, refused ${res.refused.length}, waiting ${res.waiting.length}`));
+      if (res.approved.length || res.refused.length || res.failed.length) console.log(T(`pass: approved ${res.approved.length}, refused ${res.refused.length}, waiting ${res.waiting.length}${res.failed.length ? `, failed ${res.failed.map((f) => f.route).join(' ')}` : ''}`));
     } catch (e) { console.log(T(`pass failed: ${e.shortMessage ?? e.message}`)); }
     if (o.once) return;
     await new Promise((r) => setTimeout(r, every));

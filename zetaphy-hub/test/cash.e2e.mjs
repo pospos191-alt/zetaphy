@@ -43,7 +43,7 @@ test('Offline cash: key, receive and check a note, Mesh frames back in, sign it 
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(m.text()); });
 
-    await page.goto(`${site.url}?tab=offline`);
+    await page.goto(`${site.url}?tab=offline&mode=cheques`);
     await page.waitForSelector('#off-cash-create-form');
     await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 60_000 });
     await page.fill('#off-cash-pass', 'cash key passphrase');

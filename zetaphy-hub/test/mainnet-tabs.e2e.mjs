@@ -5,7 +5,8 @@
 //     rescue kit is made for chain 3659 and its commit is sent for chain 0xe4b to mainnet's QuantumRescue, the audit
 //     tab looks up chain 3659, the Immunity tab reads mainnet's ImmuneRegistry; nothing is asked of the testnet;
 //   - no testnet words in any of the four tabs, in all 8 languages (the mainnet risk sentence instead);
-//   - with one offline contract missing the Offline tab stays "not on mainnet yet" (test/network.e2e.mjs checks the
+//   - with one offline contract missing the Offline tab's Cheques mode stays "not on mainnet yet" while its Transfers
+//     mode opens (test/network.e2e.mjs checks the
 //     repo's own 3659.contracts.json, which has all of them since 2026-11-18).
 //   npm run build && node --test test/mainnet-tabs.e2e.mjs
 import { test } from 'node:test';
@@ -105,6 +106,7 @@ test('mainnet: the Offline, Audit, Quantum and Immunity tabs open once their con
       await page.click('#ws-confirm [data-ws="go"]');
     };
     await page.click('.tab[data-tab="offline"]');
+    await page.click('#swap-modes[data-tab="offline"] [data-mode="cheques"]');
     await page.waitForSelector('#off-pq-create-form');
     assert.ok(await page.isHidden('#panel-gate'));
     assert.equal(await page.locator('#off-keycard').count(), 0, 'no classic key card without a classic key');
@@ -224,7 +226,7 @@ test('mainnet: the Offline, Audit, Quantum and Immunity tabs open once their con
   } finally { await browser.close(); site.close(); }
 });
 
-test('mainnet: with one offline contract missing the Offline tab stays "not on mainnet yet"; the others open', { timeout: 120_000 }, async () => {
+test('mainnet: with one offline contract missing the Offline tab\'s Cheques mode stays "not on mainnet yet"; Transfers and the other tabs open', { timeout: 120_000 }, async () => {
   const { offlineCash: _gone, ...fewer } = TABS;
   const site = await serve(DIST, { headers: { 'content-security-policy': CSP }, files: { '/hub-config.json': mainnetConfig(fewer) } });
   const browser = await chromium.launch(exe ? { executablePath: exe } : {});
@@ -234,9 +236,11 @@ test('mainnet: with one offline contract missing the Offline tab stays "not on m
     await page.goto(site.url);
     await page.waitForFunction(() => document.getElementById('net-badge')?.textContent === 'ZETAPHY mainnet');
     const gatedTabs = await page.$$eval('.tab[data-gated]', (as) => as.map((a) => a.dataset.tab).sort());
-    assert.ok(gatedTabs.includes('offline'), `${gatedTabs}`);
-    for (const t of ['audit', 'quantum', 'immune']) assert.ok(!gatedTabs.includes(t), t);
+    // the tab itself is open: its Transfers mode (offline-transfers.html) is on mainnet; only the Cheques mode is gated
+    for (const t of ['offline', 'audit', 'quantum', 'immune']) assert.ok(!gatedTabs.includes(t), t);
     await page.click('.tab[data-tab="offline"]');
+    await page.waitForSelector('#swap-modes[data-tab="offline"] [data-mode="cheques"]');
+    await page.click('#swap-modes[data-tab="offline"] [data-mode="cheques"]');
     await page.waitForSelector('#panel-gate:not([hidden])');
     assert.match(await page.textContent('#panel-gate'), /^Not on mainnet yetOffline trading is not on ZETAPHY mainnet yet\./);
     assert.equal(await page.locator('.panel[data-page="offline"]').count(), 0, 'its page is not drawn');
