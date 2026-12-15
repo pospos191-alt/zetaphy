@@ -113,7 +113,7 @@ test('the Quantum tab in 8 languages, wired into the hub', () => {
     for (const lv of ['pq', 'locked', 'exposed', 'hidden', 'contract', 'unknown']) assert.ok(QUANTUM[l].levels[lv], `${l}: level ${lv}`);
     if (l !== 'en') assert.notEqual(QUANTUM[l].intro, QUANTUM.en.intro, `${l}: translated`);
   }
-  const hub = readFileSync(new URL('../hub.js', import.meta.url), 'utf8');
+  const hub = (readFileSync(new URL('../hub.js', import.meta.url), 'utf8') + readFileSync(new URL('../tabs.js', import.meta.url), 'utf8'));
   assert.match(hub, /\{ id: 'quantum', page: true/);
   const build = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
   for (const f of ['quantum.js', 'quantum-core.js', 'quantum-i18n.js']) assert.ok(build.includes(`'${f}'`), `${f} shipped`);

@@ -99,7 +99,7 @@ test('the Audit tab in 8 languages, wired into the hub', () => {
     if (l !== 'en') assert.notEqual(AUDIT[l].meaning, AUDIT.en.meaning, `${l}: translated`);
   }
   for (const l of LANG_CODES) assert.match(AUDIT[l].meaning, /X/, `${l}: the certificate's limits are stated`);
-  const hub = readFileSync(new URL('../hub.js', import.meta.url), 'utf8');
+  const hub = (readFileSync(new URL('../hub.js', import.meta.url), 'utf8') + readFileSync(new URL('../tabs.js', import.meta.url), 'utf8'));
   assert.match(hub, /\{ id: 'audit', page: true/);
   const build = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
   for (const f of ['audit.js', 'audit-core.js', 'audit-i18n.js']) assert.ok(build.includes(`'${f}'`), `${f} shipped`);

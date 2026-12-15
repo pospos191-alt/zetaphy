@@ -261,7 +261,7 @@ test('stored state is cleaned: junk dropped, nothing trusted', () => {
 });
 
 test('the hub: an Offline tab with its page; the service worker keeps only the static app shell; CSP allows it', async () => {
-  const hub = readFileSync(join(HERE, 'hub.js'), 'utf8');
+  const hub = (readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8'));
   assert.match(hub, /\{ id: 'offline', page: true/);
   assert.match(readFileSync(join(HERE, 'pages.js'), 'utf8'), /offline,/);
   const csp = JSON.parse(readFileSync(join(HERE, 'vercel.json'), 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;

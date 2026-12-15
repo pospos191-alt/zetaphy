@@ -81,7 +81,7 @@ html.hub-embed .hub-tip {
 
 /* swap-any.html and p2p.html as modes of the Swap tab, offline-transfers.html of the Offline tab, saphan-bridge.html of the Saphan tab: the hub has the title,
    the language and the mode's name */
-html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) :is(h1, #lang, main > p:last-child) { display: none !important; }
-html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) main { padding-top: 12px !important; }
+html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"], [data-app="social"]) :is(h1, #lang, main > p:last-child) { display: none !important; }
+html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"], [data-app="social"]) main { padding-top: 12px !important; }
 html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) :is(section, .risk) { background: var(--hub-card) !important; border-color: var(--hub-line) !important; }
 html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) :is(button, .btn) { --btn: var(--hub-accent); border-radius: 21px !important; }

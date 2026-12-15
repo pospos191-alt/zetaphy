@@ -12,7 +12,7 @@ import { statusCounts, whereText } from '../aimap.js';
 
 const HERE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(HERE, '..');
-const hubTabs = [...readFileSync(join(HERE, 'hub.js'), 'utf8').matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
+const hubTabs = [...(readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8')).matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
 
 test('every hub tab has a strip: four steps with icons, and next tabs that exist', () => {
   assert.deepEqual(Object.keys(FLOWS).sort(), [...hubTabs].sort());

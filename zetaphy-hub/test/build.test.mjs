@@ -20,7 +20,7 @@ test('dist/: the hub and every app, with every local script and style present', 
 });
 
 test('every tab the hub opens exists in dist/', () => {
-  const js = readFileSync(join(HERE, 'hub.js'), 'utf8');
+  const js = (readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8'));
   const srcs = [...js.matchAll(/src: '([a-z/]+)'/g)].map((m) => m[1]);
   assert.ok(srcs.length >= 5);
   for (const s of srcs) assert.ok(existsSync(join(HERE, 'dist', s, 'index.html')), s);
@@ -227,7 +227,7 @@ test('the airdrop card: round 1 shows on mainnet once deployments/airdrop-3659.j
 });
 
 test('the hub on mainnet reads hub-config.json `mainnet` (hub.js mainnetConfig), the Agents tab opens for the airdrop card alone', () => {
-  const hub = readFileSync(join(HERE, 'hub.js'), 'utf8');
+  const hub = (readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8'));
   assert.match(hub, /HUB = mainnetConfig\(raw\); NET = withDeployed\(NET, HUB\.contracts, HUB\)/);
   assert.match(hub, /\{ id: 'agents', [^}]*feature: 'agents', also: \['airdrop'\] \}/);
   assert.match(readFileSync(join(HERE, 'agents.js'), 'utf8'), /if \(!hasFeature\(net, 'agents'\)\)[\s\S]{0,400}hasFeature\(net, 'airdrop'\)[\s\S]{0,200}airdropCard\(ctx\)/);

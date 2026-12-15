@@ -264,7 +264,7 @@ test('epochs reader: the version in force at the current block and the next one'
 });
 
 test('the hub: an On-chain AI tab with its page, and the AI map items point at it', () => {
-  const hub = readFileSync(join(HERE, 'hub.js'), 'utf8');
+  const hub = (readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8'));
   assert.match(hub, /\{ id: 'aichain', page: true/);
   assert.match(hub, /\n {2}aichain: '<path/, 'tab icon');
   assert.match(readFileSync(join(HERE, 'pages.js'), 'utf8'), /aichain, \.\.\.ASSIST_PAGES/);

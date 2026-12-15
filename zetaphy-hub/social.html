@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a10">
+<title>ZETAPHY Social Post Studio</title>
+<meta name="description" content="Make posts and pictures about every ZETAPHY system from live mainnet data; post to Telegram and Discord, open X, Facebook, LINE and Threads, schedule and automate. Free, in the browser.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/social.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="social.css">
+<script type="module" src="social.js"></script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1 data-t="title">Social Post Studio</h1>
+      <p class="lede" data-t="lede"></p>
+    </div>
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+      <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+      <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+    </select>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Social">
+    <button type="button" role="tab" data-view="create" data-t="tCreate"></button>
+    <button type="button" role="tab" data-view="news" data-t="tNews"></button>
+    <button type="button" role="tab" data-view="auto" data-t="tAuto"></button>
+    <button type="button" role="tab" data-view="channels" data-t="tChannels"></button>
+    <button type="button" role="tab" data-view="posts"><span data-t="tPosts"></span><b class="count-badge" id="reviewCount" hidden></b></button>
+  </div>
+
+  <!-- ============================================================== Create post -->
+  <section class="view grid create" id="v-create" role="tabpanel">
+    <section class="card" id="what">
+      <h3 data-t="s1"></h3>
+      <div class="chips" id="kinds" role="radiogroup">
+        <button type="button" role="radio" data-kind="item" data-t="kItem"></button>
+        <button type="button" role="radio" data-kind="group" data-t="kGroup"></button>
+        <button type="button" role="radio" data-kind="all" data-t="kAll"></button>
+        <button type="button" role="radio" data-kind="live" data-t="kLive"></button>
+      </div>
+      <label class="field" id="groupRow"><span data-t="group"></span><select id="group" name="social-group"></select></label>
+      <label class="field" id="itemRow"><span data-t="item"></span><select id="item" name="social-item"></select></label>
+      <label class="field"><span data-t="postLang"></span><select id="postLang" name="social-post-lang"></select></label>
+      <label class="check"><input type="checkbox" id="optSoon" name="social-soon"><span data-t="soonOpt"></span></label>
+      <div class="about" id="about" hidden>
+        <b data-t="writingFrom"></b><span id="aboutText"></span><button type="button" class="link" id="aboutClear" data-t="clearFrom"></button>
+      </div>
+      <div class="photo">
+        <label class="ghost file"><input type="file" id="photoIn" name="social-photo" accept="image/*"><span data-t="photoPick"></span></label>
+        <span class="dim" id="photoName"></span>
+        <button type="button" class="link danger" id="photoClear" data-t="photoClear" hidden></button>
+      </div>
+      <p class="state" id="liveState" role="status"></p>
+      <div class="foot"><button type="button" class="gold big" id="make" data-t="make"></button></div>
+    </section>
+
+    <section class="card" id="edit">
+      <div class="card-head">
+        <h3 data-t="s2"></h3>
+        <span class="right"><span class="warn" id="sync" hidden>⚠ <span data-t="outOfSync"></span></span><span class="dim" data-t="engine"></span></span>
+      </div>
+      <div class="bar">
+        <div class="chips small" id="formats" role="radiogroup">
+          <button type="button" role="radio" data-format="image" data-t="fImage"></button>
+          <button type="button" role="radio" data-format="text" data-t="fText"></button>
+        </div>
+        <div class="chips small" id="aspects" role="radiogroup">
+          <button type="button" role="radio" data-aspect="landscape">16:9</button><button type="button" role="radio" data-aspect="square">1:1</button><button type="button" role="radio" data-aspect="portrait">4:5</button>
+        </div>
+        <div class="swatches" id="themes" role="radiogroup"></div>
+        <label class="inline"><span data-t="platform"></span><select id="platform" name="social-platform"></select></label>
+        <label class="check"><input type="checkbox" id="optTags" name="social-hashtags"><span data-t="tags"></span></label>
+        <label class="check"><input type="checkbox" id="optLive" name="social-live"><span data-t="live"></span></label>
+        <label class="check"><input type="checkbox" id="optHonest" name="social-honest"><span data-t="honest"></span></label>
+      </div>
+      <p class="empty" id="empty" data-t="empty"></p>
+      <div class="editor" id="editor" hidden>
+        <div class="pic" id="picBox">
+          <button type="button" class="picbtn" id="enlarge"><canvas id="card" width="1200" height="675" role="img"></canvas></button>
+          <span class="stale" id="picStale" data-t="picStale" hidden></span>
+        </div>
+        <div class="fields">
+          <input id="headline" name="social-headline" maxlength="160">
+          <div class="two"><input id="subline" name="social-subline" maxlength="200"><input id="badge" name="social-badge" maxlength="40"></div>
+          <textarea id="text" name="social-text" spellcheck="false"></textarea>
+          <div class="tools">
+            <button type="button" class="mini" id="emojiBtn" data-t="emoji" aria-expanded="false"></button>
+            <button type="button" class="mini" id="tagBtn" data-t="tagsAdd" aria-expanded="false"></button>
+            <span class="dim" data-t="vars"></span><span id="vars"></span>
+            <span class="count" id="count"></span>
+            <button type="button" class="mini danger" id="clearText" data-t="clear"></button>
+          </div>
+          <div class="pop" id="emojiPop" hidden></div>
+          <div class="pop" id="tagPop" hidden></div>
+        </div>
+      </div>
+      <div class="actions" id="actions" hidden>
+        <button type="button" class="gold" id="save" data-t="save"></button>
+        <button type="button" class="ghost" id="rewrite" data-t="rewrite"></button>
+        <button type="button" class="ghost" id="refresh" data-t="refresh"></button>
+        <button type="button" class="ghost" id="download" data-t="dl"></button>
+        <button type="button" class="ghost" id="copyImg" data-t="copyImg"></button>
+        <button type="button" class="ghost" id="copyText" data-t="copyText"></button>
+      </div>
+      <p class="msg" id="msg" role="status" hidden></p>
+    </section>
+
+    <section class="card" id="where">
+      <div class="card-head"><h3 data-t="s3"></h3><button type="button" class="link right" id="manage" data-t="manage"></button></div>
+      <div class="label" data-t="channels"></div>
+      <div class="chans" id="chans"></div>
+      <button type="button" class="gold big" id="postNow" data-t="postNow"></button>
+      <div class="sep">
+        <div class="label" data-t="when"></div>
+        <div class="row"><input type="datetime-local" id="at" name="social-at"><button type="button" class="ghost" id="schedule" data-t="schedule"></button></div>
+        <label class="check"><input type="checkbox" id="refreshAt" name="social-refresh-at" checked><span data-t="refreshAt"></span></label>
+      </div>
+      <p class="info" id="schedInfo" hidden><span id="schedAt"></span><button type="button" class="link" id="unschedule" data-t="unschedule"></button></p>
+      <div class="results" id="results"></div>
+      <p class="dim small" data-t="schedNote"></p>
+      <button type="button" class="link foot" id="toAuto" data-t="autoLink"></button>
+    </section>
+  </section>
+
+  <!-- ============================================================== News & events -->
+  <section class="view grid three" id="v-news" role="tabpanel" hidden>
+    <section class="card"><h3 data-t="events"></h3><div class="rows" id="evList"></div></section>
+    <section class="card"><div class="card-head"><h3 data-t="updates"></h3><span class="right dim small" data-t="updatesNote"></span></div><div class="rows" id="upList"></div><div class="pager" id="upPager"></div></section>
+    <section class="card"><h3 data-t="systemsCard"></h3><div class="rows" id="sysList"></div></section>
+  </section>
+
+  <!-- ============================================================== Automations -->
+  <section class="view grid two-col" id="v-auto" role="tabpanel" hidden>
+    <section class="card"><h3 data-t="autoList"></h3><div class="rows" id="autoList"></div></section>
+    <section class="card" id="autoNew">
+      <div class="card-head"><h3 data-t="autoNew"></h3><button type="button" class="link right" id="toCreate"></button></div>
+      <p class="uses" id="autoUses"></p>
+      <div class="label" data-t="trigger"></div>
+      <div class="chips" id="trigType" role="radiogroup">
+        <button type="button" role="radio" data-trig="every"></button><button type="button" role="radio" data-trig="daily"></button><button type="button" role="radio" data-trig="event"></button>
+      </div>
+      <div class="sub-opts" id="trigEvery"><div class="chips small" id="everyList" role="radiogroup"></div></div>
+      <div class="sub-opts" id="trigDaily" hidden><input id="times" name="auto-times"></div>
+      <div class="sub-opts checks" id="trigEvent" hidden></div>
+      <div class="label" data-t="content"></div>
+      <div class="chips" id="autoContent" role="radiogroup">
+        <button type="button" role="radio" data-content="same" data-t="cSame"></button><button type="button" role="radio" data-content="rotate" data-t="cRotate"></button>
+      </div>
+      <div class="label" data-t="mode"></div>
+      <div class="chips" id="autoMode" role="radiogroup">
+        <button type="button" role="radio" data-mode="draft" data-t="modeDraft"></button><button type="button" role="radio" data-mode="auto" data-t="modeAuto"></button>
+      </div>
+      <div class="label" data-t="autoChannels"></div>
+      <div class="chans" id="autoChans"></div>
+      <div class="foot">
+        <button type="button" class="gold big" id="autoStart" data-t="autoCreate"></button>
+        <p class="dim small" data-t="autoNote"></p>
+        <p class="msg" id="autoMsg" role="status" hidden></p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================== Channels -->
+  <section class="view grid three" id="v-channels" role="tabpanel" hidden>
+    <section class="card" id="ch-telegram">
+      <div class="card-head"><h3>Telegram</h3><span class="right small" id="tgState"></span></div>
+      <p class="help" data-t="tgHelp"></p>
+      <div class="ch-form" id="tgForm">
+        <input id="tgToken" name="telegram-token" autocomplete="off" spellcheck="false">
+        <input id="tgChat" name="telegram-chat" autocomplete="off" spellcheck="false">
+        <button type="button" class="gold" id="tgConnect" data-t="connect"></button>
+      </div>
+      <div class="row" id="tgOn" hidden><button type="button" class="ghost" id="tgTest" data-t="test"></button><button type="button" class="ghost" id="tgOff" data-t="disconnect"></button></div>
+      <p class="msg" id="tgMsg" role="status" hidden></p>
+    </section>
+    <section class="card" id="ch-discord">
+      <div class="card-head"><h3>Discord</h3><span class="right small" id="dcState"></span></div>
+      <p class="help" data-t="dcHelp"></p>
+      <div class="ch-form" id="dcForm">
+        <input id="dcHook" name="discord-webhook" autocomplete="off" spellcheck="false">
+        <button type="button" class="gold" id="dcConnect" data-t="connect"></button>
+      </div>
+      <div class="row" id="dcOn" hidden><button type="button" class="ghost" id="dcTest" data-t="test"></button><button type="button" class="ghost" id="dcOff" data-t="disconnect"></button></div>
+      <p class="msg" id="dcMsg" role="status" hidden></p>
+    </section>
+    <section class="card" id="ch-share">
+      <div class="card-head"><h3 data-t="shareTitle"></h3><span class="right small ok" data-t="always"></span></div>
+      <p class="help" data-t="shareHelp"></p>
+    </section>
+    <p class="card wide dim small" data-t="chNote"></p>
+  </section>
+
+  <!-- ============================================================== My posts -->
+  <section class="view" id="v-posts" role="tabpanel" hidden>
+    <section class="card">
+      <div class="chips small" id="pfilter" role="radiogroup"></div>
+      <div class="post-grid" id="postGrid"></div>
+      <div class="pager" id="postPager"></div>
+    </section>
+  </section>
+
+  <p class="note" data-t="note"></p>
+  <dialog id="big"><img id="bigImg" alt=""><form method="dialog"><button class="ghost" data-t="close"></button></form></dialog>
+</main>
+</body>
+</html>

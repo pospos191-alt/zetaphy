@@ -132,7 +132,7 @@ test('rpc.js: one JSON-RPC POST, its result; an RPC error or HTTP error throws',
     await assert.rejects(rpcCall('https://rpc.example', 'down'), /HTTP 503/);
     await assert.rejects(getJson('https://rpc.example/x', { method: 'POST', body: '{"method":"down"}' }), /HTTP 503/);
   } finally { globalThis.fetch = real; }
-  const hub = readFileSync(join(HERE, 'hub.js'), 'utf8');
+  const hub = (readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8'));
   assert.match(hub, /import \{ getJson, rpcCall \} from '\.\/rpc\.js'/, 'the hub uses the same helper');
 });
 
@@ -176,7 +176,7 @@ test('the page: shipped, in the sitemap, share tags that unfurl, strict-CSP frie
   assert.doesNotMatch(src, /eth_sendTransaction|eth_sign\b|personal_sign|signTypedData|eth_signTypedData|sendTransaction|innerHTML|approve\(/);
   assert.match(src, /wallet_addEthereumChain/);
   assert.match(src, /addChainParams\(NET\)/, 'network.js parameters');
-  const hub = readFileSync(join(HERE, 'hub.js'), 'utf8');
+  const hub = (readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8'));
   assert.match(hub, /href: 'got-ztphy\.html', id: 'nav-got'/, 'linked from the hub menu');
 });
 
