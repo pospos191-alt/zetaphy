@@ -33,13 +33,16 @@ let L = [new URLSearchParams(location.search).get('lang'), store.get(LANG_KEY), 
 const t = (key, v = {}) => (OT[L][key] ?? OT.en[key] ?? key).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? '');
 const say = (el, text, cls = '') => { el.textContent = text; el.className = `state ${cls}`.trim(); };
 const hex = (n) => `0x${BigInt(n).toString(16)}`;
-const err = (e) => (e?.code === 4001 ? t('rejected') : t('failed', { e: String(e?.message ?? e).slice(0, 160) }));
+const err = (e) => (e?.code === 4001 ? t('rejected') : e?.plain ? e.message
+  : /quantum-locked/i.test(String(e?.message ?? e)) ? t('qLocked')
+  : /insufficient (balance|funds)/i.test(String(e?.message ?? e)) ? t('lowFunds') : t('failed', { e: String(e?.message ?? e).slice(0, 160) }));
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 let C = null; // { address } of ZetaphyOfflineTransfers on mainnet
 let libsP = null;
 const libs = () => (libsP ??= import('./wallet/vendor/pqwallet.js').then((w) => ({ k: w.keccak_256, ml: w.ml_dsa44 })));
 let account = null; // { provider, from, name }
+let walletBal = null; // the connected wallet's ZTPHY on ZETAPHY (wei), shown next to its address
 let busy = false;
 let vault = null;   // unlocked: { publicKey, secretKey, keyHash }, in memory only
 let lockTimer = null;
@@ -108,6 +111,11 @@ async function send(to, data, value = 0n) {
   const { provider, from } = account;
   await onChain(provider);
   say($('txState'), t('checking'));
+  if (value > 0n) {
+    // A clear message instead of the node's "insufficient balance for transfer" (the wallet needs value plus gas)
+    const bal = BigInt(await rpcCall(NET.rpc, 'eth_getBalance', [from, 'latest']));
+    if (bal <= value) throw Object.assign(new Error(t('lowBalance', { have: fromUnits(bal, 18), need: fromUnits(value, 18) })), { plain: true });
+  }
   await call(to, data, from, value);
   say($('txState'), t('sending'));
   const h = await provider.request({ method: 'eth_sendTransaction', params: [{ from, to, data, value: hex(value) }] });
@@ -127,7 +135,7 @@ async function run(fn) {
     $('txLink').href = `https://explorer.sawasdeecoin.com/?network=mainnet#/tx/${h}`;
     $('done').hidden = false;
   } catch (e) { say($('txState'), err(e), 'bad'); }
-  finally { busy = false; render(); readHeld(); readOwed(); }
+  finally { busy = false; render(); readHeld(); readOwed(); readWallet(); }
 }
 
 // ---------- the key box
@@ -308,7 +316,14 @@ async function connect(w) {
     account = { provider: w.provider, from, name: w.name };
     say($('txState'), '');
   } catch (e) { say($('txState'), err(e), 'bad'); }
-  render(); readOwed();
+  render(); readOwed(); readWallet();
+}
+async function readWallet() {
+  const a = account;
+  walletBal = null;
+  if (!a) return;
+  const v = await rpcCall(NET.rpc, 'eth_getBalance', [a.from, 'latest']).then(BigInt).catch(() => null);
+  if (account === a) { walletBal = v; render(); }
 }
 function render() {
   const list = wallets.list();
@@ -327,7 +342,7 @@ function render() {
     a.className = 'btn ghost'; a.href = href; a.rel = 'noopener noreferrer'; a.textContent = name;
     return a;
   }));
-  $('me').textContent = account ? t('connected', { a: account.from }) : '';
+  $('me').textContent = account ? t('connected', { a: account.from }) + (walletBal == null ? '' : ` · ${t('walletBal', { v: fromUnits(walletBal, 18) })}`) : '';
   $('fill').disabled = busy;
   $('send').disabled = busy || !inbox;
 }

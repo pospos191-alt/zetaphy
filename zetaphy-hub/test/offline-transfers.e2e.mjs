@@ -28,6 +28,7 @@ const abi = AbiCoder.defaultAbiCoder();
 const RPC = NETWORKS.mainnet.rpc;
 const ME = '0x' + '6a'.repeat(20), OT_ADDR = '0x' + 'a7'.repeat(20), TO = '0x' + '7c'.repeat(20);
 const E18 = 10n ** 18n;
+let BAL = 3n * E18; // the wallet's ZTPHY (eth_getBalance)
 const sel = Object.fromEntries(Object.entries(ot.SIG).map(([n, s]) => [sigHash(s).slice(0, 10), n]));
 const answer = (data) => {
   const name = sel[data.slice(0, 10)];
@@ -45,6 +46,7 @@ const stub = ({ me }) => {
     if (method === 'eth_requestAccounts') return [me];
     if (method === 'eth_chainId') return chain;
     if (method === 'wallet_switchEthereumChain') { chain = params[0].chainId; return null; }
+    if (method === 'eth_sendTransaction' && window.__lockedOnce) { window.__lockedOnce = false; window.__calls.pop(); throw new Error('RPC 0xe4b Custom eth_sendRawTransaction: inserting tx: 0xF9526e78d3f107c4147f83325Bc2bb42c3328B32 is quantum-locked: only its ML-DSA-44 controller can act for it'); }
     if (method === 'eth_sendTransaction') return '0x' + (window.__calls.filter((c) => c.method === 'eth_sendTransaction').length).toString(16).padStart(64, '0');
     throw new Error(`${method} must never be called`);
   } };
@@ -75,7 +77,7 @@ test('offline-transfers.html: closed without a contract; key, fill, sign offline
         if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' } });
         const b = JSON.parse(req.postData());
         rpc.push(b);
-        const result = b.method === 'eth_call' ? answer(b.params[0].data) : b.method === 'eth_getTransactionReceipt' ? { status: '0x1', logs: [] } : null;
+        const result = b.method === 'eth_call' ? answer(b.params[0].data) : b.method === 'eth_getBalance' ? '0x' + BAL.toString(16) : b.method === 'eth_getTransactionReceipt' ? { status: '0x1', logs: [] } : null;
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ jsonrpc: '2.0', id: b.id, result }) });
       });
       await page.addInitScript(stub, { me: ME });
@@ -124,9 +126,21 @@ test('offline-transfers.html: closed without a contract; key, fill, sign offline
       await page.click('#wallets button');
       await page.waitForFunction(() => document.getElementById('me').textContent.length > 0);
       await page.waitForFunction(() => /2/.test(document.getElementById('owed').textContent));
+      // the wallet's ZTPHY shows next to its address; too little: a plain message, nothing sent
+      await page.waitForFunction(() => /· 3 ZTPHY$/.test(document.getElementById('me').textContent));
       await page.fill('#fillZtphy', '5');
       await page.click('#fill');
+      await page.waitForFunction(() => /Your wallet has 3 ZTPHY on ZETAPHY, not enough for 5 ZTPHY plus gas/.test(document.getElementById('txState').textContent));
+      assert.deepEqual(await sends(page), []);
+      assert.ok(!rpc.some((b) => b.method === 'eth_call' && b.params[0].value), 'not simulated');
+      // a quantum-locked account (the node refuses its ECDSA tx): a plain message
+      BAL = 10n * E18;
+      await page.evaluate(() => { window.__lockedOnce = true; });
+      await page.click('#fill');
+      await page.waitForFunction(() => /quantum-locked: only its ML-DSA-44 controller/.test(document.getElementById('txState').textContent));
+      await page.click('#fill');
       await page.waitForSelector('#done:not([hidden])');
+      await page.waitForFunction(() => /· 10 ZTPHY$/.test(document.getElementById('me').textContent));
       let s = await sends(page);
       assert.deepEqual(s.map((x) => [x.to, x.data, x.value]), [[OT_ADDR, ot.fillData(k, PK), '0x' + (5n * E18).toString(16)]]);
       assert.ok(rpc.some((b) => b.method === 'eth_call' && b.params[0].data === s[0].data && b.params[0].from === ME), 'simulated first');
