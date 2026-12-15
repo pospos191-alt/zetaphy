@@ -46,6 +46,7 @@ const stub = ({ me }) => {
     if (method === 'eth_requestAccounts') return [me];
     if (method === 'eth_chainId') return chain;
     if (method === 'wallet_switchEthereumChain') { chain = params[0].chainId; return null; }
+    if (method === 'eth_sendTransaction' && window.__lockedOnce) { window.__lockedOnce = false; window.__calls.pop(); throw new Error('RPC 0xe4b Custom eth_sendRawTransaction: inserting tx: 0xF9526e78d3f107c4147f83325Bc2bb42c3328B32 is quantum-locked: only its ML-DSA-44 controller can act for it'); }
     if (method === 'eth_sendTransaction') return '0x' + (window.__calls.filter((c) => c.method === 'eth_sendTransaction').length).toString(16).padStart(64, '0');
     throw new Error(`${method} must never be called`);
   } };
@@ -132,7 +133,11 @@ test('offline-transfers.html: closed without a contract; key, fill, sign offline
       await page.waitForFunction(() => /Your wallet has 3 ZTPHY on ZETAPHY, not enough for 5 ZTPHY plus gas/.test(document.getElementById('txState').textContent));
       assert.deepEqual(await sends(page), []);
       assert.ok(!rpc.some((b) => b.method === 'eth_call' && b.params[0].value), 'not simulated');
+      // a quantum-locked account (the node refuses its ECDSA tx): a plain message
       BAL = 10n * E18;
+      await page.evaluate(() => { window.__lockedOnce = true; });
+      await page.click('#fill');
+      await page.waitForFunction(() => /quantum-locked: only its ML-DSA-44 controller/.test(document.getElementById('txState').textContent));
       await page.click('#fill');
       await page.waitForSelector('#done:not([hidden])');
       await page.waitForFunction(() => /· 10 ZTPHY$/.test(document.getElementById('me').textContent));

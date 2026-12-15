@@ -34,6 +34,7 @@ const t = (key, v = {}) => (OT[L][key] ?? OT.en[key] ?? key).replace(/\{(\w+)\}/
 const say = (el, text, cls = '') => { el.textContent = text; el.className = `state ${cls}`.trim(); };
 const hex = (n) => `0x${BigInt(n).toString(16)}`;
 const err = (e) => (e?.code === 4001 ? t('rejected') : e?.plain ? e.message
+  : /quantum-locked/i.test(String(e?.message ?? e)) ? t('qLocked')
   : /insufficient (balance|funds)/i.test(String(e?.message ?? e)) ? t('lowFunds') : t('failed', { e: String(e?.message ?? e).slice(0, 160) }));
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
