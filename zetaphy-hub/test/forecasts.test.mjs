@@ -23,7 +23,7 @@ test('forecasts page: shipped, no inline script/style, linked from the hub menu'
   const js = readFileSync(join(HERE, 'forecasts.js'), 'utf8');
   assert.doesNotMatch(js, /\beval\(|new Function|innerHTML|\.style\./);
   assert.doesNotMatch(html + readFileSync(join(HERE, 'forecasts.css'), 'utf8'), /fonts\.googleapis|fonts\.gstatic|https?:\/\/(?!rpc\.sawasdeecoin)/);
-  assert.match(readFileSync(join(HERE, 'hub.js'), 'utf8'), /href: 'forecasts.html', id: 'nav-forecasts'/);
+  assert.match((readFileSync(join(HERE, 'hub.js'), 'utf8') + readFileSync(join(HERE, 'tabs.js'), 'utf8')), /href: 'forecasts.html', id: 'nav-forecasts'/);
   for (const l of LANG_CODES) assert.ok(TEXT[l].navForecasts && TEXT[l].tipForecasts, l);
   const tabs = [...html.matchAll(/role="tab" id="t-([a-z]+)" aria-controls="p-\1"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, ['forecasts', 'foresight', 'detectors', 'data', 'arena']);

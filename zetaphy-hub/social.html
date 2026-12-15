@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>ZETAPHY social posts</title>
+<meta name="description" content="Make a post and its picture about any ZETAPHY capability, grouped by system, with live mainnet numbers. Free, in the browser, nothing posted for you.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/social.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<link rel="stylesheet" href="social.css">
+<script type="module" src="social.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Social posts</h1>
+  <p class="lede" data-t="lede"></p>
+
+  <div class="cols">
+  <section id="what">
+    <h2><span class="num">1</span><span data-t="step1"></span></h2>
+    <div class="chips" id="kinds" role="radiogroup">
+      <button type="button" data-kind="item" data-t="kItem"></button>
+      <button type="button" data-kind="group" data-t="kGroup"></button>
+      <button type="button" data-kind="all" data-t="kAll"></button>
+      <button type="button" data-kind="live" data-t="kLive"></button>
+    </div>
+    <label id="groupRow"><span data-t="group"></span><select id="group"></select></label>
+    <label id="itemRow"><span data-t="item"></span><select id="item"></select></label>
+    <div class="two">
+      <label><span data-t="postLang"></span><select id="postLang"></select></label>
+      <label><span data-t="platform"></span><select id="platform"></select></label>
+    </div>
+    <label class="check"><input type="checkbox" id="optTags" checked><span data-t="tags"></span></label>
+    <label class="check"><input type="checkbox" id="optLive" checked><span data-t="live"></span></label>
+    <label class="check"><input type="checkbox" id="optHonest" checked><span data-t="honest"></span></label>
+    <label class="check"><input type="checkbox" id="optSoon"><span data-t="soonOpt"></span></label>
+    <p class="state" id="liveState" role="status"></p>
+  </section>
+
+  <section id="edit">
+    <h2><span class="num">2</span><span data-t="step2"></span></h2>
+    <div class="row">
+      <div class="chips" id="aspects">
+        <button type="button" data-aspect="landscape">16:9</button><button type="button" data-aspect="square">1:1</button><button type="button" data-aspect="portrait">4:5</button>
+      </div>
+      <div class="chips" id="themes"></div>
+    </div>
+    <canvas id="card" width="1200" height="675" role="img"></canvas>
+    <label><span data-t="headline"></span><input id="headline" maxlength="160"></label>
+    <label><span data-t="text"></span><textarea id="text" rows="12" spellcheck="false"></textarea></label>
+    <p class="row"><span class="count" id="count"></span><button type="button" class="ghost" id="regen" data-t="regen"></button></p>
+  </section>
+
+  <section id="share">
+    <h2><span class="num">3</span><span data-t="step3"></span></h2>
+    <p class="row"><button type="button" id="copy" data-t="copy"></button><button type="button" id="download" data-t="download"></button></p>
+    <p class="row"><button type="button" class="ghost" id="native" data-t="share" hidden></button></p>
+    <div class="nets" id="nets"></div>
+    <p class="state" id="shareState" role="status"></p>
+    <p class="note" data-t="note"></p>
+  </section>
+  </div>
+</main>
+</body>
+</html>

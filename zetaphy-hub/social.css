@@ -1,0 +1,25 @@
+/* social.html on top of got-ztphy.css: three columns on a wide screen (what · edit · share), one on a phone */
+main { max-width: 84rem; }
+.cols { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 18rem); gap: 1rem; align-items: start; }
+@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.cols > section { margin: 0; min-width: 0; }
+h2 { display: flex; align-items: center; gap: .5rem; }
+h2 .num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--btn); color: #fff; font-size: .9rem; flex: none; }
+label > span { display: block; font-size: .85rem; margin: .5rem 0 .2rem; }
+label > select { float: none; width: 100%; margin: 0; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); color: var(--fg); }
+label.check { display: flex; align-items: center; gap: .5rem; margin: .45rem 0; color: var(--fg); }
+label.check input { width: auto; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chips button { padding: .35rem .7rem; font-size: .85rem; border-radius: 999px; background: transparent; color: var(--btn); border: 1px solid var(--btn); }
+.chips button[aria-checked="true"] { background: var(--btn); color: #fff; }
+.chips .sw { width: 1.6rem; height: 1.6rem; padding: 0; border: 2px solid var(--line); }
+.chips .sw[aria-checked="true"] { border-color: var(--fg); }
+#edit .row { justify-content: space-between; align-items: center; }
+canvas#card { display: block; width: 100%; height: auto; border-radius: .6rem; margin: .6rem 0; background: #0b0a1a; }
+textarea#text { min-height: 14rem; }
+.count { color: var(--muted); font-size: .85rem; }
+.count.bad { color: var(--bad); }
+.nets { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin: .5rem 0; }
+.nets a { text-align: center; padding: .55rem .4rem; border-radius: .5rem; border: 1px solid var(--line); text-decoration: none; font-weight: 600; color: var(--fg); background: var(--bg); }
+.nets a:hover { border-color: var(--btn); }
