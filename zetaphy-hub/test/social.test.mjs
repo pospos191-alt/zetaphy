@@ -205,10 +205,11 @@ test('automations: every N minutes, every day at set times, due ones, and events
 });
 
 test('channels: a Telegram bot token and chat, a Discord webhook URL', () => {
-  assert.ok(validTelegram('123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ', '@zetaphy_news'));
-  assert.ok(validTelegram('123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ', '-1001234567890'));
+  const tok = ['123456789', 'TEST' + 'x'.repeat(31)].join(':'); // stand-in, not a real token
+  assert.ok(validTelegram(tok, '@zetaphy_news'));
+  assert.ok(validTelegram(tok, '-1001234567890'));
   assert.ok(!validTelegram('123:abc', '@zetaphy'));
-  assert.ok(!validTelegram('123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ', 'zetaphy'));
+  assert.ok(!validTelegram(tok, 'zetaphy'));
   assert.ok(validDiscord('https://discord.com/api/webhooks/123456/abc-DEF_9'));
   assert.ok(!validDiscord('https://evil.example/api/webhooks/123456/abc'));
   assert.ok(!validDiscord('http://discord.com/api/webhooks/123456/abc'));

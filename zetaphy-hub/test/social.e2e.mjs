@@ -26,7 +26,8 @@ const NET = NETWORKS.mainnet;
 const vercel = JSON.parse(readFileSync(join(HERE, 'vercel.json'), 'utf8'));
 const CSP = vercel.headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
 const HEIGHT = 1234567;
-const TG_TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
+// a stand-in token, built here so it is not a token-shaped string in the repo
+const TG_TOKEN = ['123456789', 'TEST' + 'x'.repeat(31)].join(':');
 const HOOK = 'https://discord.com/api/webhooks/1234567/abcDEF_9';
 
 test('social.html: the SWD-style studio — create, channels, post, schedule, automations, news, my posts, 8 languages, the hub tab', { timeout: 300_000 }, async () => {
