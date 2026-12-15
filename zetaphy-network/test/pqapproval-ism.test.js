@@ -206,7 +206,8 @@ test('approvePass: progress is kept after every block range, so a rate-limited p
   const submitter = { callEVM: async (c) => { calls.push(c); approvedOnChain.add(ISM.decodeFunctionData('approve', c.data)[0]); return { txHash: '0xfeed' }; }, confirm: async () => ({}) };
   let saved = null;
   const run = (state) => approvePass({ routes: [R], origin: async () => p, zp, submitter, me: '0x' + 'cc'.repeat(20), ism: '0x' + 'ab'.repeat(20), zetaphy: ZETAPHY, state, onProgress: (s) => { saved = structuredClone(s); } });
-  await assert.rejects(run({}), /maximum retry limit/);
+  const first = await run({});
+  assert.deepEqual(first.failed, [{ route: 'bsc', error: 'exceeded maximum retry limit' }], 'the failure is reported for its route');
   assert.deepEqual(ranges, [100, 1100]);
   assert.equal(saved.routes.bsc.next, 2100, 'kept up to the last range read');
   assert.equal(calls.length, 1, 'the message in a range already read was approved');
@@ -216,6 +217,34 @@ test('approvePass: progress is kept after every block range, so a rate-limited p
   assert.deepEqual(ranges, [2100, 3100], 'resumes at the range that failed, not at fromBlock');
   assert.equal(calls.length, 1, 'nothing approved twice');
   assert.equal(r.state.routes.bsc.next, 3501);
+});
+
+test('approvePass: one route whose RPC fails does not stop the others; the failure is reported for its next RPC', async () => {
+  const { approvePass, ISM } = await import('../scripts/pq-approver.js');
+  const { EVENTS } = await import('../src/neurovalidator.js');
+  const base = { ...route, name: 'base', mailbox: '0x' + 'ad'.repeat(20), reorgPeriod: 'finalized', chunk: 1000, fromBlock: 100 };
+  const bsc = { ...route, name: 'bsc', mailbox: '0x' + 'ad'.repeat(20), reorgPeriod: 'finalized', chunk: 1000, fromBlock: 100 };
+  const good = message();
+  const tx1 = '0x' + '1'.repeat(64);
+  const read = [];
+  const limited = { getBlock: async () => ({ number: 3500 }), getLogs: async () => { throw new Error('exceeded maximum retry limit'); } };
+  const free = {
+    getBlock: async () => ({ number: 1500 }),
+    getLogs: async (f) => { read.push(f.fromBlock); return f.fromBlock === 100 ? [{ ...EVENTS.encodeEventLog('Dispatch', [SYN, 3659, zeroPadValue(VAULT, 32), good]), address: bsc.mailbox, transactionHash: tx1 }] : []; },
+    getTransactionReceipt: async () => ({ logs: [{ ...EVENTS.encodeEventLog('Sent', [7n, ALICE, BOB, 10n ** 18n, keccak256(good)]), address: SYN }] }),
+  };
+  const zp = { call: async ({ data }) => ISM.encodeFunctionResult('approvedBy', [false]) };
+  const calls = [];
+  const submitter = { callEVM: async (c) => { calls.push(c); return { txHash: '0xfeed' }; }, confirm: async () => ({}) };
+  const errs = [];
+  const r = await approvePass({ routes: [base, bsc], origin: async (x) => (x.name === 'base' ? limited : free), zp, submitter, me: '0x' + 'cc'.repeat(20), ism: '0x' + 'ab'.repeat(20),
+    zetaphy: ZETAPHY, state: {}, onRouteError: (x) => errs.push(x.name) });
+  assert.deepEqual(r.failed.map((f) => f.route), ['base']);
+  assert.deepEqual(errs, ['base'], 'main is told, so it turns to the next RPC of that chain');
+  assert.equal(r.state.routes.base.next, 100, 'base resumes where it stopped');
+  assert.deepEqual(read, [100, 1100], 'bsc was still read');
+  assert.equal(calls.length, 1, 'and its message approved');
+  assert.equal(r.state.routes.bsc.next, 1501);
 });
 
 test('pq-inbound-ism proposal: the timelock schedules setInterchainSecurityModule(PQAndIsm) on each vault, 48 h', async () => {

@@ -119,7 +119,7 @@ EOF
     ;;
   approver-status)
     systemctl status "$PQ_UNIT" --no-pager -n 0 2>/dev/null | sed -n '1,4p' || true
-    journalctl -u "$PQ_UNIT" -n 30 --no-pager 2>/dev/null | grep -E 'approve|pass|approver|error' | tail -n 12 || echo "(nothing logged yet)"
+    journalctl -u "$PQ_UNIT" -n 30 --no-pager 2>/dev/null | grep -E 'approve|pass|approver|error|failed' | tail -n 12 || echo "(nothing logged yet)"
     ;;
   uninstall)
     root
