@@ -3,6 +3,7 @@
 // Their words (label, title, hover text) are in i18n.js TAB_TEXT; a mode's in TEXT (<set.text><Mode>, …Tip).
 export const ICONS = {
   social: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  drop: '<path d="M3 11a9 9 0 0 1 18 0z"/><path d="M3 11l9 8 9-8M12 11v8"/>',
   ai: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2"/><path d="M3 9h15a3 3 0 0 0-3-3H6"/>',
@@ -45,6 +46,8 @@ export const TABS = [
   { id: 'audit', page: true, fresh: true, feature: 'audit' },
   { id: 'quantum', page: true, fresh: true, feature: 'quantumWallet' },
   { id: 'nft', src: 'nft/', feature: 'nft' },
+  // airdrop any coin on any EVM chain (airdrop-service.html: the service's contracts are found on each chain by code)
+  { id: 'drop', src: 'airdrop-service.html' },
   { id: 'explorer', src: 'explorer/', group: 'data' },
   { id: 'neuro', src: 'neuro/web/' },
   { id: 'ai', page: true, fresh: true, feature: 'aiMap' },

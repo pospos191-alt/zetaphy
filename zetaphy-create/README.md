@@ -30,3 +30,18 @@ read -rs PW; export PW; node scripts/deploy.js send; unset PW   # [เปลี�
 ```
 
 The page on app.sawasdeecoin.com (create a token from the wallet) reads `deployments/3659.json` once it exists.
+
+## Airdrop service (`contracts/portable/`)
+
+`AirdropFactory`, `AirdropCampaign` and `Multisend` let anyone airdrop any coin on any EVM chain, for gas only:
+claim campaigns with a list file the creator publishes (checked against the chain by the page), or send now in
+batches of 500. No owner, no fee. Compiled for the `paris` EVM (no `PUSH0`) and deployed through the standard
+CREATE2 deployer, so they have the same address on every chain. Page: `airdrop-service.html` in the hub. Details:
+[docs/AIRDROP-SERVICE.md](../docs/AIRDROP-SERVICE.md).
+
+```
+node scripts/deploy-airdrop.js record                       # [เปลี่ยนไฟล์] deployments/airdrop-service.json from the artifacts
+node scripts/deploy-airdrop.js plan --rpc https://…         # [อ่าน] one chain: what is there, gas
+read -rs PW; export PW                                      # its own step
+node scripts/deploy-airdrop.js send --rpc https://…; unset PW   # [เปลี่ยนเชน] deploys what is missing, checks the code
+```

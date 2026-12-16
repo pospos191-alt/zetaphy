@@ -1,0 +1,20 @@
+{
+  "service": "zetaphy airdrop service",
+  "create2Deployer": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+  "salt": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "evmVersion": "paris",
+  "factory": {
+    "contract": "AirdropFactory",
+    "address": "0x627d17CF5c98A9cfa445E4A927fA2Dd6758Ec296",
+    "initCodeHash": "0x0e645bc417fc6663232a60b726523991764661d96ea8fe0eae90fc8c96591d3d",
+    "runtimeCodeHash": "0xce2fc0f5df376876299e84e192f9294928bc358d0df497000912f0f7383fac4b"
+  },
+  "multisend": {
+    "contract": "Multisend",
+    "address": "0xf5Eb6438ef610C0f929574f935e2fd24AADa81a7",
+    "initCodeHash": "0x480bd040e443088bbf70bb464f1844a090f21378d077b7a6a13bc870822b4d9b",
+    "runtimeCodeHash": "0x312beb8f2131a8cc23513af8fc8b333860a5d36cc94742c5ef0084154884ae25"
+  },
+  "solc": "0.8.26+commit.8a97fa7a",
+  "chains": {}
+}

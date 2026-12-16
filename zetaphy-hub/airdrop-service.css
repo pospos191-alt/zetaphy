@@ -1,0 +1,13 @@
+/* airdrop-service.html, on top of got-ztphy.css */
+[hidden] { display: none !important; } /* got-ztphy.css gives buttons display: inline-block */
+.modes { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
+.modes button { background: transparent; color: var(--btn); border: 1px solid var(--btn); }
+.modes button[aria-selected="true"] { background: var(--btn); color: #fff; }
+.choice { display: flex; gap: .5rem; align-items: center; color: var(--fg); margin: .35rem 0; }
+.choice input { width: auto; }
+#chain { float: none; width: 100%; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); color: var(--fg); }
+ul.plain { padding-left: 1.1rem; margin: .4rem 0; }
+ul.plain li { margin: .35rem 0; overflow-wrap: anywhere; }
+textarea#list { min-height: 9rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+@media (max-width: 30rem) { .two { grid-template-columns: 1fr; } }

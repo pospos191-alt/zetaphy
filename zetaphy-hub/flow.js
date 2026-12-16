@@ -95,6 +95,7 @@ export const FLOWS = {
   quantum: { icons: ['search', 'key', 'lock', 'shield'], next: ['wallet', 'explorer', 'saphan'] },
   dev: { icons: ['terminal', 'link', 'code', 'doc'], next: ['explorer', 'ai'] },
   social: { icons: ['grid', 'pen', 'image', 'globe'], next: ['ai', 'saphan'] },
+  drop: { icons: ['coin', 'users', 'brain', 'gift'], next: ['neuro', 'wallet', 'saphan'] },
   ai: { icons: ['map', 'check', 'link', 'cube'], next: ['neuro', 'agents', 'aichain'] },
 };
 export const flowText = (lang, tab) => withFallback(FLOW, lang).steps[tab];

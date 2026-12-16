@@ -311,6 +311,7 @@ const FOLD = {
   'saphan-bridge': '.lede, .note, .risk',
   'offline-transfers': '.lede, .note, .risk',
   social: '.lede, .note',
+  drop: '.lede, .note, .risk',
   neuro: '.disclaimer',
 };
 function fold(doc, app) {

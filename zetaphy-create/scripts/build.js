@@ -1,5 +1,5 @@
-// npm run build: compiles contracts/**/*.sol with solc 0.8.26 (the same
-// settings as zetaphy-network/scripts/build.js) and writes artifacts/<Name>.json
+// npm run build: compiles contracts/**/*.sol with solc 0.8.26 (the same settings as
+// zetaphy-network/scripts/build.js; contracts/portable/ for the 'paris' EVM, the rest for 'cancun') and writes artifacts/<Name>.json
 // (abi, bytecode, and the standard-JSON input for explorer verification).
 // The artifacts are committed, so cli.js and the tests need no compiler.
 // contracts/test/*.sol are test-only contracts (never deployed by cli.js).
@@ -17,13 +17,24 @@ function walk(rel) {
     return statSync(new URL(p, root)).isDirectory() ? walk(`${p}/`) : f.endsWith('.sol') ? [p] : [];
   });
 }
-const sources = Object.fromEntries(walk('contracts/').sort().map((p) => [p, { content: readFileSync(new URL(p, root), 'utf8') }]));
+const all = walk('contracts/').sort();
+const load = (list) => Object.fromEntries(list.map((p) => [p, { content: readFileSync(new URL(p, root), 'utf8') }]));
+// contracts/portable/ (the airdrop service) is meant for every EVM chain, so it is compiled for 'paris': no PUSH0
+// or other Shanghai/Cancun opcodes, which older EVM chains reject. Everything else keeps 'cancun' (ZETAPHY).
+const units = [
+  { sources: load(all.filter((p) => !p.startsWith('contracts/portable/'))), evmVersion: 'cancun' },
+  { sources: load(all.filter((p) => p.startsWith('contracts/portable/'))), evmVersion: 'paris' },
+].filter((u) => Object.keys(u.sources).length);
+const check = process.argv.includes('--check');
+const mismatches = [];
+if (!check) mkdirSync(new URL('artifacts/', root), { recursive: true });
+for (const unit of units) {
 const input = {
   language: 'Solidity',
-  sources,
+  sources: unit.sources,
   settings: {
     optimizer: { enabled: true, runs: 200 },
-    evmVersion: 'cancun',
+    evmVersion: unit.evmVersion,
     outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
   },
 };
@@ -31,9 +42,6 @@ const out = JSON.parse(solc.compile(JSON.stringify(input)));
 const errors = (out.errors ?? []).filter((e) => e.severity === 'error');
 if (errors.length) { console.error(errors.map((e) => e.formattedMessage).join('\n')); process.exit(1); }
 for (const w of (out.errors ?? []).filter((e) => e.severity === 'warning')) console.warn(w.formattedMessage);
-const check = process.argv.includes('--check');
-const mismatches = [];
-if (!check) mkdirSync(new URL('artifacts/', root), { recursive: true });
 for (const [source, byName] of Object.entries(out.contracts)) {
   for (const [name, c] of Object.entries(byName)) {
     if (!c.evm.bytecode.object) continue; // interfaces
@@ -52,6 +60,7 @@ for (const [source, byName] of Object.entries(out.contracts)) {
     writeFileSync(file, text);
     console.log(`artifacts/${name}.json  ${size} bytes`);
   }
+}
 }
 if (check) {
   if (mismatches.length) { console.error(`artifacts differ from a fresh build: ${mismatches.join(', ')} (run npm run build)`); process.exit(1); }
