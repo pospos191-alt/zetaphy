@@ -101,7 +101,7 @@ test('the whole check: runtime high alerts, dev-only high does not, node advisor
   const md = toMarkdown(r);
   assert.match(md, /Something needs action/);
   assert.match(md, /\| high \| lodash 4\.17\.20 \| \[GHSA-lodash-0001\]\(https:\/\/osv\.dev\/vulnerability\/GHSA-lodash-0001\): Prototype pollution script everyone x \| 4\.17\.21 \|/);
-  assert.ok(!/<script>|@everyone/.test(md), 'no markup or mention from advisory text');
+  assert.ok(!/[<>@]/.test(md), 'no markup or mention from advisory text');
   assert.match(md, /development-only dependencies \(1\)/);
 
   // only the dev dependency vulnerable: no alert
