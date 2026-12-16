@@ -56,7 +56,7 @@ jobs:
           node-version: "22"
 
       - name: Unit tests of the scanner
-        run: cd zetaphy-neuro && node --test test/chainscan.test.js
+        run: cd zetaphy-neuro && node --test test/chainscan.test.js test/chainsec.test.js
 
       - name: The registries (data only)
         run: |

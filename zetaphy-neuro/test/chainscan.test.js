@@ -137,7 +137,8 @@ test('EVM scan of a modern chain: height, block time, txs, gas, Prague/Cancun/Sh
   assert.deepEqual(s.features, { eip1559: true, shanghai: true, cancun: true, prague: true, push0: true, finalized: true, archive: true });
   assert.equal(s.contracts.multicall3, true);
   assert.equal(s.contracts.permit2, false);
-  assert.ok(node.calls.every((m) => m.startsWith('eth_')), 'read methods only');
+  const READ = ['eth_chainId', 'eth_getBlockByNumber', 'eth_gasPrice', 'eth_call', 'eth_getBalance', 'eth_getCode', 'web3_clientVersion', 'rpc_modules', 'eth_accounts'];
+  assert.ok(node.calls.every((m) => READ.includes(m)), `read methods only: ${node.calls.filter((m) => !READ.includes(m))}`);
 });
 
 test('EVM scan of an old chain: no new header fields, PUSH0 refused, no finalized tag, not archive, stalled', async () => {
@@ -288,6 +289,8 @@ test('the page has every word in each of Neuro\'s languages, and a name for ever
   for (const [l, u] of Object.entries(UI)) {
     assert.deepEqual(keys(u), keys(UI.en), l);
     assert.deepEqual(keys(u.kind), keys(UI.en.kind), l);
+    assert.deepEqual(keys(u.sev), keys(UI.en.sev), l);
+    for (const v of Object.values(u.sev)) assert.ok(v.trim(), `${l}.sev`);
     for (const [k, v] of Object.entries(u)) if (typeof v === 'string') assert.ok(v.trim(), `${l}.${k}`);
   }
   const caps = new Set([...capabilities({ family: 'evm', parent: { id: 1 }, scan: { ok: true, features: Object.fromEntries(['eip1559', 'shanghai', 'cancun', 'prague', 'push0', 'finalized', 'archive'].map((f) => [f, true])), contracts: Object.fromEntries(Object.keys(KNOWN_CONTRACTS).map((k) => [k, true])) } }),

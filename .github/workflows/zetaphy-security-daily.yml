@@ -1,0 +1,89 @@
+# ZETAPHY daily security check (Neuro Chain Security, part 3; docs/NEURO-CHAIN-SECURITY.md).
+#
+# Once a day, zetaphy-neuro/scripts/zetaphy-selfscan.js:
+#   - looks up every package-lock.json and Cargo.lock in the repository in OSV.dev;
+#   - reads what ZETAPHY mainnet's public endpoints say about themselves: the EVM RPC's namespaces and accounts, the
+#     Cosmos node's whole Go dependency list (node_info build_deps, looked up in OSV.dev), the CometBFT RPC's route list
+#     (unsafe_* must not be there) and /net_info.
+# Read-only (GETs and read methods; nothing signed or sent; no attack, no port scan).
+#
+# When something rated high needs action (an advisory in the node's binary or in a runtime dependency, or an exposed
+# namespace or unsafe route), it opens one issue titled "ZETAPHY daily security check", or updates it; a later clean
+# day comments and closes it. Development-only dependencies are listed, never alerted on.
+# The weekly deep tier (audit.yml) and Dependabot keep running; this is the daily, lighter look.
+#
+# Free: one GitHub-hosted run of about 2 minutes a day, OSV.dev's free API, no secret of its own.
+
+name: zetaphy-security-daily
+
+on:
+  schedule:
+    - cron: '13 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: zetaphy-security-daily
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: ZETAPHY daily security check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Unit tests of the check
+        run: cd zetaphy-neuro && node --test test/chainsec.test.js test/selfscan.test.js
+
+      - name: Check
+        run: |
+          node zetaphy-neuro/scripts/zetaphy-selfscan.js --root . --out "$RUNNER_TEMP/report.md" --json "$RUNNER_TEMP/report.json"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zetaphy-security-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/report.md
+            ${{ runner.temp }}/report.json
+          retention-days: 30
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="ZETAPHY daily security check"
+          alert=$(jq -r '.alert' "$RUNNER_TEMP/report.json")
+          num=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null) | select(.title == \"$title\")][0].number // empty")
+          printf '\n\nRun: %s\n' "$RUN_URL" >> "$RUNNER_TEMP/report.md"
+          if [ "$alert" = "true" ]; then
+            if [ -n "$num" ]; then
+              gh api -X PATCH "repos/$REPO/issues/$num" -F "body=@$RUNNER_TEMP/report.md" > /dev/null
+              echo "updated issue #$num"
+            else
+              gh api -X POST "repos/$REPO/issues" -f "title=$title" -F "body=@$RUNNER_TEMP/report.md" --jq '"opened issue #\(.number)"'
+            fi
+          elif [ -n "$num" ]; then
+            gh api -X POST "repos/$REPO/issues/$num/comments" -f "body=Today's check found nothing rated high that needs action ($RUN_URL). Closing; it reopens as a new issue if that changes." > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$num" -f state=closed > /dev/null
+            echo "closed issue #$num"
+          else
+            echo "nothing needs action"
+          fi

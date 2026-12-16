@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Neuro Chain Scanner: what every blockchain can do</title>
-<meta name="description" content="Free, read-only scan of every chain in the public EVM and Cosmos registries: blocks, block time, upgrades (EIP-1559, Cancun, Pectra, PUSH0), standard contracts, Cosmos modules, validators and IBC, from each chain's own endpoints.">
+<meta name="description" content="Free, read-only scan of every chain in the public EVM and Cosmos registries: blocks, block time, upgrades (EIP-1559, Cancun, Pectra, PUSH0), standard contracts, Cosmos modules, validators and IBC, plus published vulnerabilities of each chain's node software (OSV.dev) and risks visible from outside.">
 <link rel="canonical" href="https://neuro.sawasdeecoin.com/web/chains.html">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
@@ -49,6 +49,7 @@
     <select id="fNet"><option value="mainnet">mainnet</option><option value="testnet">testnet</option><option value="">all</option></select>
     <select id="fStatus"><option value="">all</option><option value="live">live</option><option value="stalled">stalled</option><option value="down">down</option></select>
     <select id="fCap"><option value="">any</option></select>
+    <select id="fSec" aria-label="Security"><option value="">any</option><option value="high">high</option><option value="medium">medium+</option></select>
   </section>
   <p id="shown" class="muted"></p>
   <div id="list"></div>

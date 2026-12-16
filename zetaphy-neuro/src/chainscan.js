@@ -10,6 +10,8 @@
 //
 // Works in Node 20+ and browsers: fetch is injected (opts.fetchImpl) so the tests run without a network.
 
+import { checkSecurity, checkAdvisories } from './chainsec.js';
+
 export const SCAN_VERSION = 1;
 
 // Contracts many apps expect at the same address on every EVM chain. Present = the chain has code there.
@@ -28,9 +30,44 @@ export const COSMOS_MODULES = ['wasm', 'evm', 'ibc', 'transfer', 'interchainacco
   'authz', 'feegrant', 'group', 'nft', 'tokenfactory', 'ica', 'icq', 'packetfowardmiddleware', 'ratelimit', 'consumer',
   'provider', 'circuit', 'protocolpool', 'erc20', 'feemarket', 'precisebank'];
 
-const EVM_READ = new Set(['eth_chainId', 'eth_blockNumber', 'eth_getBlockByNumber', 'eth_gasPrice', 'eth_call', 'eth_getCode', 'eth_getBalance']);
+// web3_clientVersion / rpc_modules / eth_accounts only describe the node (which software, which namespaces it
+// serves, whether it holds keys): read-only, used by the security part (src/chainsec.js).
+export const EVM_READ = new Set(['eth_chainId', 'eth_blockNumber', 'eth_getBlockByNumber', 'eth_gasPrice', 'eth_call', 'eth_getCode',
+  'eth_getBalance', 'web3_clientVersion', 'rpc_modules', 'eth_accounts']);
 const ZERO = '0x0000000000000000000000000000000000000000';
 const STALL_SECONDS = 3600; // no block for an hour = stalled
+const MAX_VALIDATORS = 500; // a bigger bonded set is counted, not listed
+
+// Go modules of a Cosmos node (node_info build_deps) that published advisories are about. Everything else is left
+// out of the public file (the full list is checked only for ZETAPHY's own nodes, scripts/zetaphy-selfscan.js).
+export const WATCHED_GO = /^github\.com\/(cosmos\/(cosmos-sdk|ibc-go(\/v\d+)?|iavl|evm|ibc-apps\/middleware\/packet-forward-middleware(\/v\d+)?)|cometbft\/cometbft|tendermint\/tendermint|CosmWasm\/(wasmd|wasmvm(\/v\d+)?)|evmos\/(evmos(\/v\d+)?|ethermint|os)|ethereum\/go-ethereum|strangelove-ventures\/packet-forward-middleware(\/v\d+)?)$/;
+
+/**
+ * build_deps entries -> [{p: path, v: version, f?: true}]. f = a modified copy: Go records no checksum for a
+ * module that a `replace` swapped for a fork or a local folder, and a version with a custom suffix or a commit
+ * pseudo-version is a custom build. Advisories cannot be matched to those.
+ */
+export function goDeps(list, only = WATCHED_GO) {
+  const out = [];
+  for (const d of list) {
+    const p = typeof d?.path === 'string' ? d.path : '';
+    const v = typeof d?.version === 'string' ? d.version : '';
+    if (!p || !v || p.length > 120 || v.length > 64 || (only && !only.test(p))) continue;
+    const custom = !/^v\d+\.\d+\.\d+(-(rc|alpha|beta)\.?\d*)?(\+incompatible)?$/.test(v);
+    out.push({ p, v, ...(!d.sum || custom ? { f: true } : {}) });
+  }
+  return out;
+}
+const watchedDeps = (list) => goDeps(list).slice(0, 20);
+
+/** Fewest validators whose voting power passes 1/3 (can halt) and 2/3 (can control). */
+export function nakamoto(tokens) {
+  const t = tokens.map((x) => { try { return BigInt(String(x ?? '0').split('.')[0]); } catch { return 0n; } }).filter((x) => x > 0n).sort((a, b) => (b > a ? 1 : b < a ? -1 : 0));
+  const sum = t.reduce((a, b) => a + b, 0n);
+  if (!t.length || sum === 0n) return null;
+  const need = (num, den) => { let acc = 0n; for (let i = 0; i < t.length; i++) { acc += t[i]; if (acc * den > sum * num) return i + 1; } return t.length; };
+  return { halt: need(1n, 3n), control: need(2n, 3n), of: t.length };
+}
 
 const hex = (n) => `0x${Number(n).toString(16)}`;
 const num = (h) => (h == null ? null : Number(BigInt(h)));
@@ -191,6 +228,10 @@ export async function scanEvm(chain, opts = {}) {
       for (const [k, addr] of Object.entries(KNOWN_CONTRACTS)) {
         contracts[k] = await settle(async () => { const c = await call('eth_getCode', [addr, 'latest']); return typeof c === 'string' && c.length > 2; });
       }
+      // what the node says about itself (left out when it does not answer)
+      const clientRaw = await settle(() => call('web3_clientVersion'));
+      const mods = await settle(() => call('rpc_modules'));
+      const accts = await settle(() => call('eth_accounts'));
       return {
         ok: true,
         rpc: host(url),
@@ -203,6 +244,9 @@ export async function scanEvm(chain, opts = {}) {
         gasGwei: gas != null ? round(num(gas) / 1e9, 4) : null,
         features,
         contracts,
+        client: typeof clientRaw === 'string' ? text(clientRaw, 100) || null : null,
+        rpcModules: isObj(mods) ? Object.keys(mods).map((m) => text(m, 24)).filter((m) => /^[a-z0-9_]+$/i.test(m)).slice(0, 30) : null,
+        accounts: Array.isArray(accts) ? accts.length : null,
       };
     } catch (e) {
       lastErr = short(e);
@@ -229,10 +273,13 @@ export async function scanCosmos(chain, opts = {}) {
       const oldTs = Date.parse((old?.block?.header ?? old?.sdk_block?.header)?.time ?? '') / 1000;
       const info = await settle(() => get('/cosmos/base/tendermint/v1beta1/node_info'));
       const mods = await settle(() => get('/cosmos/upgrade/v1beta1/module_versions'));
-      const vals = await settle(() => get('/cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=1&pagination.count_total=true'));
+      const vals = await settle(() => get(`/cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=${MAX_VALIDATORS}&pagination.count_total=true`));
       const chans = await settle(() => get('/ibc/core/channel/v1/channels?pagination.limit=1&pagination.count_total=true'));
       const modules = Array.isArray(mods?.module_versions) ? mods.module_versions.map((m) => text(m?.name, 32)).filter(Boolean).slice(0, 80) : null;
       const app = info?.application_version;
+      const deps = Array.isArray(app?.build_deps) ? watchedDeps(app.build_deps) : null;
+      const list = Array.isArray(vals?.validators) ? vals.validators : null;
+      const total = vals?.pagination?.total != null ? Number(vals.pagination.total) : (list ? list.length : null);
       return {
         ok: true,
         rpc: host(base),
@@ -245,8 +292,12 @@ export async function scanCosmos(chain, opts = {}) {
         sdk: text(app?.cosmos_sdk_version, 24) || null,
         app: app ? text(`${app.name ?? app.app_name ?? ''} ${app.version ?? ''}`, 48) || null : null,
         modules,
-        validators: vals?.pagination?.total != null ? Number(vals.pagination.total) : null,
+        validators: total,
         ibcChannels: chans?.pagination?.total != null ? Number(chans.pagination.total) : null,
+        consensus: text(info?.default_node_info?.version, 24) || null,
+        deps,
+        // the whole bonded set was returned: how many validators it takes to halt (1/3) or control (2/3) the chain
+        nakamoto: list && total != null && list.length >= total ? nakamoto(list.map((v) => v?.tokens)) : null,
       };
     } catch (e) {
       lastErr = short(e);
@@ -353,8 +404,14 @@ export function checkStore(store) {
     if (s.ok) {
       if (!NUM(s.height) || !NUM(s.blockTime) || !NUM(s.txs) || !NUM(s.gasGwei) || !STR(s.rpc, 120) || !STR(s.time, 30)) bad(`scan fields ${c.key}`);
       if (s.modules != null && (!Array.isArray(s.modules) || s.modules.length > 80 || s.modules.some((m) => !STR(m, 32)))) bad(`modules ${c.key}`);
+      if (!STR(s.client, 100) || !STR(s.consensus, 24) || !NUM(s.accounts)) bad(`node ${c.key}`);
+      if (s.rpcModules != null && (!Array.isArray(s.rpcModules) || s.rpcModules.length > 30 || s.rpcModules.some((m) => !STR(m, 24)))) bad(`rpcModules ${c.key}`);
+      if (s.deps != null && (!Array.isArray(s.deps) || s.deps.length > 20 || s.deps.some((d) => !isObj(d) || !STR(d.p, 120) || !STR(d.v, 64)))) bad(`deps ${c.key}`);
+      if (s.nakamoto != null && (!isObj(s.nakamoto) || !Number.isInteger(s.nakamoto.halt) || !Number.isInteger(s.nakamoto.control) || !Number.isInteger(s.nakamoto.of))) bad(`nakamoto ${c.key}`);
     } else if (!STR(s.error, 120)) bad(`error ${c.key}`);
+    checkSecurity(c.sec, store.advisories, (why) => bad(`${why} ${c.key}`));
   }
+  checkAdvisories(store.advisories, bad);
   for (const ch of store.changes) {
     if (!isObj(ch) || !keys.has(ch.key) || !STR(ch.kind, 16) || !STR(ch.detail, 32) || !STR(ch.date, 10)) bad('change');
   }
