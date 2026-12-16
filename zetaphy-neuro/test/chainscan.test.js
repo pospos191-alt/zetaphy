@@ -58,7 +58,7 @@ function fakeFetch({ evm = {}, rest = {} } = {}) {
       return { ok: true, json: async () => ({ jsonrpc: '2.0', id: body.id, ...node.handle(body) }) };
     }
     const u = new URL(url);
-    const key = Object.keys(rest).find((k) => url.startsWith(k));
+    const key = Object.keys(rest).find((k) => new URL(k).origin === u.origin);
     if (!key) return { ok: false, status: 404, json: async () => ({}) };
     const ans = rest[key](u.pathname + u.search);
     return ans == null ? { ok: false, status: 501, json: async () => ({}) } : { ok: true, json: async () => ans };

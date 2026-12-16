@@ -47,7 +47,7 @@ async function nodeFetch(url, init = {}) {
     try { out = { jsonrpc: '2.0', id: b.id, result: fn(b) }; } catch (e) { out = { jsonrpc: '2.0', id: b.id, error: { message: e.message } }; }
     return { ok: true, json: async () => out };
   }
-  if (url.startsWith('https://lcd.osmo.test')) { const a = cosmosAnswer(new URL(url).pathname); return a ? { ok: true, json: async () => a } : { ok: false, status: 501 }; }
+  if (new URL(url).hostname === 'lcd.osmo.test') { const a = cosmosAnswer(new URL(url).pathname); return a ? { ok: true, json: async () => a } : { ok: false, status: 501 }; }
   return { ok: false, status: 404 };
 }
 
