@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Airdrop your coin, free, on any EVM chain</title>
+<meta name="description" content="Airdrop any coin to many wallets on any EVM chain: a claim campaign with a published list checked against the chain, or send now in batches of 500. Free: only gas. Tokens checked by Neuro.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/airdrop-service.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZETAPHY">
+<meta property="og:title" content="Airdrop your coin, free, on any EVM chain">
+<meta property="og:description" content="Claim campaigns or send now. No fee, no admin, gas only. Tokens checked by Neuro.">
+<meta property="og:url" content="https://app.sawasdeecoin.com/airdrop-service.html">
+<meta property="og:image" content="https://app.sawasdeecoin.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<link rel="stylesheet" href="airdrop-service.css">
+<script type="module" src="airdrop-service.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Airdrop your coin</h1>
+  <p class="lede" data-t="lede"></p>
+  <p class="risk" data-t="honest"></p>
+
+  <div class="modes" role="tablist" aria-label="Mode">
+    <button id="m-create" type="button" role="tab" data-t="tabCreate"></button>
+    <button id="m-claim" type="button" role="tab" data-t="tabClaim"></button>
+    <button id="m-push" type="button" role="tab" data-t="tabPush"></button>
+    <button id="m-mine" type="button" role="tab" data-t="tabMine"></button>
+  </div>
+
+  <section aria-labelledby="h-wallet">
+    <h2 id="h-wallet" data-t="walletTitle"></h2>
+    <label for="chain" data-t="chainLabel"></label>
+    <select id="chain"></select>
+    <p id="serviceState" class="state" role="status" aria-live="polite"></p>
+    <div id="wallets" class="row"></div>
+    <p id="who" class="mono"></p>
+    <div id="inapp" hidden>
+      <p class="note" data-t="noWallet"></p>
+      <div id="inappLinks" class="row"></div>
+    </div>
+    <p id="txState" class="state" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- create / push: the coin and the list -->
+  <div id="p-coin">
+    <section aria-labelledby="h-coin">
+      <h2 id="h-coin" data-t="coinTitle"></h2>
+      <label class="choice"><input id="coinNative" type="radio" name="coin" checked> <span data-t="native"></span></label>
+      <label class="choice"><input id="coinToken" type="radio" name="coin"> <span data-t="tokenChoice"></span></label>
+      <div id="tokenBox" hidden>
+        <label for="token" data-t="tokenAddr"></label>
+        <input id="token" type="text" class="mono" autocomplete="off" spellcheck="false" maxlength="42" placeholder="0x…">
+      </div>
+      <p id="coinState" class="state" role="status" aria-live="polite"></p>
+      <p id="neuroState" class="state" role="status" aria-live="polite"></p>
+      <p><a id="neuroLink" target="_blank" rel="noopener noreferrer" data-t="neuroReport" hidden></a></p>
+      <label id="ackBox" class="choice" hidden><input id="ack" type="checkbox"> <span data-t="neuroAck"></span></label>
+    </section>
+    <section aria-labelledby="h-list">
+      <h2 id="h-list" data-t="listTitle"></h2>
+      <p class="note" data-t="listHelp"></p>
+      <textarea id="list" spellcheck="false" autocomplete="off" placeholder="0x1111111111111111111111111111111111111111,100&#10;0x2222222222222222222222222222222222222222,25.5"></textarea>
+      <label for="listFile" data-t="listFileLabel"></label>
+      <input id="listFile" type="file" accept=".csv,.txt,text/csv,text/plain">
+      <p id="listState" class="state" role="status" aria-live="polite"></p>
+      <ul id="listErrors" class="plain bad"></ul>
+    </section>
+  </div>
+
+  <div id="p-create">
+    <section id="p-when" aria-labelledby="h-when">
+      <h2 id="h-when" data-t="whenTitle"></h2>
+      <div class="two">
+        <div><label for="start" data-t="start"></label><input id="start" type="datetime-local"></div>
+        <div><label for="days" data-t="days"></label><input id="days" type="number" min="1" max="730" step="1" value="30"></div>
+      </div>
+    </section>
+    <section aria-labelledby="h-pub">
+      <h2 id="h-pub" data-t="publishTitle"></h2>
+      <p class="note" data-t="publishHelp"></p>
+      <div class="row"><button id="download" type="button" class="ghost" data-t="download"></button></div>
+      <label for="uri" data-t="uri"></label>
+      <input id="uri" type="url" class="mono" autocomplete="off" spellcheck="false" maxlength="256" placeholder="https://…/airdrop-list.csv">
+      <div class="row"><button id="uriCheck" type="button" class="ghost" data-t="uriCheck"></button></div>
+      <p id="uriState" class="state" role="status" aria-live="polite"></p>
+    </section>
+    <section aria-labelledby="h-go">
+      <h2 id="h-go" data-t="createTitle"></h2>
+      <p class="note" data-t="createHelp"></p>
+      <div class="row"><button id="createBtn" type="button" data-t="createBtn" disabled></button></div>
+      <p id="createWhy" class="state note"></p>
+      <div id="done" hidden>
+        <p class="ok" data-t="created"></p>
+        <p><a id="doneLink" class="mono"></a></p>
+        <div class="row"><button id="copy" type="button" class="ghost" data-t="copy"></button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="p-push" hidden>
+    <section aria-labelledby="h-push">
+      <h2 id="h-push" data-t="pushTitle"></h2>
+      <p class="note" data-t="pushHelp"></p>
+      <div class="row"><button id="pushBtn" type="button" disabled></button></div>
+      <p id="pushWhy" class="state note"></p>
+      <p id="pushState" class="state" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div id="p-claim" hidden>
+    <section aria-labelledby="h-claim">
+      <h2 id="h-claim" data-t="claimTitle"></h2>
+      <label for="campaignIn" data-t="claimLink"></label>
+      <input id="campaignIn" type="text" class="mono" autocomplete="off" spellcheck="false" maxlength="300">
+      <div class="row"><button id="openBtn" type="button" class="ghost" data-t="open"></button></div>
+      <p id="claimState" class="state" role="status" aria-live="polite"></p>
+      <div id="claimBox" hidden>
+        <p id="cCoin" class="mono"></p>
+        <p id="cNums"></p>
+        <p id="cWhen" class="state"></p>
+        <p id="cRisk" class="state" role="status" aria-live="polite"></p>
+        <p><a id="cNeuro" target="_blank" rel="noopener noreferrer" data-t="neuroReport" hidden></a></p>
+        <p id="claimList" class="state" role="status" aria-live="polite"></p>
+        <label for="whoAddr" data-t="whoLabel"></label>
+        <input id="whoAddr" type="text" class="mono" autocomplete="off" spellcheck="false" maxlength="42" placeholder="0x…">
+        <p id="youState" class="state" role="status" aria-live="polite"></p>
+        <div class="row"><button id="claimBtn" type="button" data-send="1" data-t="claimBtn" hidden></button></div>
+        <p class="note" data-t="claimNote"></p>
+      </div>
+    </section>
+  </div>
+
+  <div id="p-mine" hidden>
+    <section aria-labelledby="h-mine">
+      <h2 id="h-mine" data-t="mineTitle"></h2>
+      <ul id="mineList" class="plain"></ul>
+    </section>
+  </div>
+
+  <p class="note" data-t="howItWorks"></p>
+  <p><a href="./" data-t="back"></a></p>
+</main>
+</body>
+</html>

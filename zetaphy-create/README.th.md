@@ -30,3 +30,18 @@ npm ci && npm test                 # ตรวจ build, test บน EVM จำ�
 node scripts/deploy.js plan        # [อ่าน] mainnet: deployer ยอดเงิน ค่า gas และที่อยู่ที่ factory จะได้
 read -rs PW; export PW; node scripts/deploy.js send; unset PW   # [เปลี่ยนเชน] รันครั้งเดียว: deploy ตรวจโค้ด แล้วเขียน deployments/3659.json
 ```
+
+## ระบบแจกเหรียญ (`contracts/portable/`)
+
+`AirdropFactory`, `AirdropCampaign` และ `Multisend` ให้ใครก็แจกเหรียญอะไรก็ได้บนเชน EVM ไหนก็ได้ จ่ายแค่ค่าแก๊ส
+มีสองแบบ: แคมเปญให้มารับ โดยผู้สร้างเผยแพร่ไฟล์รายชื่อเอง (หน้าเว็บตรวจกับเชนให้) หรือส่งทันทีครั้งละ 500 กระเป๋า
+ไม่มีเจ้าของ ไม่มีค่าธรรมเนียม คอมไพล์สำหรับ EVM รุ่น `paris` (ไม่มี `PUSH0`) และติดตั้งผ่าน CREATE2 deployer
+มาตรฐาน จึงได้ที่อยู่เดียวกันทุกเชน หน้าเว็บคือ `airdrop-service.html` ใน hub รายละเอียดอยู่ที่
+[docs/AIRDROP-SERVICE.th.md](../docs/AIRDROP-SERVICE.th.md)
+
+```
+node scripts/deploy-airdrop.js record                       # [เปลี่ยนไฟล์] เขียน deployments/airdrop-service.json จาก artifacts
+node scripts/deploy-airdrop.js plan --rpc https://…         # [อ่าน] ดูเชนหนึ่ง: มีอะไรแล้ว ค่าแก๊ส
+read -rs PW; export PW                                      # ขั้นแยกของตัวเอง
+node scripts/deploy-airdrop.js send --rpc https://…; unset PW   # [เปลี่ยนเชน] ติดตั้งส่วนที่ยังไม่มี แล้วตรวจโค้ด
+```

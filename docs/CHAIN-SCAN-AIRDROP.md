@@ -12,8 +12,9 @@ owner runs a send step.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Scanner: registries, pulse, EVM and Cosmos capabilities, Chains page in Neuro | **built** (this change) |
-| 2 | Wallet lookup: one address, balances on every chain | planned |
+| 1 | Scanner: registries, pulse, EVM and Cosmos capabilities, Chains page in Neuro | **built** |
+| 2 | Airdrop service: anyone airdrops any coin on any EVM chain, free (gas only): [AIRDROP-SERVICE.md](AIRDROP-SERVICE.md) | **built** (contracts not yet deployed on any chain) |
+| 2b | Wallet lookup: one address, balances on every chain | planned |
 | 3 | Wallet finder: count and filter wallets by rules, Neuro bot / sybil filter | planned |
 | 4 | Airdrop Studio: preview → list → Merkle claim or push | planned (reuses the existing airdrop contracts and tools) |
 | 5 | Scanner phase 2: bridges, economy (stablecoins, DEXes), longer history | planned |
@@ -80,7 +81,13 @@ channels. An endpoint that reports another chain id is skipped.
 | `zetaphy-neuro/web/chains.html`, `chains.js`, `chains.css`, `chains-i18n.js` | the page |
 | `zetaphy-neuro/test/chainscan.test.js`, `test/chains.e2e.js` | tests (fake nodes, no network) |
 
-## 2. Wallet lookup (planned)
+## 2. Airdrop service (built)
+
+The owner redefined step 2 on 2026-12-16 as a public service that other projects use to airdrop their own coin: free
+(gas only), the creator hosts the list file, every EVM chain. Everything is in [AIRDROP-SERVICE.md](AIRDROP-SERVICE.md).
+Steps 3-4 below can feed it: a wallet list from the finder becomes the service's list.
+
+## 2b. Wallet lookup (planned)
 
 Type one address and see it on every chain the scanner reaches:
 - **EVM:** one address is the same on every EVM chain. The native balance and the main tokens are read in one

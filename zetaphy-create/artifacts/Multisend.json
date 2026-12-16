@@ -1,0 +1,150 @@
+{
+  "contractName": "Multisend",
+  "sourceName": "contracts/portable/Multisend.sol",
+  "solcLongVersion": "0.8.26+commit.8a97fa7a",
+  "abi": [
+    {
+      "inputs": [],
+      "name": "BadInput",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BadValue",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotAToken",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "i",
+          "type": "uint256"
+        }
+      ],
+      "name": "PayFailed",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "sender",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "recipients",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "total",
+          "type": "uint256"
+        }
+      ],
+      "name": "Sent",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_RECIPIENTS",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "to",
+          "type": "address[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "amounts",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "sendNative",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "internalType": "address[]",
+          "name": "to",
+          "type": "address[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "amounts",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "sendToken",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x6080604052348015600f57600080fd5b5061072f8061001f6000396000f3fe6080604052600436106100345760003560e01c80630a333a0f14610039578063318adb8b1461005b578063a6980ce21461006e575b600080fd5b34801561004557600080fd5b50610059610054366004610552565b610096565b005b6100596100693660046105d8565b6102a7565b34801561007a57600080fd5b506100846101f481565b60405190815260200160405180910390f35b846001600160a01b03163b6000036100c157604051630851f69d60e41b815260040160405180910390fd5b60006100cf85858585610422565b90506000805b8281101561025757600080896001600160a01b03166323b872dd338b8b8781811061010257610102610649565b9050602002016020810190610117919061065f565b8a8a8881811061012957610129610649565b6040516001600160a01b039586166024820152949093166044850152506020909102013560648201526084016040516020818303038152906040529060e01b6020820180516001600160e01b03838183161783525050505060405161018e9190610681565b6000604051808303816000865af19150503d80600081146101cb576040519150601f19603f3d011682016040523d82523d6000602084013e6101d0565b606091505b50915091508115806101fe57508051158015906101fe5750808060200190518101906101fc91906106b0565b155b156102245760405163b671d57360e01b8152600481018490526024015b60405180910390fd5b86868481811061023657610236610649565b905060200201358461024891906106d2565b935050508060010190506100d5565b5060408051838152602081018390526001600160a01b0389169133917f34355b4c5dff25f21b90975d65f648edf2c50bea228323bb74333bfe5f015f3c910160405180910390a350505050505050565b60006102b585858585610422565b90506000805b828110156102f1578484828181106102d5576102d5610649565b90506020020135826102e791906106d2565b91506001016102bb565b5034811461031257604051630bba69fb60e01b815260040160405180910390fd5b60005b828110156103db57600087878381811061033157610331610649565b9050602002016020810190610346919061065f565b6001600160a01b031686868481811061036157610361610649565b9050602002013560405160006040518083038185875af1925050503d80600081146103a8576040519150601f19603f3d011682016040523d82523d6000602084013e6103ad565b606091505b50509050806103d25760405163b671d57360e01b81526004810183905260240161021b565b50600101610315565b50604080518381526020810183905260009133917f34355b4c5dff25f21b90975d65f648edf2c50bea228323bb74333bfe5f015f3c910160405180910390a3505050505050565b8280158061043157506101f481115b8061043c5750818114155b1561045a57604051632bb9acf760e01b815260040160405180910390fd5b60005b818110156104e157600086868381811061047957610479610649565b905060200201602081019061048e919061065f565b6001600160a01b031614806104bb57508383828181106104b0576104b0610649565b905060200201356000145b156104d957604051632bb9acf760e01b815260040160405180910390fd5b60010161045d565b50949350505050565b80356001600160a01b038116811461050157600080fd5b919050565b60008083601f84011261051857600080fd5b50813567ffffffffffffffff81111561053057600080fd5b6020830191508360208260051b850101111561054b57600080fd5b9250929050565b60008060008060006060868803121561056a57600080fd5b610573866104ea565b9450602086013567ffffffffffffffff81111561058f57600080fd5b61059b88828901610506565b909550935050604086013567ffffffffffffffff8111156105bb57600080fd5b6105c788828901610506565b969995985093965092949392505050565b600080600080604085870312156105ee57600080fd5b843567ffffffffffffffff81111561060557600080fd5b61061187828801610506565b909550935050602085013567ffffffffffffffff81111561063157600080fd5b61063d87828801610506565b95989497509550505050565b634e487b7160e01b600052603260045260246000fd5b60006020828403121561067157600080fd5b61067a826104ea565b9392505050565b6000825160005b818110156106a25760208186018101518583015201610688565b506000920191825250919050565b6000602082840312156106c257600080fd5b8151801515811461067a57600080fd5b808201808211156106f357634e487b7160e01b600052601160045260246000fd5b9291505056fea2646970667358221220388e5cbc190bf5c093b8f0171a7fba281289502d241ba4c823735fa3fc0bf75364736f6c634300081a0033",
+  "deployedBytecode": "0x6080604052600436106100345760003560e01c80630a333a0f14610039578063318adb8b1461005b578063a6980ce21461006e575b600080fd5b34801561004557600080fd5b50610059610054366004610552565b610096565b005b6100596100693660046105d8565b6102a7565b34801561007a57600080fd5b506100846101f481565b60405190815260200160405180910390f35b846001600160a01b03163b6000036100c157604051630851f69d60e41b815260040160405180910390fd5b60006100cf85858585610422565b90506000805b8281101561025757600080896001600160a01b03166323b872dd338b8b8781811061010257610102610649565b9050602002016020810190610117919061065f565b8a8a8881811061012957610129610649565b6040516001600160a01b039586166024820152949093166044850152506020909102013560648201526084016040516020818303038152906040529060e01b6020820180516001600160e01b03838183161783525050505060405161018e9190610681565b6000604051808303816000865af19150503d80600081146101cb576040519150601f19603f3d011682016040523d82523d6000602084013e6101d0565b606091505b50915091508115806101fe57508051158015906101fe5750808060200190518101906101fc91906106b0565b155b156102245760405163b671d57360e01b8152600481018490526024015b60405180910390fd5b86868481811061023657610236610649565b905060200201358461024891906106d2565b935050508060010190506100d5565b5060408051838152602081018390526001600160a01b0389169133917f34355b4c5dff25f21b90975d65f648edf2c50bea228323bb74333bfe5f015f3c910160405180910390a350505050505050565b60006102b585858585610422565b90506000805b828110156102f1578484828181106102d5576102d5610649565b90506020020135826102e791906106d2565b91506001016102bb565b5034811461031257604051630bba69fb60e01b815260040160405180910390fd5b60005b828110156103db57600087878381811061033157610331610649565b9050602002016020810190610346919061065f565b6001600160a01b031686868481811061036157610361610649565b9050602002013560405160006040518083038185875af1925050503d80600081146103a8576040519150601f19603f3d011682016040523d82523d6000602084013e6103ad565b606091505b50509050806103d25760405163b671d57360e01b81526004810183905260240161021b565b50600101610315565b50604080518381526020810183905260009133917f34355b4c5dff25f21b90975d65f648edf2c50bea228323bb74333bfe5f015f3c910160405180910390a3505050505050565b8280158061043157506101f481115b8061043c5750818114155b1561045a57604051632bb9acf760e01b815260040160405180910390fd5b60005b818110156104e157600086868381811061047957610479610649565b905060200201602081019061048e919061065f565b6001600160a01b031614806104bb57508383828181106104b0576104b0610649565b905060200201356000145b156104d957604051632bb9acf760e01b815260040160405180910390fd5b60010161045d565b50949350505050565b80356001600160a01b038116811461050157600080fd5b919050565b60008083601f84011261051857600080fd5b50813567ffffffffffffffff81111561053057600080fd5b6020830191508360208260051b850101111561054b57600080fd5b9250929050565b60008060008060006060868803121561056a57600080fd5b610573866104ea565b9450602086013567ffffffffffffffff81111561058f57600080fd5b61059b88828901610506565b909550935050604086013567ffffffffffffffff8111156105bb57600080fd5b6105c788828901610506565b969995985093965092949392505050565b600080600080604085870312156105ee57600080fd5b843567ffffffffffffffff81111561060557600080fd5b61061187828801610506565b909550935050602085013567ffffffffffffffff81111561063157600080fd5b61063d87828801610506565b95989497509550505050565b634e487b7160e01b600052603260045260246000fd5b60006020828403121561067157600080fd5b61067a826104ea565b9392505050565b6000825160005b818110156106a25760208186018101518583015201610688565b506000920191825250919050565b6000602082840312156106c257600080fd5b8151801515811461067a57600080fd5b808201808211156106f357634e487b7160e01b600052601160045260246000fd5b9291505056fea2646970667358221220388e5cbc190bf5c093b8f0171a7fba281289502d241ba4c823735fa3fc0bf75364736f6c634300081a0033",
+  "input": {
+    "language": "Solidity",
+    "sources": {
+      "contracts/portable/AirdropCampaign.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.26;\n\n/// @title AirdropCampaign: one claim-based airdrop of one coin (the chain's native coin or an ERC-20), made by\n///   AirdropFactory for anyone. docs/AIRDROP-SERVICE.md.\n/// @notice The list (index, account, amount) is published by the creator (a CSV at `listURI`); this contract holds\n///   only its Merkle root. The leaf and tree are the ones of ZtphyMerkleDistributor (zetaphy-network): leaf =\n///   keccak256(bytes.concat(keccak256(abi.encode(uint256 index, address account, uint256 amount)))), inner nodes hash\n///   the sorted pair.\n///   - Funded in full by the factory in the same transaction that creates it (exactly `totalAllocated`).\n///   - Each index pays once. Anyone may submit a claim (a relayer, a sponsor, the person); the coins go only to the\n///     leaf's `account`. Claiming never asks anyone to approve anything.\n///   - Claims open at `claimStart` and close at `claimDeadline`. After the deadline anyone may `sweep`: what is left\n///     goes back to `creator`, and only there.\n///   - `creator` may `abort` only while no claim has been paid (a wrong list): then everything can be swept back at\n///     once. The creator can never change the list, the dates or the receiver, take coins during a live round, or\n///     stop claims once one has been paid. There is no other role and no upgrade.\ncontract AirdropCampaign {\n    /// address(0): the chain's native coin; otherwise an ERC-20.\n    address public immutable token;\n    address public immutable creator;\n    address public immutable factory;\n    bytes32 public immutable merkleRoot;\n    uint256 public immutable totalAllocated;\n    uint256 public immutable leafCount;\n    uint64 public immutable claimStart;\n    uint64 public immutable claimDeadline;\n    /// Where the creator publishes the list (https:// or ipfs://). Information only: a claim page checks the list it\n    /// downloads against `merkleRoot` before it uses it.\n    string public listURI;\n\n    uint128 public totalClaimed;\n    uint64 public claimCount;\n    bool public aborted;\n    mapping(uint256 => uint256) private claimedBitMap;\n\n    event Claimed(uint256 indexed index, address indexed account, uint256 amount, address indexed submitter);\n    event Swept(address indexed to, uint256 amount);\n    event Aborted();\n\n    error AlreadyClaimed();\n    error BadProof();\n    error NotOpen();\n    error Closed();\n    error StillOpen();\n    error NotCreator();\n    error ClaimsStarted();\n    error OverAllocated();\n    error NotFunded();\n    error PayFailed();\n\n    struct Claim {\n        uint256 index;\n        address account;\n        uint256 amount;\n        bytes32[] proof;\n    }\n\n    /// Called only by AirdropFactory, which checks the settings and funds the campaign.\n    constructor(\n        address token_,\n        address creator_,\n        bytes32 root_,\n        uint256 totalAllocated_,\n        uint256 leafCount_,\n        uint64 claimStart_,\n        uint64 claimDeadline_,\n        string memory listURI_\n    ) payable {\n        token = token_;\n        creator = creator_;\n        factory = msg.sender;\n        merkleRoot = root_;\n        totalAllocated = totalAllocated_;\n        leafCount = leafCount_;\n        claimStart = claimStart_;\n        claimDeadline = claimDeadline_;\n        listURI = listURI_;\n    }\n\n    function isClaimed(uint256 index) public view returns (bool) {\n        return (claimedBitMap[index >> 8] >> (index & 0xff)) & 1 == 1;\n    }\n\n    function leafOf(uint256 index, address account, uint256 amount) public pure returns (bytes32) {\n        return keccak256(bytes.concat(keccak256(abi.encode(index, account, amount))));\n    }\n\n    function verifyProof(uint256 index, address account, uint256 amount, bytes32[] calldata proof) public view returns (bool) {\n        bytes32 h = leafOf(index, account, amount);\n        for (uint256 i; i < proof.length; ++i) {\n            bytes32 p = proof[i];\n            assembly (\"memory-safe\") {\n                switch lt(h, p)\n                case 1 { mstore(0x00, h) mstore(0x20, p) }\n                default { mstore(0x00, p) mstore(0x20, h) }\n                h := keccak256(0x00, 0x40)\n            }\n        }\n        return h == merkleRoot;\n    }\n\n    /// What this campaign holds now (native coin or token).\n    function balance() public view returns (uint256) {\n        if (token == address(0)) return address(this).balance;\n        (bool ok, bytes memory ret) = token.staticcall(abi.encodeWithSelector(0x70a08231, address(this)));\n        return ok && ret.length >= 32 ? abi.decode(ret, (uint256)) : 0;\n    }\n\n    /// Everything a claim page needs in one call.\n    function info()\n        external\n        view\n        returns (address token_, address creator_, bytes32 root_, uint256 total_, uint256 leaves_, uint64 start_, uint64 deadline_,\n            uint256 claimed_, uint64 count_, bool aborted_, uint256 balance_, string memory listURI_)\n    {\n        return (token, creator, merkleRoot, totalAllocated, leafCount, claimStart, claimDeadline, totalClaimed, claimCount, aborted,\n            balance(), listURI);\n    }\n\n    function claim(uint256 index, address account, uint256 amount, bytes32[] calldata proof) external {\n        _open();\n        if (!_claim(index, account, amount, proof)) revert AlreadyClaimed();\n    }\n\n    /// Several claims in one transaction; already-claimed indices are skipped, a bad proof reverts all.\n    function claimMany(Claim[] calldata claims) external returns (uint256 paid) {\n        _open();\n        for (uint256 i; i < claims.length; ++i) {\n            Claim calldata c = claims[i];\n            if (_claim(c.index, c.account, c.amount, c.proof)) ++paid;\n        }\n    }\n\n    /// After the deadline (or once aborted): everything left goes back to `creator`. Anyone may call it.\n    function sweep() external {\n        if (!aborted && block.timestamp < claimDeadline) revert StillOpen();\n        uint256 bal = balance();\n        emit Swept(creator, bal);\n        _pay(creator, bal);\n    }\n\n    /// The creator ends the campaign before any claim has been paid; it can then be swept back at once.\n    function abort() external {\n        if (msg.sender != creator) revert NotCreator();\n        if (claimCount != 0) revert ClaimsStarted();\n        if (aborted) revert Closed();\n        aborted = true;\n        emit Aborted();\n    }\n\n    function _open() private view {\n        if (aborted || block.timestamp >= claimDeadline) revert Closed();\n        if (block.timestamp < claimStart) revert NotOpen();\n    }\n\n    function _claim(uint256 index, address account, uint256 amount, bytes32[] calldata proof) private returns (bool) {\n        if (index >= leafCount) revert BadProof();\n        uint256 word = index >> 8;\n        uint256 bit = 1 << (index & 0xff);\n        uint256 w = claimedBitMap[word];\n        if (w & bit != 0) return false;\n        if (!verifyProof(index, account, amount, proof)) revert BadProof();\n        uint256 total = uint256(totalClaimed) + amount;\n        if (total > totalAllocated) revert OverAllocated();\n        if (balance() < amount) revert NotFunded();\n        claimedBitMap[word] = w | bit;\n        totalClaimed = uint128(total);\n        ++claimCount;\n        emit Claimed(index, account, amount, msg.sender);\n        _pay(account, amount);\n        return true;\n    }\n\n    /// Native coin by call; ERC-20 by transfer, accepting tokens that return nothing (but not a non-contract).\n    function _pay(address to, uint256 amount) private {\n        if (amount == 0) return;\n        if (token == address(0)) {\n            (bool ok, ) = to.call{value: amount}(\"\");\n            if (!ok) revert PayFailed();\n        } else {\n            (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0xa9059cbb, to, amount));\n            if (!ok || (ret.length == 0 ? token.code.length == 0 : !abi.decode(ret, (bool)))) revert PayFailed();\n        }\n    }\n}\n"
+      },
+      "contracts/portable/AirdropFactory.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.26;\n\nimport {AirdropCampaign} from \"./AirdropCampaign.sol\";\n\n/// @title AirdropFactory: anyone makes a claim-based airdrop of their own coin on any EVM chain. docs/AIRDROP-SERVICE.md.\n/// @notice Free: no fee, no owner, no settings. The creator pays only gas and the coins they give away.\n///   One call checks the settings, deploys an AirdropCampaign and funds it with exactly `total` in the same\n///   transaction (the native coin sent with the call, or an ERC-20 pulled from the creator after their approve).\n///   A token that delivers less than it was asked to move (a fee on transfer) is refused, so a campaign always holds\n///   what its list promises.\n///   Deployed through the deterministic CREATE2 deployer with no constructor arguments, so it has the same address\n///   on every chain it is deployed on; a page knows a campaign is real when `isCampaign` says so.\ncontract AirdropFactory {\n    uint64 public constant MIN_WINDOW = 1 days;\n    uint64 public constant MAX_WINDOW = 730 days;\n    uint64 public constant MAX_START_DELAY = 90 days;\n    uint256 public constant MAX_URI = 256;\n\n    mapping(address => bool) public isCampaign;\n    address[] private _campaigns;\n    mapping(address => address[]) private _byCreator;\n\n    event CampaignCreated(\n        address indexed campaign,\n        address indexed creator,\n        address indexed token,\n        bytes32 root,\n        uint256 total,\n        uint256 leafCount,\n        uint64 claimStart,\n        uint64 claimDeadline,\n        string listURI\n    );\n\n    error BadConfig();\n    error BadURI();\n    error BadFunding();\n    error FeeOnTransfer();\n    error NotAToken();\n\n    /// @param token     address(0) for the native coin (send `total` with the call), else an ERC-20 the caller approved\n    /// @param root      Merkle root of the published list\n    /// @param total     sum of all amounts in the list\n    /// @param leafCount number of entries in the list\n    /// @param claimStart / claimDeadline  the claim window (1 to 730 days, starting within 90 days)\n    /// @param listURI   where the list is published: https://… or ipfs://…, at most 256 bytes\n    function create(\n        address token,\n        bytes32 root,\n        uint256 total,\n        uint256 leafCount,\n        uint64 claimStart,\n        uint64 claimDeadline,\n        string calldata listURI\n    ) external payable returns (address campaign) {\n        if (root == bytes32(0) || total == 0 || total > type(uint128).max || leafCount == 0 || leafCount > total) revert BadConfig();\n        if (claimStart > block.timestamp + MAX_START_DELAY || claimDeadline <= block.timestamp) revert BadConfig();\n        if (claimDeadline < claimStart + MIN_WINDOW || claimDeadline > claimStart + MAX_WINDOW) revert BadConfig();\n        _checkURI(bytes(listURI));\n\n        if (token == address(0)) {\n            if (msg.value != total) revert BadFunding();\n            campaign = address(new AirdropCampaign{value: msg.value}(token, msg.sender, root, total, leafCount, claimStart, claimDeadline, listURI));\n        } else {\n            if (msg.value != 0) revert BadFunding();\n            if (token.code.length == 0) revert NotAToken();\n            campaign = address(new AirdropCampaign(token, msg.sender, root, total, leafCount, claimStart, claimDeadline, listURI));\n            (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0x23b872dd, msg.sender, campaign, total));\n            if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) revert BadFunding();\n            if (AirdropCampaign(campaign).balance() != total) revert FeeOnTransfer();\n        }\n\n        isCampaign[campaign] = true;\n        _campaigns.push(campaign);\n        _byCreator[msg.sender].push(campaign);\n        emit CampaignCreated(campaign, msg.sender, token, root, total, leafCount, claimStart, claimDeadline, listURI);\n    }\n\n    function campaignCount() external view returns (uint256) {\n        return _campaigns.length;\n    }\n\n    function campaignAt(uint256 i) external view returns (address) {\n        return _campaigns[i];\n    }\n\n    /// The creator's campaigns, newest last.\n    function campaignsOf(address creator) external view returns (address[] memory) {\n        return _byCreator[creator];\n    }\n\n    /// https:// or ipfs://, printable ASCII without spaces or quotes, at most MAX_URI bytes.\n    function _checkURI(bytes calldata u) private pure {\n        if (u.length < 9 || u.length > MAX_URI) revert BadURI();\n        bool https = u[0] == \"h\" && u[1] == \"t\" && u[2] == \"t\" && u[3] == \"p\" && u[4] == \"s\" && u[5] == \":\" && u[6] == \"/\" && u[7] == \"/\";\n        bool ipfs = u[0] == \"i\" && u[1] == \"p\" && u[2] == \"f\" && u[3] == \"s\" && u[4] == \":\" && u[5] == \"/\" && u[6] == \"/\";\n        if (!https && !ipfs) revert BadURI();\n        for (uint256 i; i < u.length; ++i) {\n            bytes1 c = u[i];\n            if (c <= 0x20 || c >= 0x7f || c == '\"' || c == \"'\" || c == \"<\" || c == \">\" || c == \"\\\\\" || c == \"`\") revert BadURI();\n        }\n    }\n}\n"
+      },
+      "contracts/portable/Multisend.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.26;\n\n/// @title Multisend: send a coin to many addresses in one transaction (the \"push\" way to airdrop). docs/AIRDROP-SERVICE.md.\n/// @notice Free: no fee, no owner, holds nothing between calls. Everything in a call succeeds or nothing does.\n///   - sendNative: the native coin sent with the call is split exactly as listed (the sum must equal the value).\n///   - sendToken: each amount is moved straight from the caller to the recipient (the caller approves this contract\n///     for the total first). The contract never holds the tokens.\n///   Same address on every chain (deterministic CREATE2 deployment, no constructor arguments).\ncontract Multisend {\n    uint256 public constant MAX_RECIPIENTS = 500;\n\n    event Sent(address indexed sender, address indexed token, uint256 recipients, uint256 total);\n\n    error BadInput();\n    error BadValue();\n    error PayFailed(uint256 i);\n    error NotAToken();\n\n    function sendNative(address[] calldata to, uint256[] calldata amounts) external payable {\n        uint256 n = _check(to, amounts);\n        uint256 total;\n        for (uint256 i; i < n; ++i) total += amounts[i];\n        if (total != msg.value) revert BadValue();\n        for (uint256 i; i < n; ++i) {\n            (bool ok, ) = to[i].call{value: amounts[i]}(\"\");\n            if (!ok) revert PayFailed(i);\n        }\n        emit Sent(msg.sender, address(0), n, total);\n    }\n\n    function sendToken(address token, address[] calldata to, uint256[] calldata amounts) external {\n        if (token.code.length == 0) revert NotAToken();\n        uint256 n = _check(to, amounts);\n        uint256 total;\n        for (uint256 i; i < n; ++i) {\n            (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0x23b872dd, msg.sender, to[i], amounts[i]));\n            if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) revert PayFailed(i);\n            total += amounts[i];\n        }\n        emit Sent(msg.sender, token, n, total);\n    }\n\n    function _check(address[] calldata to, uint256[] calldata amounts) private pure returns (uint256 n) {\n        n = to.length;\n        if (n == 0 || n > MAX_RECIPIENTS || amounts.length != n) revert BadInput();\n        for (uint256 i; i < n; ++i) if (to[i] == address(0) || amounts[i] == 0) revert BadInput();\n    }\n}\n"
+      }
+    },
+    "settings": {
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "evmVersion": "paris",
+      "outputSelection": {
+        "*": {
+          "*": [
+            "abi",
+            "evm.bytecode.object",
+            "evm.deployedBytecode.object"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -13,7 +13,7 @@ export const GROUPS = [
   { id: 'earn', tabs: ['earn', 'mine'], tags: ['ZTPHY'] },
   { id: 'nft', tabs: ['nft'], tags: ['NFT'] },
   { id: 'data', tabs: ['home', 'explorer', 'analytics', 'defi', 'leaderboard'], tags: ['Blockchain'] },
-  { id: 'build', tabs: ['dev'], tags: ['BuildOnZETAPHY', 'Developers'] },
+  { id: 'build', tabs: ['dev', 'drop'], tags: ['BuildOnZETAPHY', 'Developers'] },
   // a tab no group names lands here, so a new tab is still offered (and a test asks for it to be placed)
   { id: 'other', tabs: [], tags: [] },
 ];
