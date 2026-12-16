@@ -478,6 +478,21 @@ node scripts/build-reports.js render --out /tmp/r --store /tmp/r/store.json
 node scripts/build-reports.js check /tmp/r
 ```
 
+## Chain Scanner (`src/chainscan.js`, `scripts/build-chains.js`)
+
+What every blockchain can do and what data it has, read from the chain itself. Once a day (`.github/workflows/neuro-chains.yml`)
+every chain in [ethereum-lists/chains](https://github.com/ethereum-lists/chains) and
+[cosmos/chain-registry](https://github.com/cosmos/chain-registry) is scanned through its public endpoints:
+- **Pulse:** block height, block time, transactions in the last block, gas price, and whether it is still producing blocks.
+- **EVM upgrades:** EIP-1559, Shanghai, Cancun, Pectra, PUSH0, the `finalized` tag, and whether the endpoint is an archive node.
+- **Standard contracts:** Multicall3, Permit2, CREATE2 deployer, Safe, ERC-4337.
+- **Cosmos:** SDK version, modules, bonded validators, IBC channels.
+- **Changes since the day before.**
+
+Page: `web/chains.html`, 9 languages. It also scans any chain live from the browser, by name, id or RPC URL, including
+chains that are in no registry yet. "Not seen" means the endpoint did not show it, which is not proof the chain lacks it.
+Read-only: no key, nothing is signed or sent. Design and the airdrop plan: [docs/CHAIN-SCAN-AIRDROP.md](../docs/CHAIN-SCAN-AIRDROP.md).
+
 ## Tests
 
 ```bash

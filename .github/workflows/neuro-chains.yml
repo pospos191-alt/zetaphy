@@ -1,0 +1,112 @@
+# Neuro Chain Scanner (https://neuro.sawasdeecoin.com/web/chains.html): once a day, every chain in the public
+# registries new chains add themselves to (ethereum-lists/chains for EVM, cosmos/chain-registry for Cosmos), scanned
+# with zetaphy-neuro/src/chainscan.js: blocks, block time, upgrades, standard contracts, Cosmos modules, validators, IBC.
+#
+#   1. Shallow clones of both registries (public GitHub repositories; read as data, no code from them is run).
+#   2. zetaphy-neuro/scripts/build-chains.js run, starting from yesterday's chains.json (for "first seen" and the
+#      list of changes). Read-only calls to each chain's public endpoints; nothing is signed or sent.
+#   3. chains.json is pushed (force, one commit) to the `neuro-chains` branch: the deploy's source and a public copy.
+#      main gets no generated commits.
+#   4. It starts cf-pages.yml for neuro; its deploy job serves chains.json at /chains/chains.json after
+#      `build-chains.js check`.
+#
+# Free: a GitHub-hosted runner (~20-40 minutes a run), public endpoints, the repository and Cloudflare Pages' free
+# plan. No secret of its own. Scheduled workflows run on the default branch only. Docs: docs/CHAIN-SCAN-AIRDROP.md.
+
+name: neuro-chains
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Scan only the first N chains (empty = all)"
+        required: false
+        default: ''
+      deploy:
+        description: "Start the Neuro deploy afterwards (cf-pages.yml)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # the neuro-chains branch only
+  actions: write    # start cf-pages.yml (workflow_dispatch)
+
+concurrency:
+  group: neuro-chains
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan every registered chain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: zetaphy-neuro
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Unit tests of the scanner
+        run: cd zetaphy-neuro && node --test test/chainscan.test.js
+
+      - name: The registries (data only)
+        run: |
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/ethereum-lists/chains evm
+          git -C evm sparse-checkout set _data/chains
+          git clone -q --depth 1 https://github.com/cosmos/chain-registry cosmos
+          echo "evm: $(ls evm/_data/chains | wc -l) files at $(git -C evm rev-parse --short HEAD); cosmos at $(git -C cosmos rev-parse --short HEAD)"
+
+      - name: Yesterday's scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/prev"
+          if git fetch -q --depth=1 origin neuro-chains 2>/dev/null && git show FETCH_HEAD:chains.json > "$RUNNER_TEMP/prev/chains.json" \
+            && node zetaphy-neuro/scripts/build-chains.js check "$RUNNER_TEMP/prev/chains.json"; then
+            echo "yesterday: $(jq '.chains | length' "$RUNNER_TEMP/prev/chains.json") chains"
+          else
+            echo "no valid previous scan: starting fresh"; rm -f "$RUNNER_TEMP/prev/chains.json"
+          fi
+
+      - name: Scan
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -o pipefail
+          extra=()
+          if [ -n "${LIMIT:-}" ]; then
+            [[ "$LIMIT" =~ ^[0-9]{1,5}$ ]] || { echo "::error::limit must be a number"; exit 1; }
+            extra=(--limit "$LIMIT")
+          fi
+          node zetaphy-neuro/scripts/build-chains.js run --evm "$RUNNER_TEMP/evm" --cosmos "$RUNNER_TEMP/cosmos" \
+            --store "$RUNNER_TEMP/prev/chains.json" --out "$RUNNER_TEMP/out" "${extra[@]}" | tee "$RUNNER_TEMP/log.txt"
+          node zetaphy-neuro/scripts/build-chains.js check "$RUNNER_TEMP/out/chains.json"
+          { echo "### Neuro Chain Scanner"; grep -E '^(registries|wrote)' "$RUNNER_TEMP/log.txt"; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to the neuro-chains branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b neuro-chains
+          git config user.name "neuro-chains[bot]"
+          git config user.email "neuro-chains@users.noreply.github.com"
+          printf '# Neuro Chain Scanner data\n\nGenerated daily by .github/workflows/neuro-chains.yml (zetaphy-neuro/scripts/build-chains.js). Served at https://neuro.sawasdeecoin.com/chains/chains.json and shown at https://neuro.sawasdeecoin.com/web/chains.html.\n' > README.md
+          git add -A
+          git commit -q -m "neuro chains: $(jq '.counts.total' chains.json) chains, $(jq '.counts.live' chains.json) producing blocks"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" neuro-chains
+
+      - name: Deploy Neuro with it (cf-pages.yml)
+        if: github.event_name == 'schedule' || inputs.deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cf-pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f sites=neuro

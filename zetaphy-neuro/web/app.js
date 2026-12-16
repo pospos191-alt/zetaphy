@@ -6,6 +6,7 @@ import { explain, explainPath, LANGS, uiText, pickLang } from '../src/explain.js
 import { readTransaction, isTxHash } from '../src/tx.js';
 import { CHAINS, isChainAddress, explorerUrl, explorerTxUrl } from '../src/chains.js';
 import { verdictOf } from '../src/verdict.js';
+import { UI as CHAINS_UI } from './chains-i18n.js';
 import { loadChainStats, renderChainStats } from './chain.js';
 import { safety } from './wallet-safety.js';
 // The network (network.js, shared with the hub): mainnet, the only one since 2026-11-14. ZETAPHY in the chain
@@ -61,6 +62,8 @@ function applyLang() {
   // the public token reports (/reports/, scripts/build-reports.js): their own words, kept out of src/ (the skill id)
   const rl = $('reports-link');
   if (rl) { rl.textContent = REPORTS_LABEL[lang] ?? REPORTS_LABEL.en; rl.href = REPORTS_HREF[lang] ?? REPORTS_HREF.en; }
+  const cl = $('chains-link');
+  if (cl) cl.textContent = (CHAINS_UI[lang] ?? CHAINS_UI.en).title;
   renderCounts();
   renderChainStats(lang);
   $('net-badge')?.replaceChildren(networkBadge(document, { lang, net: NET }));
