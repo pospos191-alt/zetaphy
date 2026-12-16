@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Neuro Chain Scanner: what every blockchain can do</title>
+<meta name="description" content="Free, read-only scan of every chain in the public EVM and Cosmos registries: blocks, block time, upgrades (EIP-1559, Cancun, Pectra, PUSH0), standard contracts, Cosmos modules, validators and IBC, from each chain's own endpoints.">
+<link rel="canonical" href="https://neuro.sawasdeecoin.com/web/chains.html">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./chains.css">
+</head>
+<body>
+<main class="wide">
+  <header>
+    <div>
+      <h1><img class="logo" src="./logo.svg" alt="" width="34" height="34"> Neuro ZETAPHY · <span data-t="title">Chain Scanner</span></h1>
+      <p class="sub" data-t="sub">What every blockchain can do and what data it has, read from the chain itself</p>
+    </div>
+    <select id="lang" aria-label="Language"></select>
+  </header>
+
+  <section class="tiles" id="tiles" aria-live="polite">
+    <div><b id="nChains">–</b><span data-t="tChains">Chains</span></div>
+    <div><b id="nLive">–</b><span data-t="tLive">Producing blocks</span></div>
+    <div><b id="nStalled">–</b><span data-t="tStalled">Stalled</span></div>
+    <div><b id="nDown">–</b><span data-t="tDown">No answer</span></div>
+    <div><b id="scanned">–</b><span data-t="tScanned">Last scan</span></div>
+  </section>
+
+  <form id="scanForm" class="scanbox" autocomplete="off">
+    <label for="scanIn" data-t="scanTitle">Scan a chain now</label>
+    <div class="row2">
+      <input id="scanIn" list="chainNames" required maxlength="300" spellcheck="false">
+      <button id="scanBtn" type="submit" data-t="scanBtn">Scan</button>
+    </div>
+    <datalist id="chainNames"></datalist>
+    <small data-t="scanHint">Chain name, chain id, or an https RPC / REST URL</small>
+    <div id="scanOut"></div>
+  </form>
+
+  <p id="status" role="status"></p>
+
+  <section class="filters" aria-label="Filters">
+    <input id="q" type="search" data-tp="search">
+    <select id="fFamily"><option value="">all</option><option value="evm">EVM</option><option value="cosmos">Cosmos</option></select>
+    <select id="fNet"><option value="mainnet">mainnet</option><option value="testnet">testnet</option><option value="">all</option></select>
+    <select id="fStatus"><option value="">all</option><option value="live">live</option><option value="stalled">stalled</option><option value="down">down</option></select>
+    <select id="fCap"><option value="">any</option></select>
+  </section>
+  <p id="shown" class="muted"></p>
+  <div id="list"></div>
+  <button id="more" type="button" class="ghost" hidden data-t="more">Show more</button>
+
+  <section class="changes">
+    <h2 data-t="changes">Recent changes</h2>
+    <ul id="changes"></ul>
+  </section>
+
+  <footer>
+    <p data-t="note"></p>
+    <p><a href="./" data-t="back">Back to the contract checker</a></p>
+  </footer>
+</main>
+<script type="module" src="./chains.js"></script>
+</body>
+</html>

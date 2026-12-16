@@ -137,6 +137,14 @@ jobs:
             else
               echo "::warning::No valid reports on the neuro-reports branch: Neuro is deployed without /reports/ (run neuro-reports.yml)."
             fi
+            # The Chain Scanner's daily scan (neuro-chains.yml pushes it to the neuro-chains branch): /chains/chains.json
+            # after build-chains.js check; without it chains.html says so and still scans live.
+            if git fetch -q --depth=1 origin neuro-chains 2>/dev/null && git show FETCH_HEAD:chains.json > "$RUNNER_TEMP/chains.json" \
+              && node zetaphy-neuro/scripts/build-chains.js check "$RUNNER_TEMP/chains.json"; then
+              mkdir -p "$RUNNER_TEMP/site/chains" && cp "$RUNNER_TEMP/chains.json" "$RUNNER_TEMP/site/chains/chains.json"
+            else
+              echo "::warning::No valid scan on the neuro-chains branch: Neuro is deployed without /chains/chains.json (run neuro-chains.yml)."
+            fi
           fi
       - name: Deploy to Cloudflare Pages
         if: steps.creds.outputs.ok == '1'

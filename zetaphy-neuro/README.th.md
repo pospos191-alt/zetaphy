@@ -453,6 +453,21 @@ node scripts/build-reports.js render --out /tmp/r --store /tmp/r/store.json
 node scripts/build-reports.js check /tmp/r
 ```
 
+## สแกนบล็อกเชน (`src/chainscan.js`, `scripts/build-chains.js`)
+
+ทุกบล็อกเชนทำอะไรได้บ้าง และมีข้อมูลอะไร อ่านจากเชนนั้นโดยตรง วันละครั้ง (`.github/workflows/neuro-chains.yml`) ระบบจะสแกนทุกเชนใน
+[ethereum-lists/chains](https://github.com/ethereum-lists/chains) และ [cosmos/chain-registry](https://github.com/cosmos/chain-registry)
+ผ่าน endpoint สาธารณะของแต่ละเชน:
+- **ชีพจร:** ความสูงบล็อก, เวลาต่อบล็อก, ธุรกรรมในบล็อกล่าสุด, ค่าแก๊ส และยังผลิตบล็อกอยู่หรือไม่
+- **อัปเกรด EVM:** EIP-1559, Shanghai, Cancun, Pectra, PUSH0, tag `finalized` และ endpoint เป็น archive node หรือไม่
+- **สัญญามาตรฐาน:** Multicall3, Permit2, CREATE2 deployer, Safe, ERC-4337
+- **Cosmos:** เวอร์ชัน SDK, โมดูล, validator ที่ทำงาน, ช่อง IBC
+- **สิ่งที่เปลี่ยนจากเมื่อวาน**
+
+หน้าเว็บ: `web/chains.html` มี 9 ภาษา สแกนเชนไหนก็ได้แบบสดจากเบราว์เซอร์ ด้วยชื่อ, id หรือ URL RPC รวมถึงเชนที่ยังไม่อยู่ในทะเบียน
+"ไม่เห็น" หมายถึง endpoint ไม่แสดง ไม่ได้พิสูจน์ว่าเชนไม่มี อ่านอย่างเดียว ไม่ใช้คีย์ ไม่เซ็นหรือส่งอะไร
+แบบและแผนแอร์ดรอป: [docs/CHAIN-SCAN-AIRDROP.th.md](../docs/CHAIN-SCAN-AIRDROP.th.md)
+
 ## ทดสอบ
 
 ```bash
