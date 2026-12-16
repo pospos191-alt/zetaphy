@@ -140,7 +140,8 @@ async function neuroRead(id, token) {
 const riskIds = (findings, level) => [...new Set(findings.filter((f) => f.severity === level).map((f) => f.id))].join(', ');
 function neuroLink(id, token) {
   const c = C.chainById(id);
-  return c?.neuro ? `neuro/web/?chain=${c.neuro}&address=${token}` : null;
+  if (!c?.neuro || !C.isAddr(token)) return null;
+  return `neuro/web/?chain=${encodeURIComponent(c.neuro)}&address=${encodeURIComponent(String(token).toLowerCase())}`;
 }
 
 // ---------- shared: chain and wallet ----------
