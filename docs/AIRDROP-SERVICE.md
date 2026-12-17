@@ -79,6 +79,19 @@ these addresses and compares its hash with these values. "On this chain" therefo
 only that a list says so. A chain without the deterministic deployer cannot have these addresses, and the deploy
 script says so.
 
+### Where it is live
+
+Deployed and checked (code on chain = the committed artifact), 2026-12-17:
+
+| Chain | AirdropFactory tx | Multisend tx |
+|---|---|---|
+| ZETAPHY (3659) | `0x27dabf01…86da` (block 579890) | `0x78239083…bf3b` (block 579891) |
+| BNB Chain (56) | `0x5b9f6f91…129a` (block 139839190) | `0x1fee1205…b9e9` (block 139839202) |
+| Base (8453) | `0x821e8489…fc82` (block 71524332) | `0xf1275a2c…53fd` (block 71524345) |
+
+Ethereum, Arbitrum, Optimism, Polygon and Avalanche: not yet (the deployer needs gas there). Full transaction hashes
+are in `zetaphy-create/deployments/airdrop-service.json`.
+
 ## Safety in the page
 
 - **Neuro checks the token** before a campaign or a send is made:
