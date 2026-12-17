@@ -43,6 +43,11 @@ Add SWD Audit to an MCP client:
 Crypto assets can lose all their value. Nothing in this repository is investment advice. "Low risk" in SWD Audit or
 Neuro means the rules found no known danger — not that a token is safe.
 
+## Verify
+
+- Which code a ZETAPHY node runs, and how to rebuild a release yourself: [docs/VERIFY-RUNNING-NODE.md](docs/VERIFY-RUNNING-NODE.md).
+- Listing verification for the post-quantum blockchains tracker: `pqb-verify-29`
+
 ## License
 
 The repository is under the Business Source License 1.1 ([LICENSE](LICENSE)). Everything under

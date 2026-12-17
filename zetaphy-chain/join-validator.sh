@@ -391,17 +391,10 @@ fetch_release() {
   fi
   if [ -n "$missing" ]; then
     unverified "no signed release $tag for setup-node.sh ${s:0:12} ($missing missing)"
-    # the old, unchecked way (logged above): setup-node.sh as downloaded, the binary against SHA256SUMS only
+    # No unsigned prebuilt binary is ever installed (docs/VERIFY-RUNNING-NODE.md): without a signed release the node
+    # builds zetaphyd itself from the pinned sources (setup-node.sh as downloaded, logged above as unverified).
     install -m 644 "$in/setup-node.sh" "$LIB/setup-node.sh"
-    [ -f "$in/SHA256SUMS" ] || get "$rel/SHA256SUMS" "$in/SHA256SUMS" 2>/dev/null || true
-    [ -f "$in/zetaphyd-linux-$arch" ] || get "$rel/zetaphyd-linux-$arch" "$in/zetaphyd-linux-$arch" 2>/dev/null || true
-    if [ -f "$in/SHA256SUMS" ] && [ -f "$in/zetaphyd-linux-$arch" ] && (cd "$in" && sha256sum -c --ignore-missing --quiet SHA256SUMS); then
-      install -m 755 "$in/zetaphyd-linux-$arch" "$LIB/zetaphyd-linux-$arch"
-      binenv=(ZETAPHYD_BIN="$LIB/zetaphyd-linux-$arch")
-      echo "release $tag, zetaphyd-linux-$arch: SHA-256 only, NOT signature-checked"
-    else
-      echo "no prebuilt zetaphyd for setup-node.sh ${s:0:12}: building from source, unchecked (15-60 minutes, needs 2 GB RAM or swap)"
-    fi
+    echo "no signed release for setup-node.sh ${s:0:12}: building zetaphyd from source (15-60 minutes, needs 2 GB RAM or swap)"
     rm -rf "$in"
     return 0
   fi
