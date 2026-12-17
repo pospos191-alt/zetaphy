@@ -11,7 +11,8 @@ service: any project can airdrop its own coin to many wallets. The owner's decis
 3. **Every chain.** The same contracts are at the same address on every EVM chain, and anyone can put them on a new one.
 
 Page: `app.sawasdeecoin.com/airdrop-service.html`. In the hub it is the **Airdrop** tab (แจกเหรียญ), in 8
-languages.
+languages. Its **Find wallets** mode builds the list from public chain data with Neuro's bot filter:
+[WALLET-FINDER.md](WALLET-FINDER.md).
 
 ## Two ways to airdrop
 
@@ -78,6 +79,20 @@ The full values are in `zetaphy-create/deployments/airdrop-service.json`. On eve
 these addresses and compares its hash with these values. "On this chain" therefore means the code was checked, not
 only that a list says so. A chain without the deterministic deployer cannot have these addresses, and the deploy
 script says so.
+
+### Where it is live
+
+Deployed and checked (code on chain = the committed artifact), 2026-12-17:
+
+| Chain | AirdropFactory tx | Multisend tx |
+|---|---|---|
+| ZETAPHY (3659) | `0x27dabf01…86da` (block 579890) | `0x78239083…bf3b` (block 579891) |
+| BNB Chain (56) | `0x5b9f6f91…129a` (block 139839190) | `0x1fee1205…b9e9` (block 139839202) |
+| Base (8453) | `0x821e8489…fc82` (block 71524332) | `0xf1275a2c…53fd` (block 71524345) |
+| Arbitrum One (42161) | `0x2eacdb07…c6c3` (block 534104431) | `0x885749ba…e208` (block 534104446) |
+
+Ethereum, Optimism, Polygon and Avalanche: not yet (the deployer needs gas there). Full transaction hashes
+are in `zetaphy-create/deployments/airdrop-service.json`.
 
 ## Safety in the page
 

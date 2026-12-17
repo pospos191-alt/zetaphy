@@ -7,18 +7,22 @@
 //           downloaded and rebuilt here (root, total and count must equal the chain's), the proof made here, one claim
 //   push    send now, straight from the wallet to everyone, 500 per transaction (Multisend)
 //   mine    the wallet's campaigns on this chain: cancel before any claim, return what is left after the end
+//   find    find wallets for the list (wallet-finder-core.js): this chain's Transfer logs, a BigQuery CSV, or a Cosmos
+//           chain's holders; Neuro's filter removes contracts, busy, dust and same-funder groups, each with a reason
 // Every send is simulated with eth_call first; the wallet must be on the chosen chain (switched or added first). The
 // campaign page never shows the creator's words or links: only the chain's numbers, the token's symbol (cleaned) and
 // Neuro's reading. Everything is set with textContent. Stored: only the chosen language. docs/AIRDROP-SERVICE.md.
-import { rpcCall } from './rpc.js';
+import { rpcCall, getJson } from './rpc.js';
 import { discoverWallets, openInAppLinks } from './wallet/wallets.js';
 import { keccak256 } from './neuro/src/keccak.js';
 import * as C from './airdrop-service-core.js';
 import { AS } from './airdrop-service-i18n.js';
+import * as W from './wallet-finder-core.js';
+import { clusterByFunder } from './neuro/graph/cluster.js';
 
 const LANGS = Object.keys(AS);
 const LANG_KEY = 'zetaphy-hub:lang';
-const MODES = ['create', 'claim', 'push', 'mine'];
+const MODES = ['create', 'claim', 'push', 'mine', 'find'];
 const $ = (id) => document.getElementById(id);
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -468,6 +472,141 @@ async function act(addr, sel) {
   try { await onChain(chainId); await send(addr, sel); say($('txState'), t('done'), 'ok'); } catch (e) { say($('txState'), errText(e), 'bad'); } finally { busy = false; renderWallets(); renderMine(); }
 }
 
+// ---------- find wallets (wallet-finder-core.js) ----------
+const finder = { rows: null, contracts: new Set(), removedAtSource: [], dec: 18, sym: '', removed: [], kept: [], alloc: [], running: false };
+const fSource = () => ($('fSrcBq').checked ? 'bq' : $('fSrcCosmos').checked ? 'cosmos' : 'logs');
+const wholeOr0 = (text, dec) => { const s = String(text).trim(); if (!s || /^0*(\.0*)?$/.test(s)) return 0n; return C.parseAmount(s, dec); };
+const fSay = (text, cls) => say($('fState'), text, cls);
+
+function renderFindSource() {
+  const s = fSource();
+  $('fLogs').hidden = s !== 'logs';
+  $('fBq').hidden = s !== 'bq';
+  $('fCosmos').hidden = s !== 'cosmos';
+}
+
+/** Run one source: the rows to filter (with balances), or a message on the page. */
+async function findRun(fn) {
+  if (finder.running) return;
+  finder.running = true;
+  for (const b of ['fScan', 'fHolders']) $(b).disabled = true;
+  try { await fn(); } catch (e) { finder.rows = null; fSay(t('fFailed', { e: String(e?.message ?? e).slice(0, 180) }), 'bad'); }
+  finally { finder.running = false; for (const b of ['fScan', 'fHolders']) $(b).disabled = false; renderFind(); }
+}
+
+/** Contracts among the wallets that hold something (the others are removed anyway); the checkbox decides if they go. */
+async function contractsOf(id, rows) {
+  const holding = rows.filter((r) => r.address && r.amount != null && r.amount > 0n).map((r) => r.address);
+  fSay(t('fCode', { n: holding.length.toLocaleString() }));
+  return W.contractsAmong((m, p) => read(id, m, p), holding);
+}
+
+async function findLogs() {
+  const token = $('fToken').value.trim();
+  if (!C.isAddr(token)) { fSay(t('notToken'), 'bad'); return; }
+  const blocks = Math.trunc(Number($('fBlocks').value));
+  if (!(blocks >= 1 && blocks <= W.FIND.maxBlocks)) { fSay(t('fBadNumber'), 'bad'); return; }
+  const id = chainId;
+  const rpc = (m, p) => read(id, m, p);
+  const meta = await tokenMeta(id, token);
+  const latest = Number(BigInt(await rpc('eth_blockNumber', [])));
+  const from = Math.max(0, latest - blocks + 1);
+  const scan = await W.scanTransfers(rpc, { token, fromBlock: from, toBlock: latest, onProgress: (p) => fSay(t('fScanning', { at: p.at.toLocaleString(), to: p.to.toLocaleString(), n: p.wallets.toLocaleString() })) });
+  const [a, b] = await Promise.all([from, scan.scannedTo].map((n) => rpc('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]).then((x) => ({ number: n, time: Number(BigInt(x.timestamp)) }))));
+  let list = [...scan.seen.values()];
+  const cut = list.length > W.FIND.maxCandidates;
+  if (cut) list = list.sort((x, y) => x.txs - y.txs).slice(0, W.FIND.maxCandidates);
+  const bal = await W.readBalances(rpc, token, list.map((r) => r.address), { onProgress: (p) => fSay(t('fBalances', { done: p.done.toLocaleString(), of: p.of.toLocaleString() })) });
+  const rows = list.map((r) => ({ address: r.address, amount: bal.get(r.address), txs: r.txs, funder: r.funder, fundedAt: W.blockTime(r.fundedBlock, a, b), funderTxs: r.funder ? scan.seen.get(r.funder)?.txs ?? null : null }));
+  const contracts = await contractsOf(id, rows);
+  Object.assign(finder, { rows, contracts, dec: meta.decimals, sym: meta.symbol, removedAtSource: [] });
+  fSay(`${t('fFound', { n: rows.length.toLocaleString(), sym: meta.symbol, chain: chainOf(id).name, logs: scan.logs.toLocaleString() })}${scan.truncated ? ` ${t('fTruncated', { at: scan.scannedTo.toLocaleString() })}` : ''}${cut ? ` ${t('fCut', { n: W.FIND.maxCandidates.toLocaleString() })}` : ''}`, scan.truncated || cut ? '' : 'ok');
+}
+
+function makeSql() {
+  const token = $('fBqToken').value.trim();
+  try {
+    $('fSqlOut').value = W.bigQuerySql({ token: token || null, months: $('fMonths').value, maxTxs: $('fMaxTxs').value, limit: $('fLimit').value });
+    $('fSqlOut').hidden = false; $('fSqlCopy').hidden = false;
+    fSay(t('fSqlReady'), 'ok');
+  } catch (e) { $('fSqlOut').hidden = true; $('fSqlCopy').hidden = true; fSay(e.message === 'bad-token' ? t('notToken') : t('fBadNumber'), 'bad'); }
+}
+
+async function findCsv(text) {
+  const p = W.parseFinderCsv(text);
+  if (p.errors.some((e) => e.code === 'no-header' || e.code === 'empty')) { fSay(t('fCsvBad'), 'bad'); return; }
+  const token = $('fBqToken').value.trim() || null;
+  if (token && !C.isAddr(token)) { fSay(t('notToken'), 'bad'); return; }
+  const rpc = (m, q) => read(1, m, q);
+  const meta = token ? await tokenMeta(1, token) : { decimals: 18, symbol: 'ETH' };
+  const bal = await W.readBalances(rpc, token, p.rows.map((r) => r.address), { onProgress: (q) => fSay(t('fBalances', { done: q.done.toLocaleString(), of: q.of.toLocaleString() })) });
+  const rows = p.rows.map((r) => ({ ...r, amount: bal.get(r.address) }));
+  Object.assign(finder, { rows, contracts: new Set(), dec: meta.decimals, sym: meta.symbol, removedAtSource: [] });
+  fSay(`${t('fFound', { n: rows.length.toLocaleString(), sym: meta.symbol, chain: 'Ethereum', logs: '—' })}${p.errors.length ? ` ${t('fCsvSkipped', { n: p.errors.length })}` : ''}`, 'ok');
+}
+
+async function findCosmos() {
+  const dec = Math.trunc(Number($('fDec').value));
+  if (!(dec >= 0 && dec <= 36)) { fSay(t('fBadNumber'), 'bad'); return; }
+  const denom = $('fDenom').value.trim();
+  const r = await W.cosmosHolders((u) => getJson(u), $('fRest').value.trim(), denom, { onProgress: (p) => fSay(t('fPages', { pages: p.pages, n: p.holders.toLocaleString() })) });
+  Object.assign(finder, { rows: r.rows, contracts: new Set(), dec, sym: denom, removedAtSource: r.removed });
+  fSay(`${t('fFound', { n: r.rows.length.toLocaleString(), sym: denom, chain: 'Cosmos', logs: '—' })}${r.truncated ? ` ${t('fCut', { n: r.rows.length.toLocaleString() })}` : ''}`, r.truncated ? '' : 'ok');
+}
+
+/** Filter + amounts, from what the page holds; nothing is read here. */
+function renderFind() {
+  renderFindSource();
+  const share = $('fShare').checked;
+  $('fEachBox').hidden = share; $('fShareBox').hidden = !share; $('fCapBox').hidden = !share;
+  const none = () => { finder.kept = []; finder.alloc = []; $('fUse').disabled = true; $('fDownload').disabled = true; };
+  if (!finder.rows) { say($('fSum'), ''); $('fWhy').replaceChildren(); $('fRemoved').replaceChildren(); say($('fAllocState'), ''); return none(); }
+  const min = wholeOr0($('fMin').value, finder.dec);
+  const maxTxs = Number($('fMaxTxs').value);
+  const group = Math.trunc(Number($('fGroup').value));
+  const hours = Number($('fHours').value);
+  if (min === null || !(maxTxs >= 1) || !(group >= 0) || !(hours > 0)) { say($('fSum'), t('fBadNumber'), 'bad'); return none(); }
+  const exclude = new Set(($('fExclude').value.match(/0x[0-9a-fA-F]{40}/g) ?? []).map((a) => a.toLowerCase()));
+  const f = W.filterWallets(finder.rows, { min, maxTxs, contracts: $('fNoContracts').checked ? finder.contracts : new Set(), group, windowSec: hours * 3600, exclude }, clusterByFunder);
+  finder.kept = f.kept;
+  finder.removed = [...finder.removedAtSource, ...f.removed];
+  const counts = W.reasonCounts(finder.removed);
+  say($('fSum'), t('fKept', { kept: f.kept.length.toLocaleString(), all: (finder.rows.length + finder.removedAtSource.length).toLocaleString() }), f.kept.length ? 'ok' : 'bad');
+  $('fWhy').replaceChildren(...Object.entries(counts).map(([k, n]) => el('li', {}, `${t(`fWhy_${k}`)}: ${n.toLocaleString()}`)),
+    ...(f.groups.length ? [el('li', {}, t('fGroups', { n: f.groups.length.toLocaleString() }))] : []));
+  $('fRemoved').replaceChildren(...finder.removed.slice(0, 200).map((r) => el('li', {}, `${r.address} — ${t(`fWhy_${r.reason}`)}${r.detail ? ` (${r.detail})` : ''}`)));
+  // amounts, in the airdrop coin (the one chosen under "Claim campaign" / "Send now"; 18 decimals until one is read)
+  const dec = coin.meta?.decimals ?? 18;
+  const opts = share
+    ? { mode: 'share', total: wholeOr0($('fTotal').value, dec), cap: wholeOr0($('fCap').value, dec) }
+    : { mode: 'equal', each: wholeOr0($('fEach').value, dec) };
+  if (Object.values(opts).some((v) => v === null)) { say($('fAllocState'), t('fBadNumber'), 'bad'); finder.alloc = []; }
+  else {
+    finder.alloc = W.allocate(f.kept, opts).slice(0, C.LIMITS.maxRows);
+    const total = finder.alloc.reduce((s, r) => s + r.amount, 0n);
+    say($('fAllocState'), finder.alloc.length ? t('fAlloc', { n: finder.alloc.length.toLocaleString(), total: C.formatAmount(total, dec), dec }) : t('fNoAlloc'), finder.alloc.length ? 'ok' : 'bad');
+  }
+  $('fUse').disabled = !finder.alloc.length;
+  $('fDownload').disabled = !finder.rows.length;
+}
+
+function useFound() {
+  if (!finder.alloc.length) return;
+  $('list').value = W.listText(finder.alloc, coin.meta?.decimals ?? 18, (a) => C.checksum(kec, a));
+  mode = 'create';
+  refresh();
+  $('h-list').scrollIntoView({ block: 'start' });
+}
+
+function downloadReport() {
+  const kept = finder.kept.map((r) => [r.address ?? r.account, 'kept', '', '']);
+  const gone = finder.removed.map((r) => [r.address, 'removed', r.reason, r.detail ?? '']);
+  const csv = ['address,status,reason,detail', ...[...kept, ...gone].map((x) => x.map((v) => String(v ?? '').replace(/[,\n\r"]/g, ' ')).join(','))].join('\n');
+  const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'wallet-finder-report.csv' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
 // ---------- page ----------
 function renderMode() {
   for (const m of MODES) {
@@ -483,6 +622,7 @@ async function refresh() {
   if (mode === 'create' || mode === 'push') await readCoin();
   if (mode === 'mine') await renderMine();
   if (mode === 'claim' && campaign) await renderYou();
+  if (mode === 'find') renderFind();
 }
 
 function applyLang() {
@@ -490,7 +630,7 @@ function applyLang() {
   $('lang').value = L;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   for (const e of document.querySelectorAll('[data-ph]')) e.placeholder = t(e.dataset.ph);
-  renderChains(); renderWallets(); renderGo();
+  renderChains(); renderWallets(); renderGo(); renderFind();
   if (campaign) openCampaign(campaign.id, campaign.address);
 }
 
@@ -540,6 +680,21 @@ $('openBtn').addEventListener('click', () => {
 });
 $('whoAddr').addEventListener('input', () => renderYou().catch(() => {}));
 $('claimBtn').addEventListener('click', claim);
+for (const id of ['fSrcLogs', 'fSrcBq', 'fSrcCosmos']) $(id).addEventListener('change', () => { finder.rows = null; fSay(''); renderFind(); });
+$('fScan').addEventListener('click', () => findRun(findLogs));
+$('fHolders').addEventListener('click', () => findRun(findCosmos));
+$('fSql').addEventListener('click', makeSql);
+$('fSqlCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('fSqlOut').value); $('fSqlCopy').textContent = t('copied'); } catch { $('fSqlOut').select(); } });
+$('fCsv').addEventListener('change', () => {
+  const f = $('fCsv').files?.[0];
+  if (!f) return;
+  if (f.size > 20_000_000) { fSay(t('fCsvBad'), 'bad'); return; }
+  findRun(async () => findCsv(await f.text()));
+});
+for (const id of ['fMin', 'fMaxTxs', 'fGroup', 'fHours', 'fExclude', 'fEach', 'fTotal', 'fCap']) $(id).addEventListener('input', renderFind);
+for (const id of ['fNoContracts', 'fEqual', 'fShare']) $(id).addEventListener('change', renderFind);
+$('fUse').addEventListener('click', useFound);
+$('fDownload').addEventListener('click', downloadReport);
 
 applyLang();
 refresh();

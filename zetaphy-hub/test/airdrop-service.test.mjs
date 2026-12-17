@@ -140,9 +140,10 @@ test('the page\'s words: 8 languages, the same keys and placeholders', () => {
   assert.deepEqual(Object.keys(AS).sort(), ['en', 'es', 'ja', 'ko', 'ru', 'th', 'vi', 'zh']);
   const vars = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
   const page = readFileSync(new URL('../airdrop-service.js', import.meta.url), 'utf8') + readFileSync(new URL('../airdrop-service.html', import.meta.url), 'utf8');
-  const used = new Set([...page.matchAll(/\bt\('([\w-]+)'/g), ...page.matchAll(/data-t="([\w-]+)"/g)].map((m) => m[1]));
+  const used = new Set([...page.matchAll(/\bt\('([\w-]+)'/g), ...page.matchAll(/data-(?:t|ph)="([\w-]+)"/g)].map((m) => m[1]));
   for (const code of ['bad-address', 'bad-checksum', 'bad-amount', 'duplicate', 'too-many', 'empty']) used.add(`err_${code}`);
   for (const st of ['upcoming', 'open', 'ended', 'aborted']) used.add(`state_${st}`);
+  for (const why of ['no-address', 'zero', 'excluded', 'contract', 'busy', 'dust', 'group', 'module']) used.add(`fWhy_${why}`); // wallet finder reasons
   for (const k of used) assert.ok(k in AS.en, `missing ${k}`);
   for (const [l, words] of Object.entries(AS)) {
     assert.deepEqual(Object.keys(words).sort(), Object.keys(AS.en).sort(), l);

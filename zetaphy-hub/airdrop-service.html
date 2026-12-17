@@ -35,6 +35,7 @@
     <button id="m-claim" type="button" role="tab" data-t="tabClaim"></button>
     <button id="m-push" type="button" role="tab" data-t="tabPush"></button>
     <button id="m-mine" type="button" role="tab" data-t="tabMine"></button>
+    <button id="m-find" type="button" role="tab" data-t="tabFind"></button>
   </div>
 
   <section aria-labelledby="h-wallet">
@@ -144,6 +145,82 @@
     <section aria-labelledby="h-mine">
       <h2 id="h-mine" data-t="mineTitle"></h2>
       <ul id="mineList" class="plain"></ul>
+    </section>
+  </div>
+
+  <div id="p-find" hidden>
+    <section aria-labelledby="h-fsrc">
+      <h2 id="h-fsrc" data-t="fSrcTitle"></h2>
+      <p class="note" data-t="fHelp"></p>
+      <label class="choice"><input id="fSrcLogs" type="radio" name="fsrc" checked> <span data-t="fSrcLogs"></span></label>
+      <label class="choice"><input id="fSrcBq" type="radio" name="fsrc"> <span data-t="fSrcBq"></span></label>
+      <label class="choice"><input id="fSrcCosmos" type="radio" name="fsrc"> <span data-t="fSrcCosmos"></span></label>
+
+      <div id="fLogs">
+        <p class="note" data-t="fLogsHelp"></p>
+        <label for="fToken" data-t="fToken"></label>
+        <input id="fToken" type="text" class="mono" autocomplete="off" spellcheck="false" maxlength="42" placeholder="0x…">
+        <label for="fBlocks" data-t="fBlocks"></label>
+        <input id="fBlocks" type="number" min="1" max="5000000" step="1" value="50000">
+        <div class="row"><button id="fScan" type="button" data-t="fScan"></button></div>
+      </div>
+
+      <div id="fBq" hidden>
+        <p class="note" data-t="fBqHelp"></p>
+        <label for="fBqToken" data-t="fBqToken"></label>
+        <input id="fBqToken" type="text" class="mono" autocomplete="off" spellcheck="false" maxlength="42" data-ph="fBqPh">
+        <div class="two">
+          <div><label for="fMonths" data-t="fMonths"></label><input id="fMonths" type="number" min="1" max="36" step="1" value="6"></div>
+          <div><label for="fLimit" data-t="fLimit"></label><input id="fLimit" type="number" min="1" max="20000" step="1" value="20000"></div>
+        </div>
+        <div class="row"><button id="fSql" type="button" class="ghost" data-t="fSql"></button><button id="fSqlCopy" type="button" class="ghost" data-t="copy" hidden></button></div>
+        <textarea id="fSqlOut" class="code" readonly hidden></textarea>
+        <label for="fCsv" data-t="fCsv"></label>
+        <input id="fCsv" type="file" accept=".csv,text/csv">
+      </div>
+
+      <div id="fCosmos" hidden>
+        <p class="note" data-t="fCosmosHelp"></p>
+        <label for="fRest" data-t="fRest"></label>
+        <input id="fRest" type="url" class="mono" autocomplete="off" spellcheck="false" maxlength="200" value="https://rpc.sawasdeecoin.com/rest">
+        <div class="two">
+          <div><label for="fDenom" data-t="fDenom"></label><input id="fDenom" type="text" class="mono" autocomplete="off" spellcheck="false" maxlength="128" value="azetaphy"></div>
+          <div><label for="fDec" data-t="fDec"></label><input id="fDec" type="number" min="0" max="36" step="1" value="18"></div>
+        </div>
+        <div class="row"><button id="fHolders" type="button" data-t="fHolders"></button></div>
+      </div>
+      <p id="fState" class="state" role="status" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="h-ffilter">
+      <h2 id="h-ffilter" data-t="fFilterTitle"></h2>
+      <p class="note" data-t="fFilterHelp"></p>
+      <div class="two">
+        <div><label for="fMin" data-t="fMin"></label><input id="fMin" type="text" inputmode="decimal" value="0"></div>
+        <div><label for="fMaxTxs" data-t="fMaxTxs"></label><input id="fMaxTxs" type="number" min="1" step="1" value="5000"></div>
+        <div><label for="fGroup" data-t="fGroup"></label><input id="fGroup" type="number" min="0" max="1000" step="1" value="3"></div>
+        <div><label for="fHours" data-t="fHours"></label><input id="fHours" type="number" min="1" max="8760" step="1" value="24"></div>
+      </div>
+      <label class="choice"><input id="fNoContracts" type="checkbox" checked> <span data-t="fNoContracts"></span></label>
+      <label for="fExclude" data-t="fExclude"></label>
+      <textarea id="fExclude" class="code" spellcheck="false" autocomplete="off" placeholder="0x…"></textarea>
+      <p id="fSum" class="state" role="status" aria-live="polite"></p>
+      <ul id="fWhy" class="plain"></ul>
+      <details><summary data-t="fDetails"></summary><ul id="fRemoved" class="plain mono"></ul></details>
+    </section>
+
+    <section aria-labelledby="h-falloc">
+      <h2 id="h-falloc" data-t="fAllocTitle"></h2>
+      <label class="choice"><input id="fEqual" type="radio" name="falloc" checked> <span data-t="fEqual"></span></label>
+      <label class="choice"><input id="fShare" type="radio" name="falloc"> <span data-t="fShare"></span></label>
+      <div class="two">
+        <div id="fEachBox"><label for="fEach" data-t="fEach"></label><input id="fEach" type="text" inputmode="decimal" value="10"></div>
+        <div id="fShareBox" hidden><label for="fTotal" data-t="fTotal"></label><input id="fTotal" type="text" inputmode="decimal" value="10000"></div>
+        <div id="fCapBox" hidden><label for="fCap" data-t="fCap"></label><input id="fCap" type="text" inputmode="decimal" value="0"></div>
+      </div>
+      <p id="fAllocState" class="state" role="status" aria-live="polite"></p>
+      <div class="row"><button id="fUse" type="button" data-t="fUse" disabled></button><button id="fDownload" type="button" class="ghost" data-t="fDownload" disabled></button></div>
+      <p class="note" data-t="fHonest"></p>
     </section>
   </div>
 

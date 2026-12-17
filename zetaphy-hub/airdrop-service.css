@@ -11,3 +11,5 @@ ul.plain li { margin: .35rem 0; overflow-wrap: anywhere; }
 textarea#list { min-height: 9rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 @media (max-width: 30rem) { .two { grid-template-columns: 1fr; } }
+textarea.code { min-height: 6rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; }
+details summary { cursor: pointer; color: var(--btn); margin: .4rem 0; }
