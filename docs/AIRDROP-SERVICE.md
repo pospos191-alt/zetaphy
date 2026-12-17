@@ -11,7 +11,8 @@ service: any project can airdrop its own coin to many wallets. The owner's decis
 3. **Every chain.** The same contracts are at the same address on every EVM chain, and anyone can put them on a new one.
 
 Page: `app.sawasdeecoin.com/airdrop-service.html`. In the hub it is the **Airdrop** tab (แจกเหรียญ), in 8
-languages.
+languages. Its **Find wallets** mode builds the list from public chain data with Neuro's bot filter:
+[WALLET-FINDER.md](WALLET-FINDER.md).
 
 ## Two ways to airdrop
 

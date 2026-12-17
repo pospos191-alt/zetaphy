@@ -98,22 +98,20 @@ Type one address and see it on every chain the scanner reaches:
 
 It runs in the browser like Neuro's checker: no server, no key.
 
-## 3. Wallet finder (planned)
+## 3. Wallet finder (built)
 
-You set rules, for example "holds at least 10 USDT on BNB Chain and was active in the last 90 days". The finder
-returns the number of wallets and the total.
+The "Find wallets" mode of the airdrop tab: [WALLET-FINDER.md](WALLET-FINDER.md).
 
 | Source | Covers | Cost |
 |---|---|---|
-| Google BigQuery public blockchain datasets (the owner's GCP project) | several large chains, e.g. Ethereum and Bitcoin (exact list to be confirmed) | free up to 1 TB of queries a month |
-| `Transfer` logs read through public RPCs | any token on any EVM chain | free, slow; one token at a time |
-| Cosmos `denom_owners` | every holder of a coin on a Cosmos chain | free |
-| ZETAPHY itself | everything | free |
+| A. `Transfer` logs read through the chain's public RPC, in the browser | any token on any EVM chain the page knows (tokens only) | free; long windows are slow |
+| B. Google BigQuery's public Ethereum dataset, in your own Google Cloud project (the page writes the SQL) | Ethereum | free up to 1 TB of queries a month |
+| C. Cosmos `denom_owners` through REST | every holder of a coin on a Cosmos chain (ZETAPHY by default) | free |
 
-The existing query `zetaphy-network/airdrop/queries/active-evm-wallets.sql` (BigQuery) is the starting point.
-
-**Bot / sybil filter (Neuro):** removes contracts, exchange wallets, dust-only wallets, and batches of wallets that
-were funded from the same source at the same time. Each removal comes with a reason the owner can review.
+**Bot / sybil filter (Neuro):** removes contracts, busy addresses (exchanges, bots), dust, module accounts and groups
+of wallets first funded by the same address within a short time (`clusterByFunder`, one hop; busy funders never link
+anyone). Each removal comes with a reason. It is a heuristic: it misses some farms and can catch real people.
+"Use this list" fills the campaign list with equal or balance-weighted amounts.
 
 ## 4. Airdrop Studio (planned)
 
