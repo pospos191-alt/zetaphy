@@ -65,7 +65,9 @@ select, input:not([type="checkbox"]):not([type="file"]), textarea {
 select { font-weight: 600; }
 input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 2px rgba(252, 211, 77, .5); }
 input::placeholder, textarea::placeholder { color: var(--t6); }
-label.check { display: inline-flex; align-items: center; gap: 4px; margin: 6px 10px 0 0; font-size: 11px; color: var(--t3); white-space: nowrap; cursor: pointer; }
+/* a long label wraps inside its card (never past the card's edge); in the editor's one-line bar it stays on one line */
+label.check { display: inline-flex; align-items: flex-start; gap: 4px; max-width: 100%; margin: 6px 10px 0 0; font-size: 11px; color: var(--t3); cursor: pointer; }
+label.check input { flex: none; margin-top: 1px; }
 input[type="checkbox"] { accent-color: #fbbf24; margin: 0; }
 
 /* buttons */
@@ -94,7 +96,8 @@ label.file input { display: none; }
 .state { margin: 8px 0 0; font-size: 11px; color: var(--t5); }
 .state.bad { color: var(--bad); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
-.bar label.check { margin: 0; }
+.bar label.check { margin: 0; align-items: center; white-space: nowrap; }
+.bar label.check input { margin-top: 0; }
 .empty { color: var(--t5); font-size: 14px; }
 .editor { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; flex: 1; }
 .editor.text-only { grid-template-columns: minmax(0, 1fr); }

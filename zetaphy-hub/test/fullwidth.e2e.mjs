@@ -1,6 +1,7 @@
 // Browser test: inside the hub every tab uses the whole width (embed.css). At 1920 px the app in a tab's frame has no
 // centred column with empty sides, and the one-column apps (wallet, airdrop, offline transfers, Saphan) put their
-// cards side by side so a tab fits on fewer screens. At 390 px they stay one column. Before the change the wallet,
+// cards side by side so a tab fits on fewer screens. At 390 px they stay one column. Nothing reaches past the edge,
+// also with a wide font (a post-page checkbox label that did not wrap did, on CI's fonts). Before the change the wallet,
 // the airdrop, Saphan and offline transfers were a 640 px column in the middle of a 1700 px tab.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,10 +40,24 @@ test('every tab uses the whole width inside the hub; one-column apps become a gr
         const f = await frameOf(page, src);
         const r = await f.evaluate(() => {
           const m = document.querySelector('main'); const rc = m.getBoundingClientRect();
-          return { W: document.documentElement.clientWidth, w: rc.width, cols: getComputedStyle(m).gridTemplateColumns.split(' ').filter(Boolean).length, sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+          return { W: document.documentElement.clientWidth, w: rc.width, cols: getComputedStyle(m).gridTemplateColumns.split(' ').filter(Boolean).length, sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1, wide: [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 4).map((e) => `${e.tagName}#${e.id}.${e.className} ${Math.round(e.getBoundingClientRect().left)}-${Math.round(e.getBoundingClientRect().right)}`).join(' | ') };
         });
         assert.ok(r.w >= r.W - 2, `${tab} at ${width}: main ${r.w} of ${r.W}`);
-        assert.equal(r.sideways, false, `${tab} at ${width}: no sideways scroll`);
+        assert.equal(r.sideways, false, `${tab} at ${width}: no sideways scroll (${r.wide})`);
+        if (width >= 1000) {
+          // with no empty sides, a card's content that does not wrap reaches the page's edge: a wide font (as on a machine
+          // without the page's fonts) must still not push anything past it
+          const wide = await f.evaluate(() => {
+            const s = document.createElement('style'); s.id = 'wide-font';
+            s.textContent = '* { font-family: "DejaVu Sans Mono", monospace !important; letter-spacing: .12em !important; }';
+            document.head.append(s);
+            const W = document.documentElement.clientWidth;
+            const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > W + 1).slice(0, 4).map((e) => `${e.tagName}#${e.id}.${e.className}`);
+            s.remove();
+            return out.join(' | ');
+          });
+          assert.equal(wide, '', `${tab} at ${width} with a wide font: nothing past the edge`);
+        }
         if (GRID.includes(tab)) {
           if (width >= 1000) assert.ok(r.cols >= 3, `${tab} at ${width}: cards side by side (${r.cols} columns)`);
           else assert.ok(r.cols <= 1, `${tab} at ${width}: one column on a phone (${r.cols})`);
