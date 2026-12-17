@@ -188,7 +188,7 @@ export function readListFile(keccak, text) {
   if (lines[0] !== LIST_HEADER || lines.length < 2 || lines.length - 1 > LIMITS.maxRows) throw new Error('bad-list');
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
-    const m = /^(\d{1,6}),(0x[0-9a-f]{40}),([1-9]\d{0,38})$/.exec(lines[i]);
+    const m = /^(0|[1-9]\d{0,5}),(0x[0-9a-f]{40}),([1-9]\d{0,38})$/.exec(lines[i]); // no leading zeros: one file, one form
     if (!m || Number(m[1]) !== i - 1) throw new Error('bad-list');
     rows.push({ address: m[2], amount: BigInt(m[3]) });
   }

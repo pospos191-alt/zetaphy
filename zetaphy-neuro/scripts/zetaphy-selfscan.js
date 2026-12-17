@@ -11,15 +11,19 @@
 //    - Cosmos REST node_info: the binary's whole Go dependency list (build_deps), looked up in OSV.dev; modules
 //      swapped for a fork are listed as such (no advisory can be matched to them).
 //    - CometBFT RPC: its route list (unsafe_* routes must not be there) and whether /net_info shows peers.
+// 3. On-chain invariants of our own deployed contracts on every chain they are on (scripts/onchain-invariants.js):
+//    recorded code, every airdrop campaign paying at most its list and holding what it still owes, safe tokens
+//    within their rules.
 // Read-only: GETs and the read methods of src/chainscan.js; nothing is signed or sent. No attack, no port scan.
 //
 // The report is Markdown + JSON. `alert` is true when something needs action: a high-severity advisory in the
-// node's binary or in a runtime dependency, or a node exposure rated high. .github/workflows/zetaphy-security-daily.yml
+// node's binary or in a runtime dependency, a node exposure rated high, or a broken on-chain invariant rated high. .github/workflows/zetaphy-security-daily.yml
 // opens (or updates) one issue then, and closes it when a later day is clean.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rpcCall, goDeps } from '../src/chainscan.js';
+import { checkInvariants } from './onchain-invariants.js';
 import { osvQuery, osvDetails, matchAdvisories, RISKY_NAMESPACES, OSV_PAGE } from '../src/chainsec.js';
 
 // ZETAPHY mainnet's public endpoints (zetaphy-wallet/network.js): the sentry behind rpc-guard, and the domain.
@@ -144,7 +148,7 @@ export async function checkNode(ep, opts = {}) {
 }
 
 /** The whole check. */
-export async function selfScan({ root, endpoints = ENDPOINTS, network = true, fetchImpl = globalThis.fetch, now = Date.now() } = {}) {
+export async function selfScan({ root, endpoints = ENDPOINTS, network = true, fetchImpl = globalThis.fetch, now = Date.now(), rpcs = null } = {}) {
   const opts = { fetchImpl };
   const where = new Map(); // pkg|v -> {files:Set, dev:boolean}
   const pkgs = [];
@@ -160,6 +164,7 @@ export async function selfScan({ root, endpoints = ENDPOINTS, network = true, fe
     }
   }
   const nodes = network ? await Promise.all(endpoints.map((ep) => checkNode(ep, opts))) : [];
+  const chains = network ? await checkInvariants({ root, fetchImpl, ...(rpcs ? { rpcs } : {}) }) : [];
   const nodePkgs = [];
   const seenNode = new Set();
   for (const n of nodes) for (const p of n.goPkgs) { const k = `${p.name}|${p.v}`; if (!seenNode.has(k)) { seenNode.add(k); nodePkgs.push(p); } }
@@ -177,12 +182,15 @@ export async function selfScan({ root, endpoints = ENDPOINTS, network = true, fe
   } catch { lookup = false; }
 
   const exposures = nodes.flatMap((n) => n.checks.filter((c) => c.sev === 'high' || c.sev === 'medium').map((c) => ({ ...c, node: n.name })));
-  const alert = node.some((f) => f.sev === 'high') || deps.some((f) => f.sev === 'high' && !f.dev) || exposures.some((c) => c.sev === 'high');
+  const broken = chains.flatMap((c) => c.checks.filter((k) => k.sev === 'high' || k.sev === 'medium').map((k) => ({ ...k, chainId: c.chainId })));
+  const alert = node.some((f) => f.sev === 'high') || deps.some((f) => f.sev === 'high' && !f.dev) || exposures.some((c) => c.sev === 'high')
+    || broken.some((k) => k.sev === 'high');
   return {
     date: new Date(now).toISOString().slice(0, 10),
     lookup,
     counts: { lockfiles: findLockfiles(root).length, packages: pkgs.length, nodeModules: nodePkgs.length },
     nodes: nodes.map(({ name, checks }) => ({ name, checks })),
+    chains, broken,
     node, deps, advisories, exposures, alert,
   };
 }
@@ -200,6 +208,13 @@ export function toMarkdown(r) {
   for (const n of r.nodes) {
     L.push(`### ${safe(n.name, 60)}`, '', '| Check | Result | Rating |', '|---|---|---|');
     for (const c of n.checks) L.push(`| ${safe(c.what, 60)} | ${safe(c.result, 120)} | ${c.sev} |`);
+    L.push('');
+  }
+  L.push('## On-chain invariants of our contracts', '');
+  if (!r.chains?.length) L.push('Not checked (no network, or no deployment records).', '');
+  for (const c of r.chains ?? []) {
+    L.push(`### Chain ${Number(c.chainId)}`, '', '| Invariant | Result | Rating |', '|---|---|---|');
+    for (const k of c.checks) L.push(`| ${safe(k.what, 90)} | ${safe(k.result, 140)} | ${k.sev} |`);
     L.push('');
   }
   const row = (f) => { const a = r.advisories[f.id] ?? {}; return `| ${f.sev} | ${safe(f.pkg, 80)} ${safe(f.v, 40)} | [${safe(f.id, 40)}](${OSV_PAGE}${encodeURIComponent(f.id)})${a.cve ? ` ${safe(a.cve, 20)}` : ''}: ${safe(a.s, 100)} | ${f.fix ? safe(f.fix, 30) : 'see advisory'} |`; };
@@ -222,6 +237,7 @@ async function main(argv) {
   const md = toMarkdown(r);
   if (arg(argv, 'out')) writeFileSync(arg(argv, 'out'), md);
   if (arg(argv, 'json')) writeFileSync(arg(argv, 'json'), JSON.stringify(r, null, 1));
+  console.log(`invariants: ${r.chains.length} chains, ${r.broken.length} broken (${r.broken.filter((k) => k.sev === 'high').length} high)`);
   console.log(`lockfiles ${r.counts.lockfiles}, packages ${r.counts.packages}, node modules ${r.counts.nodeModules}; lookup ${r.lookup ? 'ok' : 'failed'}; node advisories ${r.node.length}, dependency advisories ${r.deps.length} (${r.deps.filter((f) => !f.dev).length} runtime); exposures ${r.exposures.length}; alert ${r.alert}`);
 }
 

@@ -1,5 +1,42 @@
 # Review notes
 
+## zetaphy-create added to the audit (2026-12-17): four new Highs, owner's decision needed
+
+`zetaphy-create` (SafeToken, SafeTokenFactory and the airdrop service: AirdropFactory, AirdropCampaign, Multisend, live
+on ZETAPHY, BNB Chain, Base and Arbitrum) was not in `scope.json` until now. It is audited as two projects (the
+portable contracts are built for `paris`, like `scripts/build.js`), with invariant suites in
+`zetaphy-create/audit/invariants/` (11 invariants and fuzz properties + a reentrancy test; two bugs planted by hand in
+AirdropCampaign, a missing claimed-bit and an early sweep, were both caught). The fast tier on this change reports four
+new Highs. Each was read at its line; the contracts are deployed at a fixed address with a recorded code hash, so a code
+change means a new deployment on every chain. **None is recorded in `triage.yml`: only the owner does that.** Until then
+the PR gate fails on them.
+
+| Id | Reading | Proposed |
+|---|---|---|
+| `aderyn:reentrancy-state-change:zetaphy-create/contracts/portable/AirdropFactory.sol:aef3691cf9a0` (line 69) and `…:6cbe4fd8b4f7` (line 71) | `create` writes `isCampaign` / the lists after `token.transferFrom`. A token that re-enters `create` from `transferFrom` makes a campaign of its own (creator: the token), funded with exactly its own total; the outer campaign is still checked for exactly `total` afterwards; nobody else's coins move. `test_reentrantTokenCannotCorruptTheFactory` (`audit/invariants/Reentry.t.sol`) shows it. Writing the records before the call would be cleaner (a note for a future v2), not a fix of a loss path. | false-positive |
+| `slither:arbitrary-send-eth:zetaphy-create/contracts/portable/AirdropCampaign.sol:d5b00183bbcb` (line 176, `_pay`) | pays only the leaf's `account` the amount proven against the root, once (bit set first), within `totalAllocated`; or, after the deadline / an abort, the immutable `creator`. Same pattern as the decided DataDAO / MerkleDistributor entries. | false-positive |
+| `slither:arbitrary-send-eth:zetaphy-create/contracts/portable/Multisend.sol:3f95a1812cc0` (line 20, `sendNative`) | sends the caller's own `msg.value`, split exactly as the caller listed (the sum must equal the value); the contract holds nothing between calls (`invariant_multisendHoldsNothingAndPaysExactly`). | false-positive |
+
+If the owner agrees, these are the `triage.yml` entries to add (with their own name in `decided_by`):
+
+```yaml
+  - id: aderyn:reentrancy-state-change:zetaphy-create/contracts/portable/AirdropFactory.sol:aef3691cf9a0
+    status: false-positive
+    reason: "a token re-entering create() from transferFrom only makes its own campaign, funded with its own total; the outer campaign is still checked for exactly total; no third party's coins move (zetaphy-create/audit/invariants/Reentry.t.sol)."
+  - id: aderyn:reentrancy-state-change:zetaphy-create/contracts/portable/AirdropFactory.sol:6cbe4fd8b4f7
+    status: false-positive
+    reason: "same as aef3691cf9a0 (the second record written after transferFrom)."
+  - id: slither:arbitrary-send-eth:zetaphy-create/contracts/portable/AirdropCampaign.sol:d5b00183bbcb
+    status: false-positive
+    reason: "pays the leaf's account the amount proven against the root, once (bit set first), within totalAllocated; or the immutable creator after the deadline / an abort."
+  - id: slither:arbitrary-send-eth:zetaphy-create/contracts/portable/Multisend.sol:3f95a1812cc0
+    status: false-positive
+    reason: "sends the caller's own msg.value, split exactly as listed (sum must equal the value); holds nothing between calls."
+```
+
+Mediums on the same files (not gating): `incorrect-equality` on `_pay` (the `ret.length == 0` check of tokens that
+return nothing, intended), `uninitialized-local` in Multisend (`total` starts at 0 on purpose).
+
 ## Decisions on the open Highs (2026-10-30, fixes in commit 6829bee)
 
 Every High that was still open (the 72 of the report for eab6266 — 73 in the old baseline, one of which, BugBounty `3b50e2ce0378`, is no longer reported — plus the OSV-Scanner
