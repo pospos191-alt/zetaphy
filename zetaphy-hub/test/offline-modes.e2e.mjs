@@ -74,3 +74,24 @@ test('Offline tab: Transfers / Cheques & cash modes; Saphan tab: ZTPHY / IBC mod
     await ctx.close();
   } finally { await browser.close(); site.close(); }
 });
+
+test('a language picked while hub-config.json is still loading is kept (regression: the pick was lost on slow loads)', { timeout: 60_000 }, async () => {
+  const site = await serve(build());
+  const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.route((u) => !u.href.startsWith(site.url), (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' }));
+    await ctx.routeWebSocket(/.*/, (ws) => ws.close());
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await ctx.route((u) => u.pathname.endsWith('/hub-config.json'), async (r) => { await held; await r.continue(); });
+    const page = await ctx.newPage();
+    await page.goto(`${site.url}?tab=offline`);
+    await page.waitForFunction(() => document.querySelectorAll('#lang option').length === 8);
+    await page.selectOption('#lang', 'ja');
+    release();
+    await page.waitForFunction((t) => document.querySelector('#swap-modes [data-mode="transfers"] .mode-label')?.textContent === t, TEXT.ja.offlineModeTransfers, { timeout: 15_000 });
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'ja');
+    await ctx.close();
+  } finally { await browser.close(); site.close(); }
+});

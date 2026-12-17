@@ -707,6 +707,18 @@ export function mainnetConfig(cfg, net = NET) {
 async function start() {
   $('lang').replaceChildren(...LANGS.map(([code, name]) => el('option', { value: code, lang: code, text: name })));
   $('lang').value = lang;
+  // Listen at once: a language picked while hub-config.json is still loading is kept (it was lost before), and the
+  // page is drawn in it below; after start-up a change redraws everything.
+  let started = false;
+  $('lang').addEventListener('change', (e) => {
+    lang = pickLang(e.target.value);
+    store.set('zetaphy-hub:lang', lang);
+    if (!started) return;
+    syncApps();
+    for (const f of frames.values()) { f.remove(); }
+    frames.clear();
+    applyLang();
+  });
   let raw = null;
   try { const c = await getJson('./hub-config.json'); raw = c; if (NET.testnet && /^https:\/\/[^/]+$/.test(c.node ?? '')) NODE = c.node; HUB = { contracts: c.contracts ?? {}, dex: c.dex ?? {}, nft: c.nft ?? {}, tokens: Array.isArray(c.tokens) ? c.tokens.filter((x) => isEvmAddress(x?.address)) : [], saphan: Array.isArray(c.saphan) ? c.saphan : [], saphanTokens: Array.isArray(c.saphanTokens) ? c.saphanTokens.filter((x) => x && typeof x === 'object' && Array.isArray(x.destinations)) : [],
     // the Neuro oracle's sender and mirrors (Immunity tab, item 18)
@@ -728,14 +740,6 @@ async function start() {
   });
   window.addEventListener('popstate', () => show(new URL(location.href).searchParams.get('tab') ?? 'home', { push: false }));
   $('busy-pill').addEventListener('click', () => { const t = $('busy-pill').dataset.tab; if (t) show(t); });
-  $('lang').addEventListener('change', (e) => {
-    lang = pickLang(e.target.value);
-    store.set('zetaphy-hub:lang', lang);
-    syncApps();
-    for (const f of frames.values()) { f.remove(); }
-    frames.clear();
-    applyLang();
-  });
   const report = (node) => (p) => p.then(() => msg(node, T('addedNet'), 'ok')).catch((e) => msg(node, e.message, 'bad'));
   $('add-net').addEventListener('click', () => addNetwork().catch(() => {}));
   $('add-metamask').addEventListener('click', () => report($('faucet-msg'))(addNetwork()));
@@ -749,6 +753,7 @@ async function start() {
   window.addEventListener('online', net);
   window.addEventListener('offline', net);
   current = new URL(location.href).searchParams.get('tab') ?? 'home';
+  started = true;
   applyLang();
   refresh();
   setInterval(() => {
