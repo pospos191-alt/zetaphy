@@ -487,6 +487,9 @@ every chain in [ethereum-lists/chains](https://github.com/ethereum-lists/chains)
 - **EVM upgrades:** EIP-1559, Shanghai, Cancun, Pectra, PUSH0, the `finalized` tag, and whether the endpoint is an archive node.
 - **Standard contracts:** Multicall3, Permit2, CREATE2 deployer, Safe, ERC-4337.
 - **Cosmos:** SDK version, modules, bonded validators, IBC channels.
+- **Security** (`src/chainsec.js`): node software versions matched with published advisories (OSV.dev), risky RPC
+  namespaces, Nakamoto coefficient; plus a daily self-check of ZETAPHY (`scripts/zetaphy-selfscan.js`). Not an audit:
+  [docs/NEURO-CHAIN-SECURITY.md](../docs/NEURO-CHAIN-SECURITY.md).
 - **Changes since the day before.**
 
 Page: `web/chains.html`, 9 languages. It also scans any chain live from the browser, by name, id or RPC URL, including

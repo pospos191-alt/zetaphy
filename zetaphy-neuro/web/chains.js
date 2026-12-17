@@ -3,6 +3,7 @@
 // Everything shown is set with textContent; links are https only.
 import { LANGS, pickLang } from '../src/explain.js';
 import { scanChain, scanRpcUrl, capabilities, summary, usableUrl, EVM_FEATURES, KNOWN_CONTRACTS } from '../src/chainscan.js';
+import { securityLive, OSV_PAGE } from '../src/chainsec.js';
 import { UI, CAP } from './chains-i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,7 @@ const DATA_URL = '../chains/chains.json';
 let lang = 'en';
 try { lang = pickLang(localStorage.getItem('neuro-lang') ?? 'en'); } catch { /* storage blocked */ }
 let data = null;
+let advisories = {}; // id -> {s, sev, cve}: the daily file's, plus those a live scan found
 let shown = PAGE;
 const t = () => UI[lang] ?? UI.en;
 const fmt = (n) => (n == null ? '–' : new Intl.NumberFormat(lang).format(n));
@@ -44,9 +46,11 @@ function card(rec, open = false) {
     add(t().error, s.error);
   }
   const caps = el('span', { class: 'caps' }, ...capabilities(rec).map((c) => el('span', { text: CAP[c] ?? c })));
+  const lv = rec.sec?.level;
+  const secPill = lv === 'high' || lv === 'medium' ? el('span', { class: `pill sev ${lv}`, text: fill(t().secPill, { l: t().sev[lv] }) }) : null;
   const head = el('summary', {},
     el('span', {}, el('span', { class: 'nm', text: rec.name ?? idText(rec) }), ' ', el('span', { class: 'id', text: `${idText(rec)}${rec.symbol ? ` · ${rec.symbol}` : ''}${rec.testnet ? ' · testnet' : ''}` })),
-    el('span', { class: `pill ${st}`, text: t()[st] }),
+    el('span', { class: 'pills' }, secPill, el('span', { class: `pill ${st}`, text: t()[st] })),
     meta, caps);
   const d = el('details', { class: 'chain', 'data-key': rec.key }, head);
   d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.body')) d.append(body(rec, d)); });
@@ -92,17 +96,84 @@ function body(rec, details) {
   if (rec.family === 'cosmos' && s.ok && Array.isArray(s.modules)) {
     out.append(el('h3', { text: t().modules }), el('p', { class: 'muted', text: s.modules.join(', ') }));
   }
+  if (s.ok) out.append(security(rec));
   if ((rec.rpcs ?? rec.rest ?? []).length) {
     const b = el('button', { type: 'button', class: 'small', text: t().rescan });
     b.addEventListener('click', async () => {
       b.disabled = true; b.textContent = t().scanning;
       rec.scan = await scanChain(rec);
+      await liveSecurity(rec);
       details.replaceWith(card(rec, true));
     });
     out.append(el('div', {}, b));
   }
   return out;
 }
+
+const shortPkg = (p) => String(p).replace(/^github\.com\//, '');
+const sevChip = (sev) => el('span', { class: `sev ${sev}`, text: t().sev[sev] ?? sev });
+
+/** One finding as a line of text (+ a link for an advisory). */
+function findingItem(f, rec) {
+  const u = t();
+  if (f.k === 'vuln') {
+    const a = advisories[f.id] ?? {};
+    const name = `${f.id}${a.cve && a.cve !== f.id ? ` · ${a.cve}` : ''}`;
+    return el('li', {}, sevChip(f.sev), ' ', el('b', { text: `${shortPkg(f.pkg)} ${f.v}` }), ' — ',
+      el('a', { href: `${OSV_PAGE}${encodeURIComponent(f.id)}`, target: '_blank', rel: 'noopener noreferrer', text: name }),
+      a.s ? `: ${a.s}` : '', ' ', el('span', { class: 'muted', text: `(${f.fix ? fill(u.secFix, { v: f.fix }) : u.secSee})` }));
+  }
+  const words = {
+    rpc: () => fill(u.secRpc, { ns: f.id }),
+    accounts: () => fill(u.secAccounts, { n: f.id }),
+    nakamoto: () => { const [a, b] = f.id.split('/'); return fill(u.secNakamoto, { a, b, n: rec.scan?.nakamoto?.of ?? '?' }); },
+    stalled: () => u.secStalled,
+  };
+  return el('li', {}, sevChip(f.sev), ' ', words[f.k]?.() ?? f.id);
+}
+
+/** The Security part of a chain's details. */
+function security(rec) {
+  const u = t();
+  const sec = rec.sec;
+  const box = el('div', { class: 'secbox' }, el('h3', { text: u.secTitle }));
+  if (!sec) { box.append(el('p', { class: 'muted', text: u.secNoLookup })); return box; }
+  if (sec.findings.length) box.append(el('ul', { class: 'sec' }, ...sec.findings.map((f) => findingItem(f, rec))));
+  if (sec.lookup === false) box.append(el('p', { class: 'muted', text: u.secNoLookup }));
+  else if (!sec.findings.some((f) => f.k === 'vuln') && sec.versions.some((v) => !v.f && !v.n)) box.append(el('p', { class: 'muted', text: u.secNone }));
+  if (sec.versions.length) {
+    box.append(el('h3', { text: u.secVersions }), el('ul', { class: 'vers' }, ...sec.versions.map((v) => el('li', {}, el('code', { text: `${shortPkg(v.pkg)} ${v.v}` }), v.f ? ` — ${u.secFork}` : v.n ? ` — ${u.secNoDb}` : ''))));
+  } else {
+    box.append(el('p', { class: 'muted', text: u.secNoVersion }));
+  }
+  if (sec.findings.some((f) => f.k === 'rpc' || f.k === 'accounts')) box.append(el('p', { class: 'muted', text: u.secPrivate }));
+  box.append(el('p', { class: 'muted small', text: u.secNote }));
+  return box;
+}
+
+/**
+ * The security record of a chain just scanned from this browser. If OSV.dev cannot be reached from here, the
+ * daily file's matches for the same software versions are used, so a live scan does not lose them.
+ */
+async function liveSecurity(rec) {
+  if (!rec.scan?.ok) { delete rec.sec; return; }
+  const sec = await securityLive(rec);
+  Object.assign(advisories, sec.advisories);
+  delete sec.advisories;
+  if (sec.lookup === false && data) {
+    const want = new Set(sec.versions.map((v) => `${v.pkg}|${v.v}`));
+    const known = new Map();
+    for (const c of data.chains) for (const f of c.sec?.findings ?? []) if (f.k === 'vuln' && want.has(`${f.pkg}|${f.v}`)) known.set(`${f.pkg}|${f.id}`, f);
+    if (known.size) {
+      sec.findings = [...known.values(), ...sec.findings];
+      delete sec.lookup;
+      sec.level = ['high', 'medium', 'low', 'unrated'].find((l) => sec.findings.some((f) => f.sev === l)) ?? 'none';
+    }
+  }
+  rec.sec = sec;
+}
+
+const SEC_RANK = { high: 3, medium: 2, low: 1, unrated: 0, none: -1 };
 
 function matches(rec) {
   const q = $('q').value.trim().toLowerCase();
@@ -113,6 +184,8 @@ function matches(rec) {
   if (net === 'testnet' && !rec.testnet) return false;
   if ($('fStatus').value && stateOf(rec) !== $('fStatus').value) return false;
   if ($('fCap').value && !capabilities(rec).includes($('fCap').value)) return false;
+  const fs = $('fSec').value;
+  if (fs && (SEC_RANK[rec.sec?.level] ?? -1) < SEC_RANK[fs]) return false;
   return true;
 }
 
@@ -152,6 +225,7 @@ function renderStatic() {
   opts('fNet', { '': u.all, mainnet: u.mainnet, testnet: u.testnet });
   opts('fStatus', { '': u.all, live: u.live, stalled: u.stalled, down: u.down });
   opts('fCap', { '': u.anyCap });
+  opts('fSec', { '': u.secAny, high: u.secHigh, medium: u.secMedium });
   if (data) {
     const s = data.counts ?? summary(data.chains);
     $('nChains').textContent = fmt(s.total);
@@ -182,12 +256,14 @@ $('scanForm').addEventListener('submit', async (ev) => {
     const known = findChain(q);
     if (known) {
       const rec = { ...known, scan: await scanChain(known) };
+      await liveSecurity(rec);
       out.replaceChildren(card(rec, true));
     } else if (/^https:\/\//i.test(q)) {
       const scan = await scanRpcUrl(q);
       if (!scan.ok) { out.replaceChildren(el('p', { class: 'err', text: `${t().error}: ${scan.error}` })); return; }
       const listed = data?.chains.find((c) => c.family === scan.family && String(c.id) === String(scan.id));
       const rec = listed ? { ...listed, scan } : { key: `${scan.family}:${scan.id}`, family: scan.family, id: scan.id, name: new URL(q).hostname, scan, rpcs: scan.family === 'evm' ? [q] : undefined, rest: scan.family === 'cosmos' ? [q] : undefined };
+      await liveSecurity(rec);
       out.replaceChildren(card(rec, true));
     } else {
       out.replaceChildren(el('p', { class: 'err', text: t().notFound }));
@@ -197,7 +273,7 @@ $('scanForm').addEventListener('submit', async (ev) => {
   }
 });
 
-for (const id of ['q', 'fFamily', 'fNet', 'fStatus', 'fCap']) $(id).addEventListener('input', () => { shown = PAGE; renderList(); });
+for (const id of ['q', 'fFamily', 'fNet', 'fStatus', 'fCap', 'fSec']) $(id).addEventListener('input', () => { shown = PAGE; renderList(); });
 $('more').addEventListener('click', () => { shown += PAGE; renderList(); });
 for (const [code, L] of Object.entries(LANGS)) $('lang').add(new Option(L.NAME, code));
 $('lang').addEventListener('change', () => {
@@ -214,6 +290,7 @@ async function load() {
     const json = await res.json();
     if (!Array.isArray(json?.chains)) throw new Error('shape');
     data = json;
+    advisories = { ...(json.advisories && typeof json.advisories === 'object' ? json.advisories : {}) };
     const names = $('chainNames');
     for (const c of data.chains) if (!c.testnet && c.scan?.ok) names.append(new Option(`${c.name} (${idText(c)})`));
     $('status').textContent = '';

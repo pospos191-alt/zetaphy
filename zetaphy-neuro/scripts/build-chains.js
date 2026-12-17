@@ -13,6 +13,11 @@ import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, existsSy
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SCAN_VERSION, fromEvmRegistry, fromCosmosRegistry, scanChain, changesOf, checkStore, pool, summary } from '../src/chainscan.js';
+import { securityAll } from '../src/chainsec.js';
+
+// ZETAPHY's own chain: the only one whose per-endpoint findings (RPC namespaces, node accounts) are published.
+// For every other chain those go to its operators privately; the public file keeps versions and advisories only.
+export const OWN_KEYS = new Set(['eip155:3659', 'cosmos:zetaphy_3659-1']);
 
 export const MAX_CHANGES = 1500;
 
@@ -54,7 +59,7 @@ async function scanWithin(chain, opts, budgetMs) {
  * Scan the registries' chains and merge with yesterday's store.
  * @returns the new store ({version, scannedAt, registry, counts, chains, changes})
  */
-export async function runScan({ evm = [], cosmos = [], prev = null, fetchImpl = globalThis.fetch, now = Date.now(), concurrency = 32, limit = Infinity, budgetMs = 45000, log = () => {} }) {
+export async function runScan({ evm = [], cosmos = [], prev = null, fetchImpl = globalThis.fetch, now = Date.now(), concurrency = 32, limit = Infinity, budgetMs = 45000, osv = true, log = () => {} }) {
   const date = new Date(now).toISOString().slice(0, 10);
   const before = new Map((prev?.chains ?? []).map((c) => [c.key, c]));
   const seen = new Map();
@@ -72,8 +77,24 @@ export async function runScan({ evm = [], cosmos = [], prev = null, fetchImpl = 
     else if (scan.ok && scan.live === 'stalled') rec.stalledSince = date;
     return rec;
   });
+  // security: one OSV lookup for every chain's software versions, then each chain's record
+  const own = (r) => OWN_KEYS.has(r.key);
+  const { sec, advisories, lookup } = await securityAll(scanned, { own, publish: true, fetchImpl: osv ? fetchImpl : () => Promise.reject(new Error('off')) });
+  log(`security: advisory lookup ${lookup ? 'done' : 'not available'}; ${Object.keys(advisories).length} advisories matched`);
+  for (const rec of scanned) {
+    if (sec.has(rec.key)) rec.sec = sec.get(rec.key);
+    if (!own(rec) && rec.scan?.ok) { delete rec.scan.rpcModules; delete rec.scan.accounts; }
+  }
   const changes = [];
-  for (const rec of scanned) changes.push(...changesOf(before.get(rec.key), rec, date));
+  for (const rec of scanned) {
+    changes.push(...changesOf(before.get(rec.key), rec, date));
+    // a high-severity advisory that was not on yesterday's record (only when both days' lookups ran)
+    const was = before.get(rec.key)?.sec;
+    const had = new Set((was?.findings ?? []).map((f) => f.id));
+    if (was && was.lookup !== false && rec.sec?.lookup !== false) {
+      for (const f of rec.sec?.findings ?? []) if (f.k === 'vuln' && f.sev === 'high' && !had.has(f.id)) changes.push({ date, key: rec.key, kind: 'advisory', detail: f.id.slice(0, 32) });
+    }
+  }
   // the first run has no yesterday: every chain would be "new", which says nothing
   const fresh = prev ? changes : [];
   const all = [...fresh, ...(prev?.changes ?? []).filter((c) => seen.has(c.key))].slice(0, MAX_CHANGES);
@@ -85,6 +106,7 @@ export async function runScan({ evm = [], cosmos = [], prev = null, fetchImpl = 
     counts: summary(chains),
     chains,
     changes: all,
+    advisories,
   };
 }
 
@@ -119,6 +141,9 @@ async function main(argv) {
   writeFileSync(join(out, 'chains.json'), JSON.stringify(store));
   const c = store.counts;
   console.log(`wrote ${c.total} chains: ${c.live} live, ${c.stalled} stalled, ${c.unreachable} unreachable; ${store.changes.length} changes kept`);
+  const lv = { high: 0, medium: 0 };
+  for (const ch of store.chains) if (ch.sec?.level in lv) lv[ch.sec.level] += 1;
+  console.log(`security: ${lv.high} chains with a high-severity note, ${lv.medium} medium; ${Object.keys(store.advisories).length} advisories`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

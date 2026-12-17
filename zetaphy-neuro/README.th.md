@@ -462,6 +462,9 @@ node scripts/build-reports.js check /tmp/r
 - **อัปเกรด EVM:** EIP-1559, Shanghai, Cancun, Pectra, PUSH0, tag `finalized` และ endpoint เป็น archive node หรือไม่
 - **สัญญามาตรฐาน:** Multicall3, Permit2, CREATE2 deployer, Safe, ERC-4337
 - **Cosmos:** เวอร์ชัน SDK, โมดูล, validator ที่ทำงาน, ช่อง IBC
+- **ความปลอดภัย** (`src/chainsec.js`): เทียบเวอร์ชันซอฟต์แวร์ของ node กับช่องโหว่ที่ประกาศแล้ว (OSV.dev), คำสั่ง RPC เสี่ยงที่เปิด,
+  Nakamoto coefficient และตรวจ ZETAPHY เองทุกวัน (`scripts/zetaphy-selfscan.js`) ไม่ใช่การ audit:
+  [docs/NEURO-CHAIN-SECURITY.th.md](../docs/NEURO-CHAIN-SECURITY.th.md)
 - **สิ่งที่เปลี่ยนจากเมื่อวาน**
 
 หน้าเว็บ: `web/chains.html` มี 9 ภาษา สแกนเชนไหนก็ได้แบบสดจากเบราว์เซอร์ ด้วยชื่อ, id หรือ URL RPC รวมถึงเชนที่ยังไม่อยู่ในทะเบียน

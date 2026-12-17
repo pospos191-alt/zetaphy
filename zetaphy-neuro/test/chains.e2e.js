@@ -12,7 +12,7 @@ let server; let browser; let store;
 const T = () => Math.floor(Date.now() / 1000);
 const hex = (n) => `0x${n.toString(16)}`;
 
-function evmAnswer(chainId, { modern = true, stalled = false } = {}) {
+function evmAnswer(chainId, { modern = true, stalled = false, modules = { eth: '1.0', net: '1.0' } } = {}) {
   const head = stalled ? T() - 7200 : T() - 1;
   const height = 100000;
   const block = (n) => ({ number: hex(n), timestamp: hex(head - (height - n) * 2), transactions: ['0x1', '0x2'], ...(modern ? { baseFeePerGas: '0x1', withdrawalsRoot: '0x0', excessBlobGas: '0x0', requestsHash: '0x0' } : {}) });
@@ -23,16 +23,28 @@ function evmAnswer(chainId, { modern = true, stalled = false } = {}) {
     if (method === 'eth_call') { if (!modern) throw new Error('invalid opcode'); return '0x'; }
     if (method === 'eth_getBalance') return '0x0';
     if (method === 'eth_getCode') return params[0] === KNOWN_CONTRACTS.multicall3 ? '0x60' : '0x';
+    if (method === 'rpc_modules') return modules;
+    if (method === 'eth_accounts') return [];
     throw new Error('no');
   };
 }
-const NODES = { 'https://rpc.base.test': evmAnswer(8453), 'https://rpc.etc.test': evmAnswer(61, { modern: false }), 'https://rpc.new.test': evmAnswer(424242), 'https://rpc.zetaphy.test': evmAnswer(3659) };
+const NODES = {
+  'https://rpc.base.test': evmAnswer(8453, { modules: { eth: '1.0', debug: '1.0' } }), 'https://rpc.etc.test': evmAnswer(61, { modern: false }),
+  'https://rpc.new.test': evmAnswer(424242), 'https://rpc.zetaphy.test': evmAnswer(3659, { modules: { eth: '1.0', admin: '1.0' } }),
+};
+// A stand-in OSV.dev: Cosmos SDK 0.50.9 has one high-severity advisory.
+const OSV_VULN = { id: 'GHSA-aaaa-bbbb-cccc', aliases: ['CVE-2025-1111'], summary: 'Chain halt in x/bank', database_specific: { severity: 'HIGH' }, affected: [{ package: { ecosystem: 'Go', name: 'github.com/cosmos/cosmos-sdk' }, ranges: [{ events: [{ introduced: '0.50.0' }, { fixed: '0.50.11' }] }] }] };
+function osvAnswer(url, body) {
+  if (url.endsWith('/querybatch')) return { results: JSON.parse(body).queries.map((q) => ({ vulns: q.package.name === 'github.com/cosmos/cosmos-sdk' && q.version === '0.50.9' ? [{ id: OSV_VULN.id }] : [] })) };
+  if (url.endsWith(`/vulns/${OSV_VULN.id}`)) return OSV_VULN;
+  return null;
+}
 function cosmosAnswer(path) {
   const head = T() - 3;
   const header = (h) => ({ block: { header: { chain_id: 'osmosis-1', height: String(h), time: new Date((head - (5000 - h) * 6) * 1000).toISOString() }, data: { txs: ['a'] } } });
   if (path.endsWith('/blocks/latest')) return header(5000);
   const m = path.match(/\/blocks\/(\d+)$/); if (m) return header(Number(m[1]));
-  if (path.endsWith('/node_info')) return { application_version: { name: 'osmosis', version: '31.0.0', cosmos_sdk_version: 'v0.50.14' } };
+  if (path.endsWith('/node_info')) return { application_version: { name: 'osmosis', version: '31.0.0', cosmos_sdk_version: 'v0.50.9', build_deps: [{ path: 'github.com/cosmos/cosmos-sdk', version: 'v0.50.9', sum: 'h1:x' }] } };
   if (path.endsWith('/module_versions')) return { module_versions: [{ name: 'wasm' }, { name: 'ibc' }, { name: 'tokenfactory' }] };
   if (path.includes('/validators')) return { pagination: { total: '150' } };
   if (path.includes('/channels')) return { pagination: { total: '420' } };
@@ -40,6 +52,7 @@ function cosmosAnswer(path) {
 }
 
 async function nodeFetch(url, init = {}) {
+  if (url.startsWith('https://api.osv.dev/')) { const a = osvAnswer(url, init.body); return a ? { ok: true, json: async () => a } : { ok: false, status: 404 }; }
   if (init.method === 'POST') {
     const fn = NODES[url.replace(/\/+$/, '')]; if (!fn) throw new TypeError('fetch failed');
     const b = JSON.parse(init.body);
@@ -76,7 +89,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-async function open({ withData = true, viewport } = {}) {
+async function open({ withData = true, viewport, osvDown = false } = {}) {
   const ctx = await browser.newContext({ viewport: viewport ?? { width: 1100, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -91,6 +104,13 @@ async function open({ withData = true, viewport } = {}) {
     try { res = await nodeFetch(req.url(), { method: req.method(), body: req.postData() }); } catch { return r.abort('connectionfailed'); }
     if (!res.ok) return r.fulfill({ status: res.status ?? 404, headers: cors, body: '' });
     return r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(await res.json()) });
+  });
+  await page.route(/^https:\/\/api\.osv\.dev\//, async (r) => {
+    const req = r.request();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, accept', 'access-control-allow-methods': 'GET, POST' };
+    if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const a = osvDown ? null : osvAnswer(req.url(), req.postData());
+    return a ? r.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(a) }) : r.fulfill({ status: osvDown ? 503 : 404, headers: cors, body: '' });
   });
   await page.goto(`http://localhost:${PORT}/web/chains.html`);
   return { page, errors, ctx };
@@ -182,4 +202,68 @@ test('chain scanner without the daily file: says so, and live scan still works',
   assert.match(await page.textContent('#scanOut .chain .caps'), /Pectra · EIP-7702/);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('security: advisory pill and filter, details with the fix and an OSV link, our RPC exposure, another chain\'s only live, OSV down', async () => {
+  // the published file: Osmosis has the advisory; Base's namespaces are not in it; ZETAPHY's are
+  const by = Object.fromEntries(store.chains.map((c) => [c.key, c]));
+  assert.equal(by['cosmos:osmosis-1'].sec.level, 'high');
+  assert.equal(by['eip155:8453'].scan.rpcModules, undefined);
+  assert.deepEqual(by['eip155:3659'].sec.findings.map((f) => `${f.k}:${f.id}`), ['rpc:admin']);
+
+  const { page, errors, ctx } = await open();
+  await page.waitForFunction(() => document.getElementById('nChains').textContent !== '–');
+  await page.selectOption('#fSec', 'high');
+  assert.deepEqual((await page.$$eval('#list .chain .nm', (ns) => ns.map((n) => n.textContent))).sort(), ['Osmosis', 'ZETAPHY']);
+  await page.fill('#q', 'osmo');
+  assert.match(await page.textContent('#list .chain summary'), /Security: high/);
+  await page.click('#list .chain summary');
+  await page.waitForSelector('#list .chain .secbox');
+  const box = await page.textContent('#list .chain .secbox');
+  assert.match(box, /cosmos\/cosmos-sdk v0\.50\.9/);
+  assert.match(box, /GHSA-aaaa-bbbb-cccc · CVE-2025-1111: Chain halt in x\/bank/);
+  assert.match(box, /fixed in 0\.50\.11/);
+  assert.match(box, /Not an audit/);
+  assert.equal(await page.getAttribute('#list .chain .secbox a', 'href'), 'https://osv.dev/vulnerability/GHSA-aaaa-bbbb-cccc');
+  await page.fill('#q', 'zetaphy');
+  await page.click('#list .chain summary');
+  await page.waitForSelector('#list .chain .secbox');
+  assert.match(await page.textContent('#list .chain .secbox'), /serves admin_ methods to anyone/);
+  await page.fill('#q', '');
+  await page.selectOption('#fSec', '');
+
+  // another chain's endpoint exposure: only in a live scan from this browser, with the private-disclosure note
+  await page.fill('#scanIn', 'https://rpc.base.test');
+  await page.click('#scanBtn');
+  await page.waitForSelector('#scanOut .chain .secbox');
+  const live = await page.textContent('#scanOut .chain .secbox');
+  assert.match(live, /serves debug_ methods/);
+  assert.match(live, /Tell its team privately/);
+  assert.match(live, /does not show its software versions/);
+
+  await page.selectOption('#lang', 'th');
+  await page.fill('#scanIn', 'Osmosis');
+  await page.click('#scanBtn');
+  await page.waitForSelector('#scanOut .chain .secbox');
+  assert.match(await page.textContent('#scanOut .chain .secbox'), /แก้แล้วในเวอร์ชัน 0\.50\.11/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+
+  // OSV.dev not reachable from the browser: the daily file's match for the same version is kept
+  const down = await open({ osvDown: true });
+  await down.page.waitForFunction(() => document.getElementById('nChains').textContent !== '–');
+  await down.page.fill('#scanIn', 'Osmosis');
+  await down.page.click('#scanBtn');
+  await down.page.waitForSelector('#scanOut .chain .secbox');
+  assert.match(await down.page.textContent('#scanOut .chain .secbox'), /GHSA-aaaa-bbbb-cccc/);
+  await down.ctx.close();
+  // ...and without the daily file it says the lookup did not run (not "nothing found")
+  const none = await open({ osvDown: true, withData: false });
+  await none.page.waitForFunction(() => document.getElementById('status').textContent !== '');
+  await none.page.fill('#scanIn', 'https://lcd.osmo.test');
+  await none.page.click('#scanBtn');
+  await none.page.waitForSelector('#scanOut .chain .secbox');
+  assert.match(await none.page.textContent('#scanOut .chain .secbox'), /advisory lookup did not run/);
+  assert.deepEqual(none.errors, []);
+  await none.ctx.close();
 });

@@ -14,6 +14,7 @@ owner runs a send step.
 |---|---|---|
 | 1 | Scanner: registries, pulse, EVM and Cosmos capabilities, Chains page in Neuro | **built** |
 | 2 | Airdrop service: anyone airdrops any coin on any EVM chain, free (gas only): [AIRDROP-SERVICE.md](AIRDROP-SERVICE.md) | **built** (contracts not yet deployed on any chain) |
+| 1b | Security: published advisories of each chain's node software, visible risks, ZETAPHY daily self-check: [NEURO-CHAIN-SECURITY.md](NEURO-CHAIN-SECURITY.md) | **built** |
 | 2b | Wallet lookup: one address, balances on every chain | planned |
 | 3 | Wallet finder: count and filter wallets by rules, Neuro bot / sybil filter | planned |
 | 4 | Airdrop Studio: preview → list → Merkle claim or push | planned (reuses the existing airdrop contracts and tools) |
