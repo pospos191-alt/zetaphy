@@ -52,6 +52,18 @@
       },
       "deployer": "0x11391e190692be087792c6e34fb699828b6bfc4e",
       "at": "2026-12-17T08:14:05.528Z"
+    },
+    "42161": {
+      "factory": {
+        "tx": "0x2eacdb0709c9bdc0711a4d802e71bad1b1ab70bc4c1930645007c9a4cc84c6c3",
+        "block": 534104431
+      },
+      "multisend": {
+        "tx": "0x885749ba18602eadc77627ac71f72a2f51a5c1142624ff8d7e36f8df971ce208",
+        "block": 534104446
+      },
+      "deployer": "0x11391e190692be087792c6e34fb699828b6bfc4e",
+      "at": "2026-12-17T08:53:29.001Z"
     }
   }
 }

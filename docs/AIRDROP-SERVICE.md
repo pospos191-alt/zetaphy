@@ -88,8 +88,9 @@ Deployed and checked (code on chain = the committed artifact), 2026-12-17:
 | ZETAPHY (3659) | `0x27dabf01…86da` (block 579890) | `0x78239083…bf3b` (block 579891) |
 | BNB Chain (56) | `0x5b9f6f91…129a` (block 139839190) | `0x1fee1205…b9e9` (block 139839202) |
 | Base (8453) | `0x821e8489…fc82` (block 71524332) | `0xf1275a2c…53fd` (block 71524345) |
+| Arbitrum One (42161) | `0x2eacdb07…c6c3` (block 534104431) | `0x885749ba…e208` (block 534104446) |
 
-Ethereum, Arbitrum, Optimism, Polygon and Avalanche: not yet (the deployer needs gas there). Full transaction hashes
+Ethereum, Optimism, Polygon and Avalanche: not yet (the deployer needs gas there). Full transaction hashes
 are in `zetaphy-create/deployments/airdrop-service.json`.
 
 ## Safety in the page

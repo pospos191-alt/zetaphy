@@ -83,8 +83,9 @@
 | ZETAPHY (3659) | `0x27dabf01…86da` (บล็อก 579890) | `0x78239083…bf3b` (บล็อก 579891) |
 | BNB Chain (56) | `0x5b9f6f91…129a` (บล็อก 139839190) | `0x1fee1205…b9e9` (บล็อก 139839202) |
 | Base (8453) | `0x821e8489…fc82` (บล็อก 71524332) | `0xf1275a2c…53fd` (บล็อก 71524345) |
+| Arbitrum One (42161) | `0x2eacdb07…c6c3` (บล็อก 534104431) | `0x885749ba…e208` (บล็อก 534104446) |
 
-Ethereum, Arbitrum, Optimism, Polygon และ Avalanche ยังไม่ได้ติดตั้ง (ผู้ติดตั้งต้องมีค่าแก๊สบนเชนนั้นก่อน)
+Ethereum, Optimism, Polygon และ Avalanche ยังไม่ได้ติดตั้ง (ผู้ติดตั้งต้องมีค่าแก๊สบนเชนนั้นก่อน)
 hash ของธุรกรรมแบบเต็มอยู่ใน `zetaphy-create/deployments/airdrop-service.json`
 
 ## ความปลอดภัยในหน้าเว็บ
