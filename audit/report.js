@@ -21,6 +21,7 @@ import {
   parseGosec, parseStaticcheck, parseGovulncheck, parseNpmAudit, parseOsv,
 } from './lib/findings.js';
 import { parseTriage, applyTriage, jsonStatus } from './lib/triage.js';
+import { remediation } from './lib/remediation.js';
 
 /** Findings whose decision is provisional (triage.yml "owner to confirm"): decided for the gate, shown as pending. */
 export const pendingOf = (r) => r.findings.filter((f) => f.status !== 'open' && f.triage?.pending);
@@ -199,6 +200,20 @@ function statusText(f) {
   return f.known ? 'open (known: in baseline, awaiting triage)' : 'open (NEW)';
 }
 
+/** Rules with an open Medium-or-higher finding that have fix guidance, most findings first. */
+export function fixGuide(r) {
+  const m = new Map();
+  for (const f of r.findings) {
+    if (f.status !== 'open' || rank(f.severity) > rank('medium')) continue;
+    const fix = remediation(f);
+    if (!fix) continue;
+    const key = ['npm-audit', 'osv-scanner', 'govulncheck'].includes(f.tool) ? 'dependencies' : `${f.tool} / ${f.rule}`;
+    if (!m.has(key)) m.set(key, { key, fix, count: 0 });
+    m.get(key).count++;
+  }
+  return [...m.values()].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+}
+
 export function toMarkdown(r, { linkBase = '../' } = {}) {
   const date = (r.meta.started ?? new Date().toISOString()).slice(0, 10);
   const open = r.findings.filter((f) => f.status === 'open');
@@ -276,6 +291,8 @@ export function toMarkdown(r, { linkBase = '../' } = {}) {
       p(`#### ${esc(f.title)}`, '');
       p(`- id: \`${f.id}\``, `- where: ${link(f, linkBase)}${f.snippet ? ` — \`${esc(f.snippet)}\`` : ''}`, `- tool: ${f.tool} (${f.rule}${f.confidence ? `, confidence ${f.confidence}` : ''})`, `- status: ${statusText(f)}`);
       if (f.detail) p(`- detail: ${esc(f.detail)}`);
+      const fix = remediation(f);
+      if (fix) p(`- how to fix: ${esc(fix.en)}`);
       if (f.counterexample) p('', '```', f.counterexample, '```');
       p('');
     }
@@ -292,6 +309,14 @@ export function toMarkdown(r, { linkBase = '../' } = {}) {
     for (const f of med) p(`| ${link(f, linkBase)} | ${f.tool} / ${esc(f.rule)} | ${esc(f.title).slice(0, 80)}${f.detail && f.detail !== f.title ? ` — ${esc(f.detail).slice(0, 140)}` : ''} <br>\`${f.id}\` | ${f.status === 'open' && !f.triage ? 'open' : statusText(f)} |`);
   } else p('None.');
   p('');
+  const guide = fixGuide(r);
+  if (guide.length) {
+    p('### How to fix', '', 'One entry per rule with an open Medium-or-higher finding. Guidance for a person, not an automatic change: read the flagged line first, since a tool finding can be a false positive.', '');
+    for (const g of guide) {
+      p(`#### ${esc(g.key)} (${g.count} open)`, '', g.fix.en, '');
+      if (g.fix.example) p('```solidity', g.fix.example, '```', '');
+    }
+  }
   for (const s of ['low', 'info']) {
     const list = r.findings.filter((f) => f.severity === s);
     p(`### ${s === 'low' ? 'Low' : 'Info'} (${list.length})`, '');
@@ -402,7 +427,7 @@ export function toThai(r) {
   const hiPend = pend.filter((f) => rank(f.severity) <= rank('high')).length;
   L.push('## รายการระดับสูง/วิกฤตที่ยังเปิดอยู่', '', `(ตัดสินแล้ว ${hiDone} รายการ ในจำนวนนี้รอเจ้าของยืนยัน ${hiPend} รายการ — ดูเหตุผลใน REPORT.md / triage.yml)`, '');
   if (!hi.length) L.push('ไม่มี', '');
-  for (const f of hi) L.push(`- \`${f.file}${f.line ? `:${f.line}` : ''}\` — ${f.tool}/${f.rule}: ${esc(f.title)} — สถานะ: ${f.status === 'open' ? (f.known ? 'เปิดอยู่ (รู้แล้ว รอตัดสิน)' : '**เปิดอยู่ (ใหม่)**') : f.status}`);
+  for (const f of hi) L.push(`- \`${f.file}${f.line ? `:${f.line}` : ''}\` — ${f.tool}/${f.rule}: ${esc(f.title)} — สถานะ: ${f.status === 'open' ? (f.known ? 'เปิดอยู่ (รู้แล้ว รอตัดสิน)' : '**เปิดอยู่ (ใหม่)**') : f.status}${remediation(f) ? `\n  - วิธีแก้: ${esc(remediation(f).th)}` : ''}`);
   L.push('', '## วิธีอ่านและจัดการ', '',
     '1. ดูรายการระดับสูง/วิกฤตก่อน อ่านโค้ดตรงบรรทัดที่ระบุ แล้วตัดสินว่าเป็นปัญหาจริงหรือไม่',
     '2. ถ้าจริง: แก้โค้ดใน PR แยก แล้วเพิ่มใน `audit/triage.yml` เป็น `fixed` (เมื่อแก้แล้วเครื่องมือจะไม่พบอีก)',
@@ -434,7 +459,12 @@ export function toSarif(r, { repoRelative = true, includeTriaged = false } = {})
     if (!runs.has(f.tool)) runs.set(f.tool, { rules: new Map(), results: [] });
     const run = runs.get(f.tool);
     const ruleId = `${f.tool}/${f.rule}`;
-    if (!run.rules.has(ruleId)) run.rules.set(ruleId, { id: ruleId, name: f.rule, shortDescription: { text: String(f.title).slice(0, 200) } });
+    if (!run.rules.has(ruleId)) {
+      const rule = { id: ruleId, name: f.rule, shortDescription: { text: String(f.title).slice(0, 200) } };
+      const fix = remediation(f);
+      if (fix) rule.help = { text: `How to fix: ${fix.en}`, markdown: `**How to fix:** ${fix.en}${fix.example ? `\n\n\`\`\`solidity\n${fix.example}\n\`\`\`` : ''}` };
+      run.rules.set(ruleId, rule);
+    }
     const result = {
       ruleId,
       level: rank(f.severity) <= rank('high') ? 'error' : f.severity === 'medium' ? 'warning' : 'note',

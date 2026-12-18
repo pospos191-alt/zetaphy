@@ -33,6 +33,9 @@ on:
       - 'zetaphy-dex/audit/**'
       - 'zetaphy-nft/contracts/**'
       - 'zetaphy-nft/audit/**'
+      - 'zetaphy-create/contracts/**'
+      - 'zetaphy-create/audit/**'
+      - 'zetaphy-create/foundry.toml'
       - 'zetaphy-chain/setup-node.sh'
       - 'zetaphy-chain/fork-tests/**'
       - '**/package-lock.json'
@@ -103,7 +106,7 @@ jobs:
       - name: Project dependencies (mutation testing runs the projects' own tests)
         if: env.TIER == 'deep'
         run: |
-          for p in zetaphy-network zetaphy-dex zetaphy-nft; do (cd "$p" && npm ci --no-audit --no-fund); done
+          for p in zetaphy-network zetaphy-dex zetaphy-nft zetaphy-create; do (cd "$p" && npm ci --no-audit --no-fund); done
 
       - name: Run the ${{ env.TIER }} tier
         env:

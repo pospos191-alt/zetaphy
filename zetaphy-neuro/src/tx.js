@@ -32,7 +32,8 @@ const RANK = { high: 3, medium: 2, low: 1, info: 0, good: 0 };
 const MAX_TOKENS = 8; // token metadata reads per transaction
 const MAX_CONTRACTS = 4; // contracts analysed per transaction (the callee and spenders)
 
-const topicAddr = (t) => (t && t.length >= 66 ? '0x' + t.slice(-40).toLowerCase() : null);
+const WORD = /^0x[0-9a-fA-F]{64}$/;
+const topicAddr = (t) => (typeof t === 'string' && WORD.test(t) ? '0x' + t.slice(-40).toLowerCase() : null);
 const lower = (a) => (a ? String(a).toLowerCase() : a);
 
 /** Same first 4 and last 4 hex characters, but a different address: made to be mistaken for the other. */
@@ -48,6 +49,8 @@ export function decodeLogs(logs) {
   for (const l of logs ?? []) {
     const t0 = String(l.topics?.[0] ?? '').replace(/^0x/, '').toLowerCase();
     const token = lower(l.address);
+    // A log whose topics are not all 32-byte words is not one of ours: skip it rather than read a bad address.
+    if (!Array.isArray(l.topics) || !l.topics.slice(1).every((t) => typeof t === 'string' && WORD.test(t))) continue;
     if (t0 === TOPIC.transfer && l.topics.length === 3) {
       const amount = decodeUint(l.data ?? '0x');
       if (amount === null) continue; // not an ERC-20 Transfer after all
@@ -61,6 +64,7 @@ export function decodeLogs(logs) {
       out.push({ kind: 'approveAll', token, owner: topicAddr(l.topics[1]), operator: topicAddr(l.topics[2]), approved: (decodeUint(l.data ?? '0x') ?? 0n) !== 0n });
     } else if (t0 === TOPIC.single1155 && l.topics.length === 4) {
       const d = String(l.data ?? '').replace(/^0x/, '');
+      if (!/^[0-9a-fA-F]{64}/.test(d)) continue; // no id word: malformed TransferSingle
       out.push({ kind: 'nft', token, from: topicAddr(l.topics[2]), to: topicAddr(l.topics[3]), id: BigInt('0x' + (d.slice(0, 64) || '0')).toString() });
     }
   }

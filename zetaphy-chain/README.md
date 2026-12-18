@@ -246,23 +246,28 @@ The script adjusts itself to the machine's RAM:
 
 Compiling on a 1 GB machine takes hours (or never finishes linking). GitHub Actions builds `zetaphyd`
 for every published `setup-node.sh` (x86_64 and ARM64) and publishes it as the release
-`zetaphyd-<first 12 characters of the script's sha256>`, with `SHA256SUMS`. Install it with `ZETAPHYD_BIN=`:
+`zetaphyd-<first 12 characters of the script's sha256>`, with `SHA256SUMS` and `RELEASE.json`. Install it with
+`ZETAPHYD_BIN=`; `setup-node.sh` installs it only next to that release's `SHA256SUMS` (listing it) and `RELEASE.json`
+(naming this very `setup-node.sh`), and refuses any other binary:
 
 ```bash
 S=<the script's sha256>; R=zetaphyd-${S:0:12}; ARCH=amd64   # arm64 on ARM machines
-cd /tmp
-curl -fsSLO https://github.com/pospos191-alt/zetaphy/releases/download/$R/zetaphyd-linux-$ARCH
-curl -fsSLO https://github.com/pospos191-alt/zetaphy/releases/download/$R/SHA256SUMS
+mkdir -p /tmp/$R && cd /tmp/$R
+for f in zetaphyd-linux-$ARCH SHA256SUMS RELEASE.json zetaphyd-provenance.sigstore.json; do
+  curl -fsSLO https://github.com/pospos191-alt/zetaphy/releases/download/$R/$f; done
 sha256sum -c --ignore-missing SHA256SUMS
 curl -fsSL https://raw.githubusercontent.com/pospos191-alt/zetaphy-chain/main/v/$S.sh -o setup.sh
 echo "$S  setup.sh" | sha256sum -c
-sudo OWNER_EVM_ADDRESS=0x<your wallet address> ZETAPHYD_BIN=/tmp/zetaphyd-linux-$ARCH \
+sudo OWNER_EVM_ADDRESS=0x<your wallet address> ZETAPHYD_BIN=/tmp/$R/zetaphyd-linux-$ARCH \
   setsid bash setup.sh >/dev/null 2>&1 </dev/null &
 sudo tail -f /var/log/zetaphy-setup.log     # Ctrl+C stops watching, not the setup
 ```
 
 Only one copy of the script runs at a time; a second one says so and exits. Anyone can rebuild the
-binary from the same sources (`.github/workflows/release-zetaphyd.yml`) and compare the hash.
+binary from the same sources and compare the hash: `bash zetaphy-chain/reproduce-release.sh --setup
+zetaphy-chain/setup-node.sh --expect zetaphyd-linux-amd64` (the release workflow does exactly this before it signs). A
+running node's public `node_info` version names its release (`<upstream>-zetaphy.<12 hex>`); `check-running-node.sh`
+ties it to the source: [docs/VERIFY-RUNNING-NODE.md](../docs/VERIFY-RUNNING-NODE.md).
 Each binary also has a signed build provenance (Sigstore), which shows it was built by that workflow
 from a commit of this repository and not uploaded by hand:
 `gh attestation verify zetaphyd-linux-$ARCH --repo pospos191-alt/zetaphy`. The full check before installing (signature

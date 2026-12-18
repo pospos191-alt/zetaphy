@@ -137,7 +137,7 @@ test('a refused release is checked again on every try but its binary is download
   rmSync(w.root, { recursive: true });
 });
 
-test('no signed release (an old unsigned one, or none): refused; ALLOW_UNVERIFIED_INSTALL=1 is a logged exception', () => {
+test('no signed release (an old unsigned one, or none): refused; ALLOW_UNVERIFIED_INSTALL=1 is a logged exception that builds from source, never an unsigned prebuilt', () => {
   const w = world();
   release(w, { legacy: true });
   let r = run(w);
@@ -147,7 +147,10 @@ test('no signed release (an old unsigned one, or none): refused; ALLOW_UNVERIFIE
   r = run(w, 'download', { ALLOW_UNVERIFIED_INSTALL: '1' });
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /WARNING: UNVERIFIED install on purpose/);
-  assert.match(r.out, /SHA-256 only, NOT signature-checked/);
+  // docs/VERIFY-RUNNING-NODE.md: an unsigned prebuilt binary is never installed, even on purpose; the node compiles
+  assert.match(r.out, /no signed release for setup-node\.sh [0-9a-f]{12}: building zetaphyd from source/);
+  assert.doesNotMatch(r.out, /NOT signature-checked/);
+  assert.ok(!has(w, 'zetaphyd-linux-amd64'), 'no unsigned prebuilt binary kept');
   assert.match(readFileSync(join(w.root, 'state', 'unverified-installs.log'), 'utf8'), /UNVERIFIED install on purpose .*no signed release/);
   // no release at all for this setup-node.sh
   w.put(`raw.githubusercontent.com/${REPO}/${REF}/zetaphy-chain/setup-node.sh`, 'setup-node.sh with no release');
@@ -157,7 +160,7 @@ test('no signed release (an old unsigned one, or none): refused; ALLOW_UNVERIFIE
   assert.match(r.out, /no signed release .*refused/s);
   r = run(w, 'download', { ALLOW_UNVERIFIED_INSTALL: '1' });
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /building from source, unchecked/);
+  assert.match(r.out, /building zetaphyd from source/);
   rmSync(w.root, { recursive: true });
 });
 

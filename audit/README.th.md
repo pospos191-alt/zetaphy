@@ -31,7 +31,7 @@ fuzzing, mutation testing และการตรวจ dependency แล้ว
 
 ## ตรวจอะไรบ้าง
 
-ดู [`scope.json`](scope.json): Solidity ใน `zetaphy-network/contracts`, `zetaphy-dex/contracts` (รวม `dlmm/`) และ `zetaphy-nft/contracts`
+ดู [`scope.json`](scope.json): Solidity ใน `zetaphy-network/contracts`, `zetaphy-dex/contracts` (รวม `dlmm/`), `zetaphy-nft/contracts` และ `zetaphy-create/contracts` (SafeToken และระบบแจกเหรียญ ส่วน `portable/` เป็นโปรเจกต์ที่สองที่ build แบบ `paris` ตาม build ของมัน)
 คอมไพล์ด้วย solc 0.8.26 และค่าเดียวกับ build ของแต่ละโปรเจกต์ ไฟล์ทดสอบ, mock, เหรียญ faucet ของ testnet และสัญญาที่ตั้งใจให้มีช่องโหว่
 (สำหรับ bug bounty) ถูกตัดออกพร้อมเหตุผล ส่วนโค้ดเชน: patch ใน `zetaphy-chain/setup-node.sh` ถูกนำไปลงบน Cosmos EVM เวอร์ชันที่ปักไว้
 แบบเดียวกับ CI และเซิร์ฟเวอร์ แล้วรายงานเฉพาะบรรทัดที่ **patch ของเราเพิ่มเข้าไป**

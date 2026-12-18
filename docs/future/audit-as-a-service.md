@@ -199,6 +199,98 @@ file paths. It needs **none** of ZETAPHY's secrets and none of yours; triage dec
 `audit/triage.yml` (same format as ours). Pin a full commit sha, never a branch. The automated tier only finds
 what tools find: it is never a certificate.
 
+**How to fix (`audit/lib/remediation.js`).** Every open Critical/High finding in `REPORT.md` has a "how to fix"
+line, the report ends its findings with a "How to fix" section (one entry per rule with an open Medium-or-higher
+finding, with a code example where one helps), the Thai summary gives the same advice in Thai, and the SARIF rules
+carry it as `help`, so GitHub code scanning shows the fix next to each alert. About 40 Slither / Aderyn / SMTChecker
+rules have an entry, and dependency findings (npm audit, OSV, govulncheck) share one: move to the fixed version.
+It is advice for a person, never an automatic change: the code is not modified, and a tool finding can be a
+false positive.
+
+**Neuro fix proposals (`audit/tools/neuro-fix.js`).** After the report, the action writes `fixes.patch` (a unified
+diff, applied with `git apply fixes.patch` from the project root), `FIXES.md` and `fixes.json`. Your code is never
+changed, committed or pushed: the edits are made on a copy.
+
+- **Rule-based** (input `neuro-fix: rules`, the default), no import needed (small helpers are added to the contract):
+  - reentrancy: a `neuroNonReentrant` guard on every state-changing external/public function of the contract
+    (it adds one storage slot: check the layout of an upgradeable contract);
+  - an ignored ERC-20 `transfer`/`transferFrom` result: a helper that reverts on `false`, on a non-contract, and accepts
+    tokens that return nothing;
+  - unsafe downcasts `uintN(x)`: a helper that reverts when the value does not fit;
+  - ETH sent to a caller-chosen address with no access check, in a contract that has an owner: `require(msg.sender == owner)`;
+  - `transferFrom(<parameter>, …)` (also the "with permit" variant): the tokens are taken from `msg.sender`;
+  - an init function anyone can call again: it runs only once;
+  - a low-level `call` / `send` whose result is dropped: the result is required;
+  - an address parameter stored without a zero check: `require(x != address(0))`;
+  - `selfdestruct` or a caller-chosen `delegatecall` with no access check, in a contract with an owner: owner only;
+  - an ignored `approve` result: a safe-approve helper (works with tokens whose `approve` returns nothing);
+  - an uninitialized local: its zero start value written out (no change in behaviour);
+  - `address(this).balance == X` / `balanceOf(address(this)) == X`: "at least" (`>=`), since anyone can add to it;
+  - a contract that takes ETH and can never send it, with an owner: an owner-only `neuroWithdrawEther`;
+  - `x == y;` as a statement: `x = y;`;
+  - `^` between two numbers becomes `**`, `abi.encodePacked` inside a hash becomes `abi.encode`, `tx.origin` in a check
+    becomes `msg.sender`, `a / b * c` becomes `a * c / b`.
+- **Benchmark** (`audit/bench/fix/cases.js`, run by `zetaphy-create/scripts/fix-bench.js` and its test): each case is a
+  contract with an exploitable weakness, an attack and a normal-use check, run on a local EVM before and after the fix.
+  A case counts as fixed only when the patched code compiles, the attack fails and normal use still works. Three sets:
+  - base (12 cases) and held-out variants (7): rule-based mode, 18 Dec 2026: 12/12 and 6/7 (the seventh has no owner
+    to restrict to, so no rule applies and none is proposed, which is the right answer);
+  - incidents (7): simplified recreations of the weakness behind public hacks (The DAO 2016, Parity multisig 2017,
+    Lendf.me/imBTC 2020, Force DAO 2021, Grim Finance 2021, Multichain/AnySwap 2022, Fei/Rari Fuse 2022), written for
+    the benchmark, not the original code. Scored before any rule was changed for them: **5/7**. Two rules were then
+    added (an init function that runs only once; the "with permit" variant of a caller-chosen `from`): **7/7**.
+  - wave 2 (5 cases) and its held-out set (5): five more rule families (a dropped low-level call / `send` result,
+    a missing zero-address check, an unprotected `selfdestruct`, a caller-chosen `delegatecall`). Both sets were
+    written before the rules; the held-out set was run once, after the rules were done, with no change after:
+    **5/5** and **4/5** (the fifth has no owner to restrict to, and nothing is proposed, as intended).
+  - wave 3 (5) and its held-out set (5): the rule families most frequent in this repository's own audit report
+    that had no fix (an ignored `approve` result, uninitialized locals, a strict `==` on a balance, ETH that can never
+    leave, `==` written for `=`). Same protocol (cases first, held-out run once): **5/5** and **5/5**.
+  - In total 44/46 fixed, 0 fixes that broke working code; the two not fixed are the cases where no safe
+    mechanical fix exists and the right answer is no proposal.
+  - **Reported the way slither reports** (`--slither-lines`): slither puts most findings at the function's first
+    line, with the statement only in the finding's text. The benchmark marked the exact line, which flattered the
+    line-level rules: in this mode they scored **19/46** before Neuro learned to find the statement inside the
+    function (by the finding's text, or as the only line that fits; when several fit, nothing is changed). After:
+    **44/46**. Both modes run in the tests.
+- **On real findings** (this repository's own report, 18 Dec 2026, 678 Medium+ rows): a rule-based proposal exists
+  for 29% of the open rows (101 of 352). Most of the rest are detector noise that needs no change (a `== 0` flagged as
+  a strict equality, an ignored return of a pure math function) or a judgement call: that is the share Neuro AI is
+  for. Proposals also appear on 97 of the 320 rows the owner marked false-positive: a proposal is not a verdict.
+  Said plainly: the cases were written by the same author as the rules, the sets are small, and real projects are
+  messier. Two scores were raised after the cases were seen (one held-out case, two incident rules); both numbers are
+  given above.
+- **More than one round**: with `verify-command` (or the automatic `forge build`), a change that makes the build or
+  the tests fail is dropped instead of shipped; with Neuro AI the model is asked again with the error, up to 3 answers
+  per finding (`--rounds`). An answer that breaks the output rules (not JSON, outside the lines it may change) is asked
+  for again the same way. "Not fixable" from the model is accepted, not argued with.
+- **Neuro AI score**: measured by the manual workflow `neuro-fix-bench` (Actions -> neuro-fix-bench -> Run workflow)
+  with the repository secret `NEURO_AI_KEY`; `ai-only` sends every case to the model with no rules. Not measured yet:
+  it needs the owner's key.
+- **Neuro AI** (`neuro-fix: ai`, composite action only): for the other open Medium-or-higher findings, the Neuro AI
+  analyst's model proposes a replacement for at most 25 lines on each side of the flagged line. It is your own model:
+  set `NEURO_AI_PROVIDER` (anthropic, openai or ollama) and `NEURO_AI_KEY` (a secret of your repository) in the step's
+  `env`; those lines go to that provider and nowhere else. The answer is checked (inside the window, includes the
+  flagged line, at most 120 lines, not a copy of the code) and always marked "model proposal, unverified". The
+  reusable workflow takes no secrets, so it offers the rule-based mode only.
+- **Re-check** (`neuro-fix-recheck`, on by default): the static analysis runs again on a copy with `fixes.patch`
+  applied. For each proposal `FIXES.md` says whether the finding is gone from the changed lines, still reported, or
+  whether the change brought a new Medium-or-higher finding (then: do not apply that change as it is).
+- Neuro AI is asked about up to `neuro-ai-max` findings per run (default 50), every open Medium-or-higher one.
+- **`verify-command`** (e.g. `forge build && forge test`) runs on the patched copy; `FIXES.md` says whether it passed.
+  Without one, a Foundry project (`foundry.toml`) is at least built with `forge build`.
+
+```yaml
+      - uses: pospos191-alt/zetaphy/.github/actions/zetaphy-audit@<full commit sha>
+        env:
+          NEURO_AI_PROVIDER: anthropic
+          NEURO_AI_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          path: contracts
+          neuro-fix: ai
+          verify-command: forge build && forge test
+```
+
 ## 7. What was tested, and how
 
 - Intake per chain type against fixtures that copy the public APIs' shapes (no network in tests): every EVM chain

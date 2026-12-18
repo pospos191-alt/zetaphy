@@ -1,0 +1,114 @@
+# Long fuzzing of the chain's own Go code: every Fuzz target in zetaphy-chain/fork-tests (ML-DSA-44 keys, the ML-DSA
+# precompile, MsgEVMCall decoding, rpc-guard on CometBFT bodies and websocket frames), on the pinned Cosmos EVM source
+# with the ZETAPHY patches applied exactly as on the servers (setup-node.sh --patch-source).
+#
+# security.yml runs some targets for 20-30 s on each chain change; this runs all of them (audit/tools/go-fuzz.js finds
+# them, so a new target needs no edit here) for 10 minutes each, weekly. A crash: the job fails, the failing input is
+# in the artifact (crashers/<Target>/), and an issue titled "Chain fuzzing found a crash" is opened or updated; a later
+# clean run comments and closes it. Fuzzing finds what it reaches in the time given; a clean run proves nothing.
+#
+# Free: one GitHub-hosted run a week, ~1 h (build + 5 x 10 min). A pull request that changes this file or the runner
+# runs it for 15 s per target, to check the plumbing.
+
+name: chain-fuzz
+
+on:
+  schedule:
+    - cron: '41 3 * * 3' # Wednesdays 03:41 UTC
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: 'time per target (Go -fuzztime, e.g. 10m, 30m, 1h)'
+        default: '10m'
+  pull_request:
+    paths:
+      - '.github/workflows/chain-fuzz.yml'
+      - 'audit/tools/go-fuzz.js'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chain-fuzz-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fuzz:
+    name: chain fuzzing (all Fuzz targets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SRC: ${{ github.workspace }}/../cosmos-evm
+      FUZZTIME: ${{ github.event_name == 'pull_request' && '15s' || (inputs.fuzztime || '10m') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go (the version setup-node.sh pins)
+        uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00 # v6.0.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+
+      - name: Pinned Cosmos EVM source + the ZETAPHY patches (as on the server)
+        run: |
+          tag=$(sed -n 's/^COSMOS_EVM_TAG="\(.*\)"/\1/p' zetaphy-chain/setup-node.sh)
+          commit=$(sed -n 's/^COSMOS_EVM_COMMIT="\(.*\)"/\1/p' zetaphy-chain/setup-node.sh)
+          git clone -q --depth 1 --branch "$tag" https://github.com/cosmos/evm.git "$SRC"
+          [ "$(git -C "$SRC" rev-parse HEAD)" = "$commit" ]
+          bash zetaphy-chain/setup-node.sh --patch-source "$SRC"
+          cp -r zetaphy-chain/fork-tests/. "$SRC/"
+
+      - name: The runner's own tests
+        run: node --test audit/test/go-fuzz.test.js
+
+      - name: Fuzz every target (${{ env.FUZZTIME }} each)
+        id: fuzz
+        run: |
+          set +e
+          node audit/tools/go-fuzz.js --src "$SRC" --time "$FUZZTIME" --out "$RUNNER_TEMP/fuzz"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/fuzz/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: chain-fuzz-${{ github.run_id }}
+          path: ${{ runner.temp }}/fuzz
+          retention-days: 30
+
+      - name: Open, update or close the issue (scheduled and manual runs)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CODE: ${{ steps.fuzz.outputs.code }}
+        run: |
+          title="Chain fuzzing found a crash"
+          num=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null) | select(.title == \"$title\")][0].number // empty")
+          printf '\n\nRun (the failing inputs are in its artifact): %s\n' "$RUN_URL" >> "$RUNNER_TEMP/fuzz/summary.md"
+          if [ "$CODE" != "0" ]; then
+            if [ -n "$num" ]; then
+              gh api -X PATCH "repos/$REPO/issues/$num" -F "body=@$RUNNER_TEMP/fuzz/summary.md" > /dev/null
+              echo "updated issue #$num"
+            else
+              gh api -X POST "repos/$REPO/issues" -f "title=$title" -F "body=@$RUNNER_TEMP/fuzz/summary.md" --jq '"opened issue #\(.number)"'
+            fi
+          elif [ -n "$num" ]; then
+            gh api -X POST "repos/$REPO/issues/$num/comments" -f "body=This week's fuzzing found no crash ($RUN_URL). Closing; a new crash opens a new issue." > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$num" -f state=closed > /dev/null
+            echo "closed issue #$num"
+          else
+            echo "no crash"
+          fi
+
+      - name: Fail the job on a crash
+        if: steps.fuzz.outputs.code != '0'
+        run: exit 1

@@ -81,7 +81,29 @@ html.hub-embed .hub-tip {
 
 /* swap-any.html and p2p.html as modes of the Swap tab, offline-transfers.html of the Offline tab, saphan-bridge.html of the Saphan tab: the hub has the title,
    the language and the mode's name */
-html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"], [data-app="social"]) :is(h1, #lang, main > p:last-child) { display: none !important; }
+html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"], [data-app="social"], [data-app="drop"]) :is(h1, #lang, main > p:last-child) { display: none !important; }
 html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"], [data-app="social"]) main { padding-top: 12px !important; }
 html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) :is(section, .risk) { background: var(--hub-card) !important; border-color: var(--hub-line) !important; }
 html.hub-embed:is([data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) :is(button, .btn) { --btn: var(--hub-accent); border-radius: 21px !important; }
+
+/* Inside the hub every app uses the whole width of the tab (no centred column with empty sides). On a wide screen
+   the one-column apps lay their cards side by side, so a tab fits on one screen instead of a long scroll; their
+   title, notes and warnings stay full width above the cards. On a phone nothing changes. */
+html.hub-embed[data-app] :is(main, main.wide, .footer, footer, .banner, .hdr-row, .search, .lc-main) { max-width: none !important; }
+html.hub-embed[data-app="swap"] main:not(.wide) { max-width: 560px !important; } /* the swap box itself: a box, not a strip */
+@media (min-width: 1000px) {
+  html.hub-embed:is([data-app="wallet"], [data-app="drop"], [data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) main {
+    display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); column-gap: 16px; align-items: start; padding-inline: 16px !important;
+  }
+  /* wrappers that only group cards: their cards join the grid */
+  html.hub-embed[data-app="drop"] main > div[id^="p-"]:not([hidden]),
+  html.hub-embed[data-app="offline-transfers"] #app:not([hidden]) { display: contents; }
+  /* everything that is not a card spans the row */
+  html.hub-embed:is([data-app="wallet"], [data-app="drop"], [data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) main > :not(section, div[id^="p-"], #app),
+  html.hub-embed[data-app="drop"] main > div[id^="p-"] > :not(section),
+  html.hub-embed[data-app="offline-transfers"] #app > :not(section) { grid-column: 1 / -1; }
+  html.hub-embed:is([data-app="wallet"], [data-app="drop"], [data-app="swap-any"], [data-app="p2p"], [data-app="offline-transfers"], [data-app="saphan-bridge"]) main section { margin-block: 0 16px !important; min-width: 0; }
+}
+/* the post studio: its cards reach the bottom of the tab */
+html.hub-embed[data-app="social"] main { min-height: 100vh; }
+html.hub-embed[data-app="social"] main > .view:not([hidden]) { flex: 1 1 auto; }

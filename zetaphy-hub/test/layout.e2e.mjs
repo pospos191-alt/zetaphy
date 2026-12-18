@@ -61,8 +61,9 @@ const noSideScroll = (frame) => frame.evaluate(() => document.documentElement.sc
  * its links or tabs do not overlap each other.
  */
 async function checkSticky(frame, headerSel, linkSel, what) {
-  // enough content to scroll, whatever the mocked node gave the page
-  await frame.evaluate(() => { const d = document.createElement('div'); d.className = '__filler'; d.style.height = '3000px'; (document.querySelector('main') ?? document.body).append(d); window.scrollTo(0, 600); });
+  // enough content to scroll, whatever the mocked node gave the page; after <main>, not in it: an app redraws its <main>
+  // when its data arrives (the explorer: fill(main(), …)), which would drop the filler and leave nothing to scroll
+  await frame.evaluate(() => { const d = document.createElement('div'); d.className = '__filler'; d.style.height = '3000px'; const m = document.querySelector('main'); if (m) m.after(d); else document.body.append(d); window.scrollTo(0, 600); });
   await frame.waitForFunction(() => window.scrollY > 0);
   const r = await frame.evaluate(([hs, ls]) => {
     const hd = document.querySelector(hs);

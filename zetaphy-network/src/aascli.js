@@ -23,11 +23,17 @@ export const AAS_USAGE = `usage (TESTNET ONLY; docs/future/audit-as-a-service.md
   zetaphy aas pay --from <chain>                       how to pay from another chain
   zetaphy aas verify <chain> <address>                 VALID / EXPIRED / REVOKED / CODE CHANGED, reading ZETAPHY and that chain live
   zetaphy aas badge --summary <report.js --json file> --out badge.svg     the automated-only (SCANNED) badge
-  zetaphy aas registry --out <dir> [--rpc https://… --from-block N]       audit-registry.json + badges/ (the scheduled Action)`;
+  zetaphy aas registry --out <dir> [--mainnet] [--rpc https://… --from-block N]  audit-registry.json + badges/ (the scheduled Action: --mainnet)`;
 
 function deployed(opt) {
   const d = (() => { try { return JSON.parse(readFileSync(AUDIT_DEPLOY_FILE, 'utf8')); } catch { return null; } })();
   return { network: String(opt['audit-network'] ?? d?.contracts?.auditNetwork ?? ''), certificate: String(opt['audit-certificate'] ?? d?.contracts?.auditCertificate ?? ''), block: Number(opt['from-block'] ?? d?.block ?? 0) };
+}
+/** The audit network's addresses on mainnet (the launch record; no deploy block is recorded, so the scan starts at 0). */
+export const MAINNET_DEPLOY_FILE = new URL('../../zetaphy-launch/state/3659.contracts.json', import.meta.url);
+function mainnetDeployed(opt) {
+  const d = (() => { try { return JSON.parse(readFileSync(MAINNET_DEPLOY_FILE, 'utf8')); } catch { return null; } })();
+  return { network: String(opt['audit-network'] ?? d?.contracts?.auditNetwork ?? ''), certificate: String(opt['audit-certificate'] ?? d?.contracts?.auditCertificate ?? ''), block: Number(opt['from-block'] ?? 0) };
 }
 const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a);
 const fmt = (wei) => `${(Number(wei) / 1e18).toLocaleString('en', { maximumFractionDigits: 4 })} ZETAPHY`;
@@ -115,15 +121,17 @@ export async function aasCommand({ cmd, rest, opt, write, s, connect, connectRpc
     return 0;
   }
   if (cmd === 'registry') {
-    const C = deployed(opt);
+    // --mainnet: the audit network on ZETAPHY mainnet (chain 3659; its addresses in zetaphy-launch/state/3659.contracts.json).
+    // The scheduled Action uses it: the testnet (77390) was shut down on 2026-11-14.
+    const C = opt.mainnet ? mainnetDeployed(opt) : deployed(opt);
     const dir = resolve(String(opt.out ?? 'registry'));
     mkdirSync(join(dir, 'badges'), { recursive: true });
     if (!isAddr(C.certificate) || !isAddr(C.network)) {
       writeFileSync(join(dir, 'audit-registry.json'), `${JSON.stringify(aas.cleanRegistry({ entries: [], generatedAt: new Date(now() * 1000).toISOString() }), null, 1)}\n`);
-      write('the audit network is not deployed on the testnet yet: an empty registry was written');
+      write(`the audit network is not deployed on the ${opt.mainnet ? 'mainnet' : 'testnet'} yet: an empty registry was written`);
       return 0;
     }
-    const rpc = jsonRpc([String(opt.rpc ?? aas.ZETAPHY_RPC)], { fetchImpl, chainId: aas.ZETAPHY_CHAIN_ID });
+    const rpc = jsonRpc([String(opt.rpc ?? aas.ZETAPHY_RPC)], { fetchImpl, chainId: opt.mainnet ? aas.ZETAPHY_MAINNET_CHAIN_ID : aas.ZETAPHY_CHAIN_ID });
     const { registry, badges } = await buildRegistry({ rpc, certificate: C.certificate, network: C.network, fromBlock: C.block, now: now() });
     writeFileSync(join(dir, 'audit-registry.json'), `${JSON.stringify(registry, null, 1)}\n`);
     for (const [f, svg] of Object.entries(badges)) writeFileSync(join(dir, 'badges', f), svg);

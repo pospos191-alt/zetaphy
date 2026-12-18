@@ -37,8 +37,9 @@ runs the chain's Go tests, fuzzing and gosec on every chain change, and cargo au
 ## What is audited
 
 [`scope.json`](scope.json) lists it: the Solidity in `zetaphy-network/contracts`,
-`zetaphy-dex/contracts` (incl. `dlmm/`) and `zetaphy-nft/contracts`, compiled with
-the same solc 0.8.26 and settings as the projects' own builds. Test helpers, mocks,
+`zetaphy-dex/contracts` (incl. `dlmm/`), `zetaphy-nft/contracts` and `zetaphy-create/contracts`
+(SafeToken and the airdrop service; its `portable/` contracts as a second project built for
+`paris`, as its build does), compiled with the same solc 0.8.26 and settings as the projects' own builds. Test helpers, mocks,
 testnet faucet tokens and the deliberately vulnerable bug-bounty demo are excluded,
 each with its reason (they are still compiled; their findings are not reported).
 The "core" list names the money-holding contracts for the SMTChecker and mutation

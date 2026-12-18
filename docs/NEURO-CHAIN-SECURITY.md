@@ -11,6 +11,7 @@ self-check of ZETAPHY.
 | 1 | Node software versions matched with published advisories (OSV.dev), every chain | `src/chainsec.js`, daily scan + live scan | **built** |
 | 2 | Risks visible from outside: risky RPC namespaces, node-held accounts, Nakamoto coefficient, stalled chain | `src/chainsec.js`, `src/chainscan.js` | **built** |
 | 3 | ZETAPHY only: every lockfile + the running node's whole Go dependency list + public node settings, daily, with an issue | `scripts/zetaphy-selfscan.js`, `.github/workflows/zetaphy-security-daily.yml` | **built** |
+| 4 | ZETAPHY only: finding **new** bugs in our own code (invariants, fuzzing) and checking our contracts' invariants on the live chains every day | see Part 4 | **built** (2026-12-17) |
 | — | Bridge and core contracts of other chains through Neuro's contract checker | — | not built: the registries do not list bridge addresses, and a hand-made list would be guesswork |
 
 ## Scope: what Neuro does and does not do
@@ -94,12 +95,42 @@ So:
 It complements, and does not replace, the weekly deep tier of `audit.yml` (npm audit, OSV-Scanner, govulncheck,
 Slither and more) and Dependabot.
 
+## Part 4: finding new bugs in ZETAPHY's own code
+
+Parts 1 to 3 only find problems someone has already published. Owner request of 2026-12-17: also find new ones.
+Four additions, all on ZETAPHY's own code (never another chain's):
+
+| # | What | Where | When |
+|---|---|---|---|
+| 1 | The airdrop service, safe-token factory and Multisend (`zetaphy-create`) join the audit pipeline (Slither, Aderyn, Semgrep, SMTChecker, mutation) and get Foundry invariant suites: no list entry paid twice or wrongly, never more than the list, solvent until swept, every coin accounted for, supply equals the books, Multisend holds nothing, allowances spent exactly, a re-entering token cannot corrupt the factory | `audit/scope.json`, `zetaphy-create/audit/invariants/*.t.sol` | every PR that touches them; deep tier (1000 runs x depth 100) on Sundays |
+| 2 | Long Go fuzzing of the patched chain: every `Fuzz*` target in the fork (ML-DSA verify and its precompile, the EVM-call decoder, the RPC guard's CometBFT and WebSocket parsers), found automatically, 10 minutes each | `audit/tools/go-fuzz.js`, `.github/workflows/chain-fuzz.yml` | Wednesdays 03:41 UTC, and Run workflow |
+| 3 | Seeded fuzzing of the JavaScript parsers that read untrusted input: Neuro's bytecode scanner, ABI and log decoders, bech32; the hub's airdrop list, list file, Merkle proofs, amounts, checksums, wallet-finder CSV/SQL/bech32, contract return data, campaign links. Several are checked against ethers or against a second implementation | `zetaphy-neuro/test/fuzz.test.js`, `zetaphy-hub/test/fuzz.test.mjs` | every test run; longer with `FUZZ_ITERS=20000` |
+| 4 | On-chain invariants of our deployed contracts on every chain they are on: recorded code hash, every campaign is the factory's own, pays at most its list, an aborted one paid no one, an open one holds what it still owes; Multisend holds no coin; every safe token is the factory's, has no owner and a supply within the cap | `zetaphy-neuro/scripts/onchain-invariants.js` (inside Part 3) | daily, with the Part 3 issue |
+
+**What a finding does.** Item 1: a new High or Critical fails the PR's audit gate until fixed or triaged by the owner.
+Item 2: a crash opens (or updates) the issue "Chain fuzzing found a crash", with the crashing input as an artifact.
+Item 3: the test fails and prints the `FUZZ_SEED` and iteration that replay it. Item 4: a broken rule rated high
+raises the daily issue; one rated medium (a token campaign whose token's own balance changed, coin forced onto
+Multisend) is listed without raising it.
+
+**Found so far (2026-12-17), all fixed in the same change:**
+- Neuro's receipt-log reader read an address from a malformed topic (a non-hex character) instead of skipping the
+  log (`zetaphy-neuro/src/tx.js`). Now any log whose topics are not 32-byte words is skipped.
+- The hub's list-file reader accepted an index with a leading zero (`00`) although its own rule is "exactly the form
+  the page writes" (`zetaphy-hub/airdrop-service-core.js`). It led to the same tree, so no claim was at risk; now
+  refused.
+- The static analysers raised four Highs on the portable airdrop contracts. Read one by one, all four are false
+  positives (reasons in `audit/review-notes.md`); they need the owner's triage entries, since the deployed contracts
+  cannot change without a new deployment.
+
 ## Honest limits
 
 - **"Nothing found" is not "safe".** Only published advisories are known; a problem no one has reported is invisible.
 - Many endpoints hide their version, or sit behind a load balancer that answers for several nodes.
 - A fork may have fixed a published problem, or added one; neither can be seen from outside.
 - This is not an audit, and the page says so on every chain.
+- Fuzzing and invariants find the bugs their properties describe, within the time they run; they do not prove the
+  absence of others, and they are no substitute for an external audit.
 - ZETAPHY itself runs one validator and has had no external audit. Wherever its validator set is read, it is rated
   like any other chain (one validator = high).
 
@@ -115,5 +146,9 @@ self-check.
 - `zetaphy-neuro/scripts/build-chains.js`: adds `sec` to each chain and `advisories` to `chains.json`.
 - `zetaphy-neuro/web/chains.*`: the Security part of each chain card, the security filter, 9 languages.
 - `zetaphy-neuro/scripts/zetaphy-selfscan.js`, `.github/workflows/zetaphy-security-daily.yml`: part 3.
+- Part 4: `zetaphy-create/audit/invariants/`, `zetaphy-create/foundry.toml`, `audit/scope.json`,
+  `audit/tools/go-fuzz.js` (+ `audit/test/go-fuzz.test.js`), `.github/workflows/chain-fuzz.yml`,
+  `zetaphy-neuro/test/fuzz.test.js`, `zetaphy-hub/test/fuzz.test.mjs`, `zetaphy-neuro/scripts/onchain-invariants.js`
+  (+ `test/invariants.test.js`).
 - Tests: `test/chainsec.test.js`, `test/selfscan.test.js`, `test/chainscan.test.js`, `test/chains.e2e.js` (stand-in
   nodes and a stand-in OSV, no network).
