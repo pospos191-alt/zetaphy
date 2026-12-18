@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { collect } from '../report.js';
 import { rank } from '../lib/findings.js';
-import { ruleFix, aiPrompt, checkAiAnswer, applyEdits, AI_SCHEMA } from '../lib/autofix.js';
+import { ruleFix, structuralFix, aiPrompt, checkAiAnswer, applyEdits, AI_SCHEMA } from '../lib/autofix.js';
 
 const HERE = dirname(new URL(import.meta.url).pathname);
 const SOURCE_EXT = /\.(sol|vy)$/;
@@ -54,12 +54,25 @@ export async function propose(findings, target, { complete = null, maxAi = 50, l
     if (!files.has(file)) files.set(file, readFileSync(resolve(target, file), 'utf8').split('\n'));
     return files.get(file);
   };
-  const edits = []; const notes = [];
+  const edits = []; const notes = []; const aliases = [];
+  const helpers = new Map(); // file|at|key -> helper: each contract gets a helper once
+  const seen = new Map();    // file|start|end|text -> edit: the same change asked for by two findings is made once
+  const add = (e) => {
+    const k = `${e.file}|${e.startLine}|${e.endLine}|${e.newText}`;
+    if (seen.has(k)) { aliases.push({ ...e, aliasOf: seen.get(k) }); return; }
+    seen.set(k, e); edits.push(e);
+  };
   let aiCalls = 0;
   for (const f of findings) {
     const lines = read(f.file);
     const r = ruleFix(f, lines);
-    if (r) { edits.push(r); continue; }
+    if (r) { add(r); continue; }
+    const st = structuralFix(f, lines);
+    if (st) {
+      st.edits.forEach(add);
+      for (const h of st.helpers) { const k = `${h.file}|${h.at}|${h.key}`; if (!helpers.has(k)) helpers.set(k, { ...h, findingId: f.id }); }
+      continue;
+    }
     if (!complete) { notes.push({ findingId: f.id, why: 'no rule-based fix; run with --ai to ask Neuro AI' }); continue; }
     if (aiCalls >= maxAi) { notes.push({ findingId: f.id, why: `not asked: --max-ai ${maxAi} reached` }); continue; }
     aiCalls++;
@@ -74,6 +87,14 @@ export async function propose(findings, target, { complete = null, maxAi = 50, l
       log(`neuro-fix: ${f.id}: ${err?.message ?? err}`);
     }
   }
+  // helpers: one insertion per closing brace, before it (an edit that replaces no line: endLine = startLine - 1)
+  const inserts = new Map();
+  for (const h of helpers.values()) {
+    const k = `${h.file}|${h.at}`;
+    if (!inserts.has(k)) inserts.set(k, { file: h.file, startLine: h.at, endLine: h.at - 1, texts: [], source: 'rule', findingId: h.findingId, note: 'helper added by a rule-based fix', helper: true });
+    inserts.get(k).texts.push(h.text);
+  }
+  for (const i of inserts.values()) edits.push({ ...i, newText: ['', ...i.texts].join('\n') });
   const byFile = new Map();
   for (const e of edits) { if (!byFile.has(e.file)) byFile.set(e.file, []); byFile.get(e.file).push(e); }
   const changed = new Map(); const applied = [];
@@ -83,7 +104,34 @@ export async function propose(findings, target, { complete = null, maxAi = 50, l
     applied.push(...kept);
     for (const s of skipped) notes.push({ findingId: s.findingId, why: 'overlaps another fix in the same lines; run again after applying this patch' });
   }
-  return { original: files, changed, applied, notes, aiCalls };
+  // a finding whose change another finding already made: same place in the patched file
+  for (const a of aliases) {
+    const p = applied.find((x) => x === a.aliasOf || (x.file === a.file && x.startLine === a.startLine && x.newText === a.newText && !x.helper));
+    if (p) applied.push({ ...a, newStart: p.newStart, newEnd: p.newEnd, alias: true });
+  }
+  // per finding: where its line and its changes are in the patched file (for the re-check)
+  const keptByFile = new Map();
+  for (const e of applied) if (!e.alias) { if (!keptByFile.has(e.file)) keptByFile.set(e.file, []); keptByFile.get(e.file).push(e); }
+  const fixed = [];
+  for (const f of findings) {
+    const mine = applied.filter((e) => e.findingId === f.id && !e.helper);
+    if (!mine.length) continue;
+    fixed.push({ findingId: f.id, tool: f.tool, rule: String(f.rule ?? ''), severity: f.severity, file: f.file, line: f.line,
+      newLine: mapLine(keptByFile.get(f.file) ?? [], f.line), ranges: mine.map((e) => [e.newStart, e.newEnd]),
+      source: mine[0].source, note: mine[0].note ?? '' });
+  }
+  return { original: files, changed, applied, fixed, notes, aiCalls };
+}
+
+/** Line `L` of the original file in the patched one (the start of an edit when L was inside it). */
+export function mapLine(kept, L) {
+  let shift = 0;
+  for (const e of [...kept].sort((a, b) => a.startLine - b.startLine)) {
+    const n = e.newText.split('\n').length;
+    if (e.endLine < L) shift += n - (e.endLine - e.startLine + 1);
+    else if (e.startLine <= L) return e.newStart;
+  }
+  return L + shift;
 }
 
 /** Unified diff of every changed file, paths relative to the project root (git apply -p1). */
@@ -123,14 +171,15 @@ export function toMarkdown(res, findings, { verified = null, provider = null } =
   L.push('> Proposed changes for open findings. **Nothing was changed in your code.** Review each change, then apply',
     '> `fixes.patch` from the project root with `git apply fixes.patch`. A tool finding can be a false positive, and a',
     '> change marked "Neuro AI" is a model\'s proposal: read it as you would a stranger\'s pull request.', '');
-  const rules = res.applied.filter((e) => e.source === 'rule').length;
-  const ai = res.applied.filter((e) => e.source === 'neuro-ai').length;
-  L.push(`- Proposals: ${res.applied.length} (${rules} rule-based, ${ai} Neuro AI${provider ? ` via ${provider}` : ''}); no proposal: ${res.notes.length}.`);
+  const fx = res.fixed ?? [];
+  const rules = fx.filter((e) => e.source === 'rule').length;
+  const ai = fx.filter((e) => e.source === 'neuro-ai').length;
+  L.push(`- Findings with a proposed fix: ${fx.length} (${rules} rule-based, ${ai} Neuro AI${provider ? ` via ${provider}` : ''}); no proposal: ${res.notes.length}.`);
   L.push(`- Build and tests on the patched copy: ${verified == null ? 'not run (use --verify "<command>")' : verified.ok ? '**passed**' : `**FAILED** (exit ${verified.code})`}.`, '');
-  for (const e of res.applied) {
+  for (const e of res.applied.filter((x) => !x.alias)) {
     const f = byId.get(e.findingId);
     L.push(`## ${f ? `${f.tool}/${f.rule} (${f.severity})` : e.findingId} — \`${e.file}:${e.startLine}${e.endLine !== e.startLine ? `-${e.endLine}` : ''}\``, '');
-    L.push(`- source: ${e.source === 'rule' ? 'rule-based (mechanical, certain from the line)' : 'Neuro AI (model proposal, unverified)'}`);
+    L.push(`- source: ${e.helper ? 'helper added by a rule-based fix' : e.source === 'rule' ? 'rule-based (mechanical)' : 'Neuro AI (model proposal, unverified)'}`);
     if (e.note) L.push(`- why: ${e.note.replace(/[\r\n]+/g, ' ')}`);
     L.push(`- finding id: \`${e.findingId}\``, '', '```solidity', e.newText, '```', '');
   }
@@ -150,12 +199,14 @@ export function toMarkdown(res, findings, { verified = null, provider = null } =
  */
 export function recheck(proposals, after) {
   const open = after.filter((f) => f.status === 'open');
-  const on = (f, p) => f.file === p.file && Number.isInteger(f.line) && f.line >= p.newStart && f.line <= p.newEnd;
+  const near = (f, p) => f.file === p.file && Number.isInteger(f.line)
+    && (Math.abs(f.line - p.newLine) <= 2 || (p.ranges ?? []).some(([a, b]) => f.line >= a && f.line <= b));
+  const inRanges = (f, p) => f.file === p.file && Number.isInteger(f.line) && (p.ranges ?? []).some(([a, b]) => f.line >= a && f.line <= b);
   const out = { resolved: [], stillThere: [], introduced: [] };
   for (const p of proposals) {
-    const same = open.filter((f) => on(f, p) && f.tool === p.tool && String(f.rule) === p.rule);
-    (same.length ? out.stillThere : out.resolved).push({ findingId: p.findingId, source: p.source, file: p.file, line: p.newStart });
-    for (const f of open.filter((x) => on(x, p) && !(x.tool === p.tool && String(x.rule) === p.rule) && rank(x.severity) <= rank('medium'))) {
+    const same = open.filter((f) => near(f, p) && f.tool === p.tool && String(f.rule) === p.rule);
+    (same.length ? out.stillThere : out.resolved).push({ findingId: p.findingId, source: p.source, file: p.file, line: p.newLine });
+    for (const f of open.filter((x) => inRanges(x, p) && !(x.tool === p.tool && String(x.rule) === p.rule) && rank(x.severity) <= rank('medium'))) {
       out.introduced.push({ findingId: p.findingId, newFinding: `${f.tool}/${f.rule} (${f.severity}) at ${f.file}:${f.line}: ${String(f.title ?? '').slice(0, 160)}` });
     }
   }
@@ -214,15 +265,11 @@ async function main(argv) {
   writeFileSync(join(out, 'fixes.patch'), patch);
   writeFileSync(join(out, 'FIXES.md'), toMarkdown(res, r.findings, { verified, provider: ai?.provider }));
   writeFileSync(join(out, 'fixes.json'), JSON.stringify({
-    proposals: res.applied.map((e) => {
-      const f = r.findings.find((x) => x.id === e.findingId);
-      return { findingId: e.findingId, tool: f?.tool ?? '', rule: String(f?.rule ?? ''), severity: f?.severity ?? '', file: e.file,
-        startLine: e.startLine, endLine: e.endLine, newStart: e.newStart, newEnd: e.newEnd, source: e.source, note: e.note ?? '' };
-    }),
+    proposals: res.fixed,
     noProposal: res.notes, aiCalls: res.aiCalls,
     verified: verified ? { ok: verified.ok, code: verified.code } : null,
   }, null, 1));
-  console.log(`neuro-fix: ${res.applied.length} proposal(s), ${res.notes.length} without; patch ${patch ? join(out, 'fixes.patch') : 'empty'}${verified ? `; build/test ${verified.ok ? 'passed' : 'FAILED'}` : ''}`);
+  console.log(`neuro-fix: ${res.fixed.length} proposal(s), ${res.notes.length} without; patch ${patch ? join(out, 'fixes.patch') : 'empty'}${verified ? `; build/test ${verified.ok ? 'passed' : 'FAILED'}` : ''}`);
   if (verified && !verified.ok) process.exitCode = 1;
 }
 

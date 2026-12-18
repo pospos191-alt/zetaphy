@@ -159,7 +159,7 @@ test('re-check: positions after edits; resolved, still reported, and a new findi
     { startLine: 1, endLine: 1, newText: 'A1\nA2\nA3' }, { startLine: 4, endLine: 5, newText: 'DE' },
   ]);
   assert.deepEqual(kept.map((e) => [e.newStart, e.newEnd]), [[1, 3], [6, 6]], 'the second edit moved down by two lines');
-  const P = (id, tool, rule, newStart, newEnd, source = 'neuro-ai') => ({ findingId: id, tool, rule, file: 'c/T.sol', newStart, newEnd, source });
+  const P = (id, tool, rule, newStart, newEnd, source = 'neuro-ai') => ({ findingId: id, tool, rule, file: 'c/T.sol', newLine: newStart, ranges: [[newStart, newEnd]], source });
   const proposals = [P('p1', 'slither', 'incorrect-exp', 4, 4, 'rule'), P('p2', 'slither', 'arbitrary-send-eth', 10, 11), P('p3', 'slither', 'tx-origin', 20, 20)];
   const after = [
     { tool: 'slither', rule: 'arbitrary-send-eth', severity: 'high', file: 'c/T.sol', line: 11, status: 'open', title: 'still sends' },
@@ -174,4 +174,21 @@ test('re-check: positions after edits; resolved, still reported, and a new findi
   assert.match(rc.introduced[0].newFinding, /reentrancy-eth \(high\) at c\/T\.sol:20/);
   const md = recheckMarkdown(rc);
   assert.match(md, /Resolved .*\*\*2\*\*/); assert.match(md, /do not apply those changes as they are/);
+});
+
+test('structural rules stay away from code they cannot fix safely', async () => {
+  const { structuralFix } = await import('../lib/autofix.js');
+  const F2 = (rule, line, tool = 'slither') => ({ id: rule, tool, rule, severity: 'high', file: 'x.sol', line, status: 'open' });
+  const lib = ['library L {', '  function f(address t) internal {', '    IERC20(t).transfer(msg.sender, 1);', '  }', '}'];
+  assert.equal(structuralFix(F2('unchecked-transfer', 3), lib), null, 'not inside a library');
+  const viewFn = ['contract C {', '  function f() external view returns (uint) {', '    return a.b(); ', '  }', '}'];
+  assert.equal(structuralFix(F2('reentrancy-eth', 3), viewFn), null, 'no guard on a view function');
+  const guarded = ['contract C {', '  address owner;', '  function pay(address payable to) external {', '    require(msg.sender == owner);', '    to.transfer(1);', '  }', '}'];
+  assert.equal(structuralFix(F2('arbitrary-send-eth', 5), guarded), null, 'already restricted');
+  const used = ['contract C {', '  function f(IERC20 t) external {', '    bool ok = t.transfer(msg.sender, 1);', '  }', '}'];
+  assert.equal(structuralFix(F2('unchecked-transfer', 3), used), null, 'the result is used');
+  const addr = ['contract C {', '  function f(uint256 a) external pure returns (address) {', '    return address(uint160(a));', '  }', '}'];
+  assert.equal(structuralFix(F2('unsafe-casting', 3, 'aderyn'), addr), null, 'uint160 is an address conversion');
+  const fromSelf = ['contract C {', '  function f(IERC20 t, uint256 a) external {', '    t.transferFrom(msg.sender, address(this), a);', '  }', '}'];
+  assert.equal(structuralFix(F2('arbitrary-send-erc20', 3), fromSelf), null, 'from is already the caller');
 });

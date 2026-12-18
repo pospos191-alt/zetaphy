@@ -211,9 +211,23 @@ false positive.
 diff, applied with `git apply fixes.patch` from the project root), `FIXES.md` and `fixes.json`. Your code is never
 changed, committed or pushed: the edits are made on a copy.
 
-- **Rule-based** (input `neuro-fix: rules`, the default): mechanical fixes that are certain from the flagged line:
-  `^` between two numbers becomes `**`, `abi.encodePacked` inside `keccak256`/`sha256` becomes `abi.encode`,
-  `tx.origin` compared in a `require`/`if` becomes `msg.sender`.
+- **Rule-based** (input `neuro-fix: rules`, the default), no import needed (small helpers are added to the contract):
+  - reentrancy: a `neuroNonReentrant` guard on every state-changing external/public function of the contract
+    (it adds one storage slot: check the layout of an upgradeable contract);
+  - an ignored ERC-20 `transfer`/`transferFrom` result: a helper that reverts on `false`, on a non-contract, and accepts
+    tokens that return nothing;
+  - unsafe downcasts `uintN(x)`: a helper that reverts when the value does not fit;
+  - ETH sent to a caller-chosen address with no access check, in a contract that has an owner: `require(msg.sender == owner)`;
+  - `transferFrom(<parameter>, …)`: the tokens are taken from `msg.sender`;
+  - `^` between two numbers becomes `**`, `abi.encodePacked` inside a hash becomes `abi.encode`, `tx.origin` in a check
+    becomes `msg.sender`, `a / b * c` becomes `a * c / b`.
+- **Benchmark** (`audit/bench/fix/cases.js`, run by `zetaphy-create/scripts/fix-bench.js` and its test): each case is a
+  contract with an exploitable weakness, an attack and a normal-use check, run on a local EVM before and after the fix.
+  A case counts as fixed only when the patched code compiles, the attack fails and normal use still works. Rule-based
+  mode, 18 Dec 2026: base set 12/12, held-out variants 6/7 (the seventh has no owner to restrict to, so no rule
+  applies), 0 fixes that broke working code. Said plainly: the cases were written by the same author as the rules (one
+  held-out case was fixed after it was seen: an inherited `owner()`), the set is small, and real projects are messier.
+  Neuro AI mode is measured by the same script with `--ai` and a model key; it has not been measured yet.
 - **Neuro AI** (`neuro-fix: ai`, composite action only): for the other open Medium-or-higher findings, the Neuro AI
   analyst's model proposes a replacement for at most 25 lines on each side of the flagged line. It is your own model:
   set `NEURO_AI_PROVIDER` (anthropic, openai or ollama) and `NEURO_AI_KEY` (a secret of your repository) in the step's
@@ -225,6 +239,7 @@ changed, committed or pushed: the edits are made on a copy.
   whether the change brought a new Medium-or-higher finding (then: do not apply that change as it is).
 - Neuro AI is asked about up to `neuro-ai-max` findings per run (default 50), every open Medium-or-higher one.
 - **`verify-command`** (e.g. `forge build && forge test`) runs on the patched copy; `FIXES.md` says whether it passed.
+  Without one, a Foundry project (`foundry.toml`) is at least built with `forge build`.
 
 ```yaml
       - uses: pospos191-alt/zetaphy/.github/actions/zetaphy-audit@<full commit sha>

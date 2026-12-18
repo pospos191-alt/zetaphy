@@ -58,7 +58,7 @@ inputs:
     required: false
     default: '50'
   verify-command:
-    description: 'Optional build/test command run on a patched copy of the project to check the proposals (e.g. "forge build && forge test"). Empty = not checked.'
+    description: 'Build/test command run on a patched copy of the project to check the proposals (e.g. "forge build && forge test"). Empty: "forge build" for a Foundry project, otherwise not checked.'
     required: false
     default: ''
   artifact-name:
@@ -191,6 +191,8 @@ runs:
         if [ "$IN_FIX" = ai ]; then
           if [ -n "${NEURO_AI_PROVIDER:-}" ]; then args+=(--ai); else echo "::warning::neuro-fix: ai needs NEURO_AI_PROVIDER (and NEURO_AI_KEY) in the step env; rule-based fixes only"; fi
         fi
+        # no command given: a Foundry project is at least built with the proposals applied
+        if [ -z "$IN_VERIFY" ] && [ -f "$TARGET/foundry.toml" ] && command -v forge > /dev/null; then IN_VERIFY="forge build"; fi
         [ -n "$IN_VERIFY" ] && args+=(--verify "$IN_VERIFY")
         node "$ROOT/audit/tools/neuro-fix.js" "${args[@]}" || echo "::warning::neuro-fix: the patched copy did not build or pass its tests (see FIXES.md)"
         [ -f "$OUT/FIXES.md" ] && sed -n '1,/^## /p' "$OUT/FIXES.md" | sed '$d' >> "$GITHUB_STEP_SUMMARY" || true

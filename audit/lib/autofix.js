@@ -47,6 +47,266 @@ export function ruleFix(f, lines) {
   return { file: f.file, startLine: f.line, endLine: f.line, newText: r.newText, source: 'rule', note: r.note, findingId: f.id };
 }
 
+// ---------------------------------------------------------------- structural rule fixes
+//
+// These change more than the flagged line: they add a small self-contained helper (a modifier or a private
+// function, no import needed) before the closing brace of the contract, and call it. `structuralFix`
+// returns { edits, helpers, note } or null; helpers are { file, at (line of the closing brace), key, text }
+// and the caller merges equal keys, so a contract gets each helper once.
+
+/** Code of a line without comments and string contents (for brace and keyword matching). */
+export function codeOnly(lines) {
+  let inBlock = false;
+  return lines.map((l) => {
+    let out = ''; let i = 0;
+    while (i < l.length) {
+      if (inBlock) { const e = l.indexOf('*/', i); if (e < 0) { i = l.length; break; } inBlock = false; i = e + 2; continue; }
+      const c = l[i];
+      if (c === '/' && l[i + 1] === '/') break;
+      if (c === '/' && l[i + 1] === '*') { inBlock = true; i += 2; continue; }
+      if (c === '"' || c === "'") { const q = c; out += q; i++; while (i < l.length && l[i] !== q) { if (l[i] === '\\') i++; i++; } out += q; i++; continue; }
+      out += c; i++;
+    }
+    return out;
+  });
+}
+
+/** The contract (not interface/library) around 1-based `line`: { start, close, name } (1-based lines), or null. */
+export function enclosingContract(lines, line, code = codeOnly(lines)) {
+  for (let i = line - 1; i >= 0; i--) {
+    const m = code[i].match(/^\s*(?:abstract\s+)?(contract|library|interface)\s+(\w+)/);
+    if (!m) continue;
+    if (m[1] !== 'contract') return null;
+    let depth = 0; let opened = false;
+    for (let j = i; j < code.length; j++) {
+      for (const ch of code[j]) {
+        if (ch === '{') { depth++; opened = true; } else if (ch === '}') { depth--; if (opened && depth === 0) return j + 1 >= line ? { start: i + 1, close: j + 1, name: m[2] } : null; }
+      }
+    }
+    return null;
+  }
+  return null;
+}
+
+/** Every function of a contract: { start, open (line of its body "{"), header, name }. */
+export function functionsOf(lines, c, code = codeOnly(lines)) {
+  const out = [];
+  let depth = 0;
+  for (let i = c.start - 1; i < c.close; i++) {
+    if (depth === 1 && /\b(function\s+\w+|receive|fallback|constructor)\s*\(/.test(code[i])) {
+      let header = ''; let j = i;
+      for (; j < c.close; j++) { header += ` ${code[j]}`; if (/[{;]/.test(code[j].replace(/\([^()]*\)/g, ''))) break; }
+      const name = (header.match(/function\s+(\w+)/) ?? header.match(/\b(receive|fallback|constructor)\b/))[1];
+      if (/\{/.test(header)) out.push({ start: i + 1, open: j + 1, header, name });
+    }
+    for (const ch of code[i]) { if (ch === '{') depth++; else if (ch === '}') depth--; }
+  }
+  return out;
+}
+
+const GUARD = 'neuroNonReentrant';
+const GUARD_TEXT = `    // Added by Neuro fix: a call back into a guarded function while one is running is refused.
+    // It adds one storage slot: for an upgradeable contract, check the storage layout before applying.
+    uint256 private _neuroLock;
+    modifier ${GUARD}() {
+        require(_neuroLock == 0, "reentrant call");
+        _neuroLock = 1;
+        _;
+        _neuroLock = 0;
+    }`;
+
+/** Puts the guard on a function: before `returns (` when the header has one, else before the body `{`. */
+function guardHeader(lines, fn) {
+  for (let i = fn.start - 1; i < fn.open; i++) {
+    const l = lines[i];
+    const r = l.search(/\breturns\s*\(/);
+    if (r >= 0) return { line: i + 1, text: `${l.slice(0, r)}${GUARD} ${l.slice(r)}` };
+  }
+  const l = lines[fn.open - 1];
+  const b = codeOnly([l])[0].indexOf('{');
+  if (b < 0) return null;
+  const before = l.slice(0, b);
+  return { line: fn.open, text: before.trim() ? `${before.replace(/\s*$/, '')} ${GUARD} ${l.slice(b)}` : `${before}${GUARD} ${l.slice(b)}` };
+}
+
+function reentrancyFix(f, lines) {
+  const code = codeOnly(lines);
+  const c = enclosingContract(lines, f.line, code);
+  if (!c) return null;
+  const fns = functionsOf(lines, c, code);
+  const own = fns.filter((x) => x.start <= f.line).pop();
+  const changes = (x) => /\b(external|public)\b/.test(x.header) && !/\b(view|pure)\b/.test(x.header) && x.name !== 'constructor'
+    && x.name !== 'receive' && x.name !== 'fallback' && !x.header.includes(GUARD) && !/\bnonReentrant\b/.test(x.header);
+  if (!own || !changes(own)) return null;
+  // every state-changing external/public function of the contract: a call back can enter any of them
+  const edits = [];
+  for (const x of fns.filter(changes)) {
+    const h = guardHeader(lines, x);
+    if (h) edits.push({ startLine: h.line, endLine: h.line, newText: h.text });
+  }
+  return { edits, helpers: [{ at: c.close, key: `guard:${c.name}`, text: GUARD_TEXT }],
+    note: `adds a reentrancy guard (${GUARD}) to ${edits.length} state-changing external/public function(s) of ${c.name}, so a call back during the external call is refused` };
+}
+
+/** `name(args)` starting at index i of s: returns { args: [...top-level args], end } or null. */
+function callArgs(s, open) {
+  let depth = 0; const args = []; let cur = '';
+  for (let i = open; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '(') { if (depth++ > 0) cur += ch; continue; }
+    if (ch === ')') { if (--depth === 0) { args.push(cur.trim()); return { args, end: i + 1 }; } cur += ch; continue; }
+    if (ch === ',' && depth === 1) { args.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+  }
+  return null;
+}
+
+const SAFE_TRANSFER_TEXT = `    // Added by Neuro fix: an ERC-20 transfer that fails when the token returns false or is not a contract,
+    // and also works with tokens that return nothing.
+    function _neuroSafeTransfer(address token, address to, uint256 amount) private {
+        require(token.code.length > 0, "token is not a contract");
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0xa9059cbb, to, amount));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "token transfer failed");
+    }`;
+const SAFE_TRANSFER_FROM_TEXT = `    // Added by Neuro fix: transferFrom with the same checks as _neuroSafeTransfer.
+    function _neuroSafeTransferFrom(address token, address from, address to, uint256 amount) private {
+        require(token.code.length > 0, "token is not a contract");
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0x23b872dd, from, to, amount));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "token transfer failed");
+    }`;
+
+function uncheckedTransferFix(f, lines) {
+  const l = codeOnly([lines[f.line - 1]])[0].replace(/\s+$/, '');
+  const m = l.match(/^(\s*)(.+?)\.(transfer|transferFrom)\s*\(/);
+  if (!m) return null;
+  const call = callArgs(l, m[0].length - 1);
+  if (!call || l.slice(call.end).trim() !== ';') return null; // only a plain statement whose result is dropped
+  const want = m[3] === 'transfer' ? 2 : 3;
+  if (call.args.length !== want || !/^[\w.()\[\]]+$/.test(m[2].trim())) return null; // a plain receiver, not `bool ok = t`
+  const c = enclosingContract(lines, f.line);
+  if (!c) return null;
+  const helper = m[3] === 'transfer' ? '_neuroSafeTransfer' : '_neuroSafeTransferFrom';
+  return {
+    edits: [{ startLine: f.line, endLine: f.line, newText: `${m[1]}${helper}(address(${m[2].trim()}), ${call.args.join(', ')});` }],
+    helpers: [{ at: c.close, key: `${helper}:${c.name}`, text: m[3] === 'transfer' ? SAFE_TRANSFER_TEXT : SAFE_TRANSFER_FROM_TEXT }],
+    note: 'the transfer result was ignored; the helper reverts when the token reports failure (and accepts tokens that return nothing)',
+  };
+}
+
+function unsafeCastFix(f, lines) {
+  const l = lines[f.line - 1];
+  const c = enclosingContract(lines, f.line);
+  if (!c) return null;
+  let out = ''; let i = 0; const sizes = new Set();
+  const re = /\buint(\d+)\s*\(/g; let m;
+  while ((m = re.exec(l))) {
+    const n = Number(m[1]);
+    if (n >= 256 || n === 160 || n % 8 || m.index < i) continue;
+    const call = callArgs(l, m.index + m[0].length - 1);
+    if (!call || call.args.length !== 1 || /\b(bytes\d*|address|int\d*)\b/.test(call.args[0]) || /^-/.test(call.args[0])) continue;
+    out += l.slice(i, m.index) + `_neuroToUint${n}(${call.args[0]})`;
+    i = call.end; sizes.add(n); re.lastIndex = call.end;
+  }
+  if (!sizes.size) return null;
+  out += l.slice(i);
+  return {
+    edits: [{ startLine: f.line, endLine: f.line, newText: out }],
+    helpers: [...sizes].map((n) => ({ at: c.close, key: `cast${n}:${c.name}`, text: `    // Added by Neuro fix: a cast to uint${n} that reverts instead of silently cutting the high bits.
+    function _neuroToUint${n}(uint256 v) private pure returns (uint${n}) {
+        require(v <= type(uint${n}).max, "value does not fit in uint${n}");
+        return uint${n}(v);
+    }` })),
+    note: 'the cast to a smaller integer reverts when the value does not fit, instead of cutting it',
+  };
+}
+
+function divideBeforeMultiplyFix(f, lines) {
+  const l = lines[f.line - 1];
+  const t = '([A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)?|\\d+)';
+  const re = new RegExp(`${t}\\s*/\\s*${t}\\s*\\*\\s*${t}`);
+  const m = l.match(re);
+  if (!m) return null;
+  const before = l.slice(0, m.index);
+  if (/[*/%]\s*$/.test(before) || /^\s*[*/%]/.test(l.slice(m.index + m[0].length))) return null; // part of a longer product
+  return { edits: [{ startLine: f.line, endLine: f.line, newText: `${before}${m[1]} * ${m[3]} / ${m[2]}${l.slice(m.index + m[0].length)}` }], helpers: [],
+    note: 'multiply before dividing, so the division rounds once at the end (check that the product cannot overflow)' };
+}
+
+/** The contract has an owner it already checks elsewhere: `owner` state variable or owner() getter. */
+function ownerExpr(code, c) {
+  const body = code.slice(c.start - 1, c.close).join('\n');
+  if (/\baddress\b[^;=()]*\bowner\s*[;=]/.test(body)) return 'owner';
+  // an inherited Ownable-style getter (in this file): owner() is public, a parent's _owner may be private
+  if (/function\s+owner\s*\(\s*\)[^{;]*\b(public|external)\b/.test(code.join('\n'))) return 'owner()';
+  return null;
+}
+
+const ACCESS = /\b(only\w*|auth|requiresAuth)\b|(msg\.sender|tx\.origin)\s*[!=]=|[!=]=\s*(msg\.sender|tx\.origin)|hasRole|_checkOwner|_checkRole/;
+
+/** Sends value to a caller-chosen address: restrict the function to the contract's existing owner. */
+function arbitrarySendFix(f, lines) {
+  const code = codeOnly(lines);
+  const c = enclosingContract(lines, f.line, code);
+  if (!c) return null;
+  const own = functionsOf(lines, c, code).filter((x) => x.start <= f.line).pop();
+  if (!own || !/\b(external|public)\b/.test(own.header)) return null;
+  const owner = ownerExpr(code, c);
+  if (!owner) return null;
+  // already restricted somewhere in its header or body: not this rule's case
+  let end = own.open; let depth = 0;
+  for (let i = own.open - 1; i < c.close; i++) { for (const ch of code[i]) { if (ch === '{') depth++; else if (ch === '}') depth--; } if (depth === 0) { end = i + 1; break; } }
+  if (ACCESS.test(own.header) || ACCESS.test(code.slice(own.open - 1, end).join('\n'))) return null;
+  const open = lines[own.open - 1];
+  const b = codeOnly([open])[0].lastIndexOf('{');
+  if (b < 0 || codeOnly([open])[0].slice(b + 1).trim()) return null; // body on the same line: leave it
+  const indent = (lines[own.open] ?? '').match(/^\s*/)[0] || `${open.match(/^\s*/)[0]}    `;
+  return { edits: [{ startLine: own.open, endLine: own.open, newText: `${open}\n${indent}require(msg.sender == ${owner}, "only the owner"); // added by Neuro fix` }], helpers: [],
+    note: `only the contract's owner (${owner}) may choose where the value goes; before, any caller could` };
+}
+
+/** transferFrom(<parameter>, ...): take the tokens from the caller instead of a caller-chosen address. */
+function arbitraryFromFix(f, lines) {
+  const l = lines[f.line - 1];
+  const m = /\.transferFrom\s*\(/.exec(l);
+  if (!m) return null;
+  const call = callArgs(l, m.index + m[0].length - 1);
+  if (!call || call.args.length !== 3 || !/^[A-Za-z_]\w*$/.test(call.args[0]) || call.args[0] === 'msg') return null;
+  const code = codeOnly(lines);
+  const c = enclosingContract(lines, f.line, code);
+  const own = c && functionsOf(lines, c, code).filter((x) => x.start <= f.line).pop();
+  if (!own || !new RegExp(`\\baddress\\s+${call.args[0]}\\b`).test(own.header)) return null; // only a function parameter
+  const open = m.index + m[0].length;
+  const firstEnd = l.indexOf(call.args[0], open) + call.args[0].length;
+  return { edits: [{ startLine: f.line, endLine: f.line, newText: `${l.slice(0, l.indexOf(call.args[0], open))}msg.sender${l.slice(firstEnd)}` }], helpers: [],
+    note: `tokens are taken from the caller (msg.sender), not from the caller-chosen "${call.args[0]}": anyone who approved this contract could be drained` };
+}
+
+const STRUCTURAL = {
+  'slither:arbitrary-send-eth': arbitrarySendFix,
+  'aderyn:eth-send-unchecked-address': arbitrarySendFix,
+  'slither:arbitrary-send-erc20': arbitraryFromFix,
+  'slither:reentrancy-eth': reentrancyFix,
+  'slither:reentrancy-no-eth': reentrancyFix,
+  'slither:reentrancy-balance': reentrancyFix,
+  'aderyn:reentrancy-state-change': reentrancyFix,
+  'slither:unchecked-transfer': uncheckedTransferFix,
+  'aderyn:unsafe-casting': unsafeCastFix,
+  'slither:divide-before-multiply': divideBeforeMultiplyFix,
+};
+
+/** A fix that may change several lines and add helpers, or null. */
+export function structuralFix(f, lines) {
+  const fn = STRUCTURAL[`${f.tool}:${f.rule}`];
+  if (!fn || !Number.isInteger(f.line) || f.line < 1 || f.line > lines.length) return null;
+  const r = fn(f, lines);
+  if (!r || !r.edits.length) return null;
+  return {
+    edits: r.edits.map((e) => ({ ...e, file: f.file, source: 'rule', note: r.note, findingId: f.id })),
+    helpers: r.helpers.map((h) => ({ ...h, file: f.file })),
+    note: r.note,
+  };
+}
+
 /** JSON schema the model must answer with. */
 export const AI_SCHEMA = {
   type: 'object',
@@ -110,7 +370,7 @@ export function applyEdits(lines, edits) {
   let end = 0;
   for (const e of sorted) {
     if (e.startLine <= end) { skipped.push(e); continue; }
-    kept.push(e); end = e.endLine;
+    kept.push(e); end = Math.max(end, e.endLine);
   }
   const out = [...lines];
   for (const e of [...kept].reverse()) out.splice(e.startLine - 1, e.endLine - e.startLine + 1, ...e.newText.split('\n'));
