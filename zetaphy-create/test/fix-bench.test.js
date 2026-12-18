@@ -25,6 +25,10 @@ test('Neuro fix benchmark: originals are exploitable, fixes block the attack and
   const w2h = b.results.filter((r) => r.set === 'wave2-held-out');
   assert.ok(w2h.filter((r) => r.fixed).length >= 4, `wave-2 held-out: ${w2h.filter((r) => r.fixed).length}/${w2h.length}`);
   assert.equal(b.results.find((r) => /delegatecall in a contract with no owner/.test(r.name)).proposed, false, 'no owner: nothing to restrict to');
+  for (const set of ['wave3', 'wave3-held-out']) {
+    const w = b.results.filter((r) => r.set === set);
+    assert.deepEqual(w.filter((r) => !r.fixed).map((r) => r.name), [], `every ${set} case is fixed`);
+  }
   // no owner to restrict to: the rule must not invent one
   const jar = b.results.find((r) => /no owner at all/.test(r.name));
   assert.equal(jar.proposed, false);
@@ -46,4 +50,10 @@ test('Neuro AI path of the benchmark: a change that does not compile is sent bac
   assert.equal(asked.length, 2);
   assert.match(asked[1], /the build failed with this change: .*(ParserError|Expected)/s);
   assert.equal(r.source, 'neuro-ai'); assert.equal(r.round, 2); assert.equal(r.fixed, true);
+});
+
+test('Neuro fix benchmark, slither-style lines: slither findings reported at the function line still get the right fix', { timeout: 600_000 }, async () => {
+  const b = await runBench({ slitherLines: true });
+  assert.equal(b.broke, 0);
+  assert.ok(b.fixed >= 44, `fixed ${b.fixed}/${b.total} when slither findings point at the function line`);
 });

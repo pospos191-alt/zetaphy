@@ -357,6 +357,112 @@ function missingZeroCheckFix(f, lines) {
     note: `${p} is checked against address(0) before it is stored` };
 }
 
+const SAFE_APPROVE_TEXT = `    // Added by Neuro fix: approve that fails when the token returns false or is not a contract,
+    // and also works with tokens whose approve returns nothing (USDT-style).
+    function _neuroSafeApprove(address token, address spender, uint256 amount) private {
+        require(token.code.length > 0, "token is not a contract");
+        (bool ok, bytes memory ret) = token.call(abi.encodeWithSelector(0x095ea7b3, spender, amount));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "token approve failed");
+    }`;
+
+/** An ignored approve(...) result: only approve has a safe mechanical fix among unused returns. */
+function unusedApproveFix(f, lines) {
+  const l = codeOnly([lines[f.line - 1]])[0].replace(/\s+$/, '');
+  const m = l.match(/^(\s*)(.+?)\.approve\s*\(/);
+  if (!m) return null;
+  const call = callArgs(l, m[0].length - 1);
+  if (!call || l.slice(call.end).trim() !== ';' || call.args.length !== 2 || !/^[\w.()\[\]]+$/.test(m[2].trim())) return null;
+  const c = enclosingContract(lines, f.line);
+  if (!c) return null;
+  const rest = lines[f.line - 1].slice(statementEnd(lines[f.line - 1]) + 1);
+  return {
+    edits: [{ startLine: f.line, endLine: f.line, newText: `${m[1]}_neuroSafeApprove(address(${m[2].trim()}), ${call.args.join(', ')});${rest}` }],
+    helpers: [{ at: c.close, key: `_neuroSafeApprove:${c.name}`, text: SAFE_APPROVE_TEXT }],
+    note: 'the approve result was ignored, and a token whose approve returns nothing made the call revert; the helper checks the result and accepts both',
+  };
+}
+
+/** `uint256 x;` used before it is set: make the zero start explicit (no change in behaviour). */
+function uninitializedLocalFix(f, lines) {
+  const l = lines[f.line - 1];
+  const code = codeOnly([l])[0];
+  const m = code.match(/^\s*(u?int\d*|bool|address(?:\s+payable)?|bytes(\d+))\s+([A-Za-z_]\w*)\s*;\s*$/);
+  if (!m) return null;
+  const zero = m[1] === 'bool' ? 'false' : m[1].startsWith('address') ? 'address(0)' : m[2] ? `bytes${m[2]}(0)` : '0';
+  const end = statementEnd(l);
+  return { edits: [{ startLine: f.line, endLine: f.line, newText: `${l.slice(0, end)} = ${zero}${l.slice(end)}` }], helpers: [],
+    note: 'the variable starts at its zero value either way; the start value is now written out' };
+}
+
+/** `address(this).balance == X` (or a token balanceOf(this)): anyone can send extra and the value is never hit. */
+function strictBalanceFix(f, lines) {
+  const l = lines[f.line - 1];
+  const bal = String.raw`(address\(this\)\.balance|(?:[\w.]+(?:\([^()]*\))?)\.balanceOf\(\s*address\(this\)\s*\))`;
+  let out = l.replace(new RegExp(`${bal}\\s*==(?!=)`, 'g'), '$1 >=');
+  out = out.replace(new RegExp(`(?<![=!<>])==\\s*${bal}`, 'g'), '<= $1');
+  if (out === l) return null;
+  return { edits: [{ startLine: f.line, endLine: f.line, newText: out }], helpers: [],
+    note: 'anyone can raise the balance (a direct transfer, or ETH forced in with selfdestruct), so an exact match may never happen; the check is now "at least" (check that this is the intent)' };
+}
+
+/** A contract that receives ETH and can never send it: an owner-only way out. */
+function lockedEtherFix(f, lines) {
+  const code = codeOnly(lines);
+  const c = enclosingContract(lines, f.line, code);
+  if (!c) return null;
+  const owner = ownerExpr(code, c);
+  if (!owner) return null;
+  const body = code.slice(c.start - 1, c.close).join('\n');
+  if (!/\bpayable\b/.test(body) || /\.(transfer|send)\s*\(|\.call\s*\{|\bselfdestruct\s*\(|neuroWithdrawEther/.test(body)) return null;
+  return { edits: [], helpers: [{ at: c.close, key: `withdraw:${c.name}`, text: `    // Added by Neuro fix: ETH sent to this contract could never leave it. The owner can now withdraw it.
+    function neuroWithdrawEther(address payable to) external {
+        require(msg.sender == ${owner}, "only the owner");
+        (bool ok, ) = to.call{value: address(this).balance}("");
+        require(ok, "withdraw failed");
+    }` }],
+    note: `the contract takes ETH but had no way to send it; ${owner} can now withdraw it (neuroWithdrawEther)`, helperOnly: true };
+}
+
+/** `x == y;` as a statement: a comparison whose result is dropped, where an assignment was meant. */
+function missingAssignmentFix(f, lines) {
+  const l = lines[f.line - 1];
+  const code = codeOnly([l])[0];
+  const m = code.match(/^(\s*)([A-Za-z_][\w.]*(?:\[[^\]]*\])*)\s*==\s*([^=;][^;]*);\s*$/);
+  if (!m) return null;
+  const at = l.indexOf('==', l.indexOf(m[2]) + m[2].length);
+  if (at < 0) return null;
+  return { edits: [{ startLine: f.line, endLine: f.line, newText: `${l.slice(0, at)}=${l.slice(at + 2)}` }], helpers: [],
+    note: 'the statement compared the values and dropped the result; it is now the assignment it was meant to be' };
+}
+
+/**
+ * Slither reports most findings at the first line of the function (the statement is in the finding's text).
+ * The lines of that function's body where a line-level fix may apply, best first: lines whose code appears in
+ * the finding's detail (whitespace ignored), then the rest. [] when `f.line` is not a function/contract header.
+ */
+export function statementLines(f, lines) {
+  const code = codeOnly(lines);
+  const head = code[f.line - 1] ?? '';
+  if (!/\b(function|constructor|modifier|receive|fallback)\b/.test(head)) return [];
+  const c = enclosingContract(lines, f.line, code);
+  if (!c) return [];
+  const fn = functionsOf(lines, c, code).find((x) => x.start === f.line);
+  if (!fn) return [];
+  let end = fn.open; let depth = 0;
+  for (let i = fn.open - 1; i < c.close; i++) { for (const ch of code[i]) { if (ch === '{') depth++; else if (ch === '}') depth--; } if (depth === 0) { end = i + 1; break; } }
+  // slither prints statements without the declared type and with extra parentheses: compare without them
+  const squash = (t) => String(t ?? '').replace(/\s+/g, '').replace(/[()]/g, '').replace(/;$/, '');
+  const bare = (t) => squash(String(t).replace(/^\s*(?:return\b|(?:u?int\d*|bool|address(?:\s+payable)?|bytes\d*|string)(?:\s+(?:memory|storage|calldata))?\s+)/, ''));
+  const detail = squash(f.detail ?? '') + squash(f.title ?? '');
+  const out = [];
+  for (let L = fn.open + 1; L < end; L++) {
+    if (squash(code[L - 1]).length <= 3) continue; // braces and the like
+    const t = bare(code[L - 1]);
+    out.push({ line: L, inDetail: t.length > 2 && detail.includes(t) });
+  }
+  return out.sort((a, b) => Number(b.inDetail) - Number(a.inDetail)).map((x) => ({ ...x }));
+}
+
 const STRUCTURAL = {
   'slither:arbitrary-send-eth': arbitrarySendFix,
   'aderyn:eth-send-unchecked-address': arbitrarySendFix,
@@ -367,6 +473,13 @@ const STRUCTURAL = {
   'slither:unchecked-send': uncheckedCallFix,
   'slither:missing-zero-check': missingZeroCheckFix,
   'slither:suicidal': arbitrarySendFix,
+  'slither:unused-return': unusedApproveFix,
+  'slither:uninitialized-local': uninitializedLocalFix,
+  'slither:incorrect-equality': strictBalanceFix,
+  'semgrep:exact-balance-check': strictBalanceFix,
+  'slither:locked-ether': lockedEtherFix,
+  'aderyn:contract-locks-ether': lockedEtherFix,
+  'semgrep:missing-assignment': missingAssignmentFix,
   'slither:controlled-delegatecall': arbitrarySendFix,
   'slither:reentrancy-eth': reentrancyFix,
   'slither:reentrancy-no-eth': reentrancyFix,
@@ -382,11 +495,12 @@ export function structuralFix(f, lines) {
   const fn = STRUCTURAL[`${f.tool}:${f.rule}`];
   if (!fn || !Number.isInteger(f.line) || f.line < 1 || f.line > lines.length) return null;
   const r = fn(f, lines);
-  if (!r || !r.edits.length) return null;
+  if (!r || (!r.edits.length && !r.helperOnly)) return null;
   return {
     edits: r.edits.map((e) => ({ ...e, file: f.file, source: 'rule', note: r.note, findingId: f.id })),
     helpers: r.helpers.map((h) => ({ ...h, file: f.file })),
     note: r.note,
+    ...(r.helperOnly ? { helperOnly: true } : {}),
   };
 }
 

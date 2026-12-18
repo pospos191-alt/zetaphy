@@ -223,6 +223,11 @@ changed, committed or pushed: the edits are made on a copy.
   - a low-level `call` / `send` whose result is dropped: the result is required;
   - an address parameter stored without a zero check: `require(x != address(0))`;
   - `selfdestruct` or a caller-chosen `delegatecall` with no access check, in a contract with an owner: owner only;
+  - an ignored `approve` result: a safe-approve helper (works with tokens whose `approve` returns nothing);
+  - an uninitialized local: its zero start value written out (no change in behaviour);
+  - `address(this).balance == X` / `balanceOf(address(this)) == X`: "at least" (`>=`), since anyone can add to it;
+  - a contract that takes ETH and can never send it, with an owner: an owner-only `neuroWithdrawEther`;
+  - `x == y;` as a statement: `x = y;`;
   - `^` between two numbers becomes `**`, `abi.encodePacked` inside a hash becomes `abi.encode`, `tx.origin` in a check
     becomes `msg.sender`, `a / b * c` becomes `a * c / b`.
 - **Benchmark** (`audit/bench/fix/cases.js`, run by `zetaphy-create/scripts/fix-bench.js` and its test): each case is a
@@ -238,8 +243,20 @@ changed, committed or pushed: the edits are made on a copy.
     a missing zero-address check, an unprotected `selfdestruct`, a caller-chosen `delegatecall`). Both sets were
     written before the rules; the held-out set was run once, after the rules were done, with no change after:
     **5/5** and **4/5** (the fifth has no owner to restrict to, and nothing is proposed, as intended).
-  - In total 34/36 fixed, 0 fixes that broke working code; the two not fixed are the two cases where no safe
-    mechanical fix exists and the right answer is no proposal, so every one of the 36 decisions was right.
+  - wave 3 (5) and its held-out set (5): the rule families most frequent in this repository's own audit report
+    that had no fix (an ignored `approve` result, uninitialized locals, a strict `==` on a balance, ETH that can never
+    leave, `==` written for `=`). Same protocol (cases first, held-out run once): **5/5** and **5/5**.
+  - In total 44/46 fixed, 0 fixes that broke working code; the two not fixed are the cases where no safe
+    mechanical fix exists and the right answer is no proposal.
+  - **Reported the way slither reports** (`--slither-lines`): slither puts most findings at the function's first
+    line, with the statement only in the finding's text. The benchmark marked the exact line, which flattered the
+    line-level rules: in this mode they scored **19/46** before Neuro learned to find the statement inside the
+    function (by the finding's text, or as the only line that fits; when several fit, nothing is changed). After:
+    **44/46**. Both modes run in the tests.
+- **On real findings** (this repository's own report, 18 Dec 2026, 678 Medium+ rows): a rule-based proposal exists
+  for 29% of the open rows (101 of 352). Most of the rest are detector noise that needs no change (a `== 0` flagged as
+  a strict equality, an ignored return of a pure math function) or a judgement call: that is the share Neuro AI is
+  for. Proposals also appear on 97 of the 320 rows the owner marked false-positive: a proposal is not a verdict.
   Said plainly: the cases were written by the same author as the rules, the sets are small, and real projects are
   messier. Two scores were raised after the cases were seen (one held-out case, two incident rules); both numbers are
   given above.

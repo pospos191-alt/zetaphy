@@ -80,6 +80,19 @@ const R = {
     en: 'A variable marked as protected is written by a function without the required modifier. Add the access check to that function.',
     th: 'ตัวแปรที่ระบุว่าต้องป้องกันถูกเขียนโดยฟังก์ชันที่ไม่มี modifier ตรวจสิทธิ์ ให้เพิ่มการตรวจสิทธิ์ในฟังก์ชันนั้น',
   },
+  'slither:unused-return': {
+    en: 'The return value of an external call is ignored. Use it, or check it: for ERC-20 `approve`, use a safe-approve helper that accepts tokens returning nothing (USDT) and reverts on `false`.',
+    th: 'ค่าที่ external call คืนมาถูกทิ้ง ให้นำไปใช้หรือตรวจ สำหรับ `approve` ของ ERC-20 ให้ใช้ helper แบบ safe-approve ที่รับเหรียญที่ไม่คืนค่า (USDT) และ revert เมื่อได้ `false`',
+  },
+  'slither:incorrect-equality': {
+    en: 'A strict `==` on a balance can be made unreachable: anyone can send tokens directly, or force ETH in with selfdestruct. Compare with `>=` / `<=`, or track the amount in your own variable.',
+    th: '`==` แบบตรงตัวกับยอดคงเหลือ อาจไม่มีวันเป็นจริง เพราะใครก็ส่งเหรียญเข้าตรงๆ หรือบังคับส่ง ETH ด้วย selfdestruct ได้ ให้เทียบด้วย `>=` / `<=` หรือเก็บยอดในตัวแปรของสัญญาเอง',
+  },
+  'semgrep:exact-balance-check': { same: 'slither:incorrect-equality' },
+  'semgrep:missing-assignment': {
+    en: 'A statement `x == y;` compares and drops the result, where an assignment `x = y;` was meant.',
+    th: 'คำสั่ง `x == y;` เป็นการเปรียบเทียบแล้วทิ้งผล ทั้งที่ตั้งใจจะกำหนดค่า `x = y;`',
+  },
   'slither:missing-zero-check': {
     en: 'An address parameter is stored without checking it against address(0): a mistake can burn funds or lock an admin role for good. Add `require(x != address(0))` before storing it.',
     th: 'พารามิเตอร์ address ถูกเก็บโดยไม่ตรวจว่าเป็น address(0) หรือไม่ ใส่ผิดครั้งเดียวอาจทำให้เงินหายหรือล็อกสิทธิ์ admin ถาวร ให้เพิ่ม `require(x != address(0))` ก่อนเก็บ',

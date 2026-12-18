@@ -269,3 +269,45 @@ test('wave-2 rules: checked calls and sends, zero-address checks; not on code th
   const gated = ['contract C {', '  address owner;', '  function kill() external {', '    require(msg.sender == owner);', '    selfdestruct(payable(owner));', '  }', '}'];
   assert.equal(structuralFix(F2('suicidal', 5), gated), null, 'already restricted');
 });
+
+test('a finding at the function line (slither style): the statement is found in the body, by the finding text or as the only fit', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'neuro-fix-fnline-'));
+  try {
+    mkdirSync(join(root, 'c'));
+    writeFileSync(join(root, 'c', 'T.sol'), ['pragma solidity ^0.8.26;', 'contract T {', '  uint256 constant ONE = 1;',
+      '  function f(uint256 a, uint256 b, uint256 c) external pure returns (uint256, uint256) {', '    uint256 x = a / b * c;', '    uint256 y = b / a * c;', '    return (x, y);', '  }',
+      '  function g(uint256 a) external pure returns (uint256) {', '    return a / 3 * 7;', '  }', '}', ''].join('\n'));
+    const F3 = (line, detail) => ({ id: `slither:divide-before-multiply:c/T.sol:${line}:${detail ?? ''}`, tool: 'slither', rule: 'divide-before-multiply', severity: 'medium', file: 'c/T.sol', line, status: 'open', title: 'divide-before-multiply', detail });
+    // the only candidate in g()
+    const one = await propose([F3(9)], root);
+    assert.equal(one.fixed.length, 1); assert.match(one.changed.get('c/T.sol'), /return a \* 7 \/ 3;/);
+    // two candidates in f(): the finding text names one
+    const named = await propose([F3(4, 'T.f(uint256,uint256,uint256) performs a multiplication on the result of a division: - y = b / a * c (c/T.sol#6)')], root);
+    assert.equal(named.fixed.length, 1); assert.match(named.changed.get('c/T.sol'), /uint256 y = b \* c \/ a;/); assert.match(named.changed.get('c/T.sol'), /uint256 x = a \/ b \* c;/);
+    // two candidates and no text: nothing is changed, and the note says why
+    const none = await propose([F3(4)], root);
+    assert.equal(none.fixed.length, 0); assert.match(none.notes[0].why, /2 statements could be the one meant/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('wave-3 rules: safe approve, explicit zero locals, at-least balance checks, owner withdraw, == for =', async () => {
+  const { structuralFix } = await import('../lib/autofix.js');
+  const F2 = (rule, line, tool = 'slither') => ({ id: rule, tool, rule, severity: 'medium', file: 'x.sol', line, status: 'open' });
+  const c = (body, extra = []) => ['contract C {', '  address owner;', ...extra, '  function f(IERC20 t, address s) external {', ...body, '  }', '}'];
+  assert.match(structuralFix(F2('unused-return', 4), c(['    t.approve(s, 1); // go'])).edits[0].newText, /^ {4}_neuroSafeApprove\(address\(t\), s, 1\); \/\/ go$/);
+  assert.equal(structuralFix(F2('unused-return', 4), c(['    t.getReserves();'])), null, 'only approve has a mechanical fix');
+  assert.equal(structuralFix(F2('unused-return', 4), c(['    bool ok = t.approve(s, 1);'])), null, 'the result is used');
+  assert.equal(structuralFix(F2('uninitialized-local', 4), c(['    uint256 n; // count'])).edits[0].newText, '    uint256 n = 0; // count');
+  assert.equal(structuralFix(F2('uninitialized-local', 4), c(['    address a;'])).edits[0].newText, '    address a = address(0);');
+  assert.equal(structuralFix(F2('uninitialized-local', 4), c(['    Pos memory p;'])), null, 'structs are left alone');
+  assert.equal(structuralFix(F2('incorrect-equality', 4), c(['    if (address(this).balance == 5) x();'])).edits[0].newText, '    if (address(this).balance >= 5) x();');
+  assert.equal(structuralFix(F2('incorrect-equality', 4), c(['    if (G == t.balanceOf(address(this))) x();'])).edits[0].newText, '    if (G <= t.balanceOf(address(this))) x();');
+  assert.equal(structuralFix(F2('incorrect-equality', 4), c(['    if (a == 0) x();'])), null, 'not a balance');
+  assert.equal(structuralFix(F2('missing-assignment', 4, 'semgrep'), c(['    owner == s;'])).edits[0].newText, '    owner = s;');
+  assert.equal(structuralFix(F2('missing-assignment', 4, 'semgrep'), c(['    require(owner == s);'])), null);
+  const locked = ['contract D {', '  address owner;', '  function d() external payable {}', '}'];
+  const w = structuralFix(F2('locked-ether', 1), locked);
+  assert.equal(w.edits.length, 0); assert.match(w.helpers[0].text, /function neuroWithdrawEther\(address payable to\) external \{\n {8}require\(msg.sender == owner/);
+  assert.equal(structuralFix(F2('locked-ether', 1), ['contract D {', '  function d() external payable {}', '}']), null, 'no owner');
+  assert.equal(structuralFix(F2('locked-ether', 1), ['contract D {', '  address owner;', '  function d() external payable {}', '  function w() external { payable(owner).transfer(1); }', '}']), null, 'ETH can already leave');
+});

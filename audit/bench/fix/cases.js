@@ -1315,3 +1315,300 @@ contract Robber {
     async works() { return true; },
   },
 ];
+
+// Wave 3: the rule families that are most frequent in this repository's own audit report and had no fix (unused
+// return of approve, uninitialized locals, strict balance equality, locked ether, `==` written for `=`). Written,
+// with the held-out set, before the rules; the held-out set was run once, after the rules were written.
+const NORET_APPROVE = `interface IERC20 {
+    function balanceOf(address) external view returns (uint256);
+    function approve(address spender, uint256 amount) external returns (bool);
+    function transfer(address to, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
+contract StdCoin {
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+    function mint(address to, uint256 a) external { balanceOf[to] += a; }
+    function approve(address s, uint256 a) external returns (bool) { allowance[msg.sender][s] = a; return true; }
+    function transfer(address to, uint256 a) external returns (bool) { require(balanceOf[msg.sender] >= a, "balance"); balanceOf[msg.sender] -= a; balanceOf[to] += a; return true; }
+    function transferFrom(address f, address to, uint256 a) external returns (bool) {
+        require(balanceOf[f] >= a && allowance[f][msg.sender] >= a, "allowance");
+        allowance[f][msg.sender] -= a; balanceOf[f] -= a; balanceOf[to] += a; return true;
+    }
+}
+contract QuietCoin is StdCoin {
+    // like USDT: approve returns nothing
+    function approve(address s, uint256 a) external override returns (bool) {
+        allowance[msg.sender][s] = a;
+        assembly { return(0, 0) }
+    }
+}`.replace('function approve(address s, uint256 a) external returns (bool) { allowance[msg.sender][s] = a; return true; }', 'function approve(address s, uint256 a) external virtual returns (bool) { allowance[msg.sender][s] = a; return true; }');
+
+export const WAVE3 = [
+  {
+    name: 'unused approve result: a token whose approve returns nothing (USDT-style) makes every deposit revert',
+    finding: { tool: 'slither', rule: 'unused-return', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+${NORET_APPROVE}
+contract Pool {
+    function pull(IERC20 t, address from, uint256 a) external { require(t.transferFrom(from, address(this), a), "pull"); }
+}
+contract Zap {
+    IERC20 public t; Pool public p;
+    constructor(IERC20 x, Pool y) { t = x; p = y; }
+    function deposit(uint256 a) external {
+        require(t.transferFrom(msg.sender, address(this), a), "in");
+        t.approve(address(p), a); // @bench-finding
+        p.pull(t, address(this), a);
+    }
+}`,
+    async exploit(env) {
+      const q = await env.deploy('QuietCoin');
+      const p = await env.deploy('Pool');
+      const z = await env.deploy('Zap', [q.address, p.address]);
+      await q.send('alice', 'mint', [env.addr('alice'), E]);
+      await q.send('alice', 'approve', [z.address, E]).catch(() => {});
+      return !(await env.ok(z.send('alice', 'deposit', [E])));
+    },
+    async works(env) {
+      const c = await env.deploy('StdCoin');
+      const p = await env.deploy('Pool');
+      const z = await env.deploy('Zap', [c.address, p.address]);
+      await c.send('alice', 'mint', [env.addr('alice'), E]);
+      await c.send('alice', 'approve', [z.address, E]);
+      if (!(await env.ok(z.send('alice', 'deposit', [E])))) return false;
+      return (await c.call('balanceOf', [p.address])) === E;
+    },
+  },
+  {
+    name: 'uninitialized local that is zero on purpose (already safe): the fix must not change behaviour',
+    finding: { tool: 'slither', rule: 'uninitialized-local', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+contract Sum {
+    function total(uint256[] calldata xs) external pure returns (uint256) {
+        uint256 s; // @bench-finding
+        for (uint256 i = 0; i < xs.length; i++) s += xs[i];
+        return s;
+    }
+}`,
+    async exploit() { return false; },
+    async works(env) {
+      const s = await env.deploy('Sum');
+      return (await s.call('total', [[1n, 2n, 3n]])) === 6n && (await s.call('total', [[]])) === 0n;
+    },
+  },
+  {
+    name: 'strict balance equality: ETH forced in with selfdestruct means the target is never hit and the game is stuck',
+    finding: { tool: 'slither', rule: 'incorrect-equality', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+contract Jackpot {
+    uint256 public constant TARGET = 3 ether;
+    address public winner;
+    function play() external payable {
+        require(msg.value == 1 ether, "1 ether");
+        require(winner == address(0), "over");
+        if (address(this).balance == TARGET) winner = msg.sender; // @bench-finding
+    }
+    function claim() external { require(msg.sender == winner, "not the winner"); payable(winner).transfer(address(this).balance); }
+}
+contract Forcer { constructor(address payable to) payable { selfdestruct(to); } }`,
+    async exploit(env) {
+      const j = await env.deploy('Jackpot');
+      await env.deploy('Forcer', [j.address], 'mallory', E / 2n);
+      for (const who of ['alice', 'deployer', 'alice']) await env.ok(j.send(who, 'play', [], E));
+      return (await j.call('winner')) === '0x' + '00'.repeat(20) || (await j.call('winner')) === '0x0000000000000000000000000000000000000000';
+    },
+    async works(env) {
+      const j = await env.deploy('Jackpot');
+      for (const who of ['alice', 'deployer', 'mallory']) if (!(await env.ok(j.send(who, 'play', [], E)))) return false;
+      return (await j.call('winner')).toLowerCase() === env.addr('mallory').toLowerCase();
+    },
+  },
+  {
+    name: 'locked ether: donations can come in but nothing can ever take them out (bug proof: the owner cannot recover them)',
+    finding: { tool: 'slither', rule: 'locked-ether', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+contract Donations { // @bench-finding
+    address public owner;
+    uint256 public count;
+    constructor() { owner = msg.sender; }
+    function donate() external payable { count++; }
+}`,
+    async exploit(env) {
+      const d = await env.deploy('Donations', [], 'alice');
+      await d.send('mallory', 'donate', [], E);
+      // any owner-only way out the fix may add is tried; on the original there is none
+      const to = '0x000000000000000000000000000000000000bEEF';
+      await env.ok(d.send('alice', 'neuroWithdrawEther', [to]));
+      return (await env.balance(to)) === 0n;
+    },
+    async works(env) {
+      const d = await env.deploy('Donations', [], 'alice');
+      if (!(await env.ok(d.send('mallory', 'donate', [], E)))) return false;
+      const stranger = await env.ok(d.send('mallory', 'neuroWithdrawEther', [env.addr('mallory')]));
+      return (await d.call('count')) === 1n && !stranger;
+    },
+  },
+  {
+    name: '"==" written for "=": transferOwnership never changes the owner',
+    finding: { tool: 'semgrep', rule: 'missing-assignment', severity: 'high' },
+    source: `pragma solidity ^0.8.20;
+contract Owned3 {
+    address public owner;
+    constructor() { owner = msg.sender; }
+    function transferOwnership(address n) external {
+        require(msg.sender == owner, "owner");
+        owner == n; // @bench-finding
+    }
+}`,
+    async exploit(env) {
+      const o = await env.deploy('Owned3', [], 'alice');
+      await env.ok(o.send('alice', 'transferOwnership', [env.addr('mallory')]));
+      return (await o.call('owner')).toLowerCase() === env.addr('alice').toLowerCase();
+    },
+    async works(env) {
+      const o = await env.deploy('Owned3', [], 'alice');
+      if (!(await env.ok(o.send('alice', 'transferOwnership', [env.addr('mallory')])))) return false;
+      return (await o.call('owner')).toLowerCase() === env.addr('mallory').toLowerCase();
+    },
+    originalWorks: false,
+  },
+];
+
+export const WAVE3_HELD_OUT = [
+  {
+    name: 'unused approve result in a constructor, cast receiver and max allowance',
+    finding: { tool: 'slither', rule: 'unused-return', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+${NORET_APPROVE}
+contract Router { function noop() external {} }
+contract Strategy {
+    address public token; address public router;
+    constructor(address t, address r) {
+        token = t; router = r;
+        IERC20(t).approve(r, type(uint256).max); // @bench-finding
+    }
+    function allowanceOk() external view returns (bool) { return StdCoin(token).allowance(address(this), router) == type(uint256).max; }
+}`,
+    async exploit(env) {
+      const q = await env.deploy('QuietCoin');
+      const r = await env.deploy('Router');
+      return !(await env.ok(env.deploy('Strategy', [q.address, r.address])));
+    },
+    async works(env) {
+      const c = await env.deploy('StdCoin');
+      const r = await env.deploy('Router');
+      const s = await env.deploy('Strategy', [c.address, r.address]);
+      return s.call('allowanceOk');
+    },
+  },
+  {
+    name: 'uninitialized bool and address locals in a search loop (already safe): behaviour must not change',
+    finding: { tool: 'slither', rule: 'uninitialized-local', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+contract Finder {
+    function find(address[] calldata xs, address want) external pure returns (bool, uint256) {
+        bool found; // @bench-finding
+        uint256 at;
+        for (uint256 i = 0; i < xs.length; i++) if (xs[i] == want) { found = true; at = i; break; }
+        return (found, at);
+    }
+}`,
+    async exploit() { return false; },
+    async works(env) {
+      const f = await env.deploy('Finder');
+      const a = '0x000000000000000000000000000000000000bEEF';
+      const [ok1, at1] = await f.call('find', [[env.addr('alice'), a], a]);
+      const [ok2] = await f.call('find', [[env.addr('alice')], a]);
+      return ok1 === true && at1 === 1n && ok2 === false;
+    },
+  },
+  {
+    name: 'strict token-balance equality written the other way round; tokens sent directly make it unreachable',
+    finding: { tool: 'slither', rule: 'incorrect-equality', severity: 'medium' },
+    source: `pragma solidity ^0.8.20;
+${ERC20_MIN}
+contract Raise {
+    IERC20 public immutable coin;
+    uint256 public constant GOAL = 100 ether;
+    bool public reached;
+    constructor(IERC20 c) { coin = c; }
+    function pledge(uint256 a) external {
+        require(coin.transferFrom(msg.sender, address(this), a), "pledge");
+        if (GOAL == coin.balanceOf(address(this))) reached = true; // @bench-finding
+    }
+}`,
+    async exploit(env) {
+      const c = await env.deploy('Coin');
+      const r = await env.deploy('Raise', [c.address]);
+      await c.send('mallory', 'mint', [env.addr('mallory'), 1n]);
+      await c.send('mallory', 'transfer', [r.address, 1n]);
+      await c.send('alice', 'mint', [env.addr('alice'), 100n * E]);
+      await c.send('alice', 'approve', [r.address, 100n * E]);
+      await env.ok(r.send('alice', 'pledge', [100n * E]));
+      return (await r.call('reached')) === false;
+    },
+    async works(env) {
+      const c = await env.deploy('Coin');
+      const r = await env.deploy('Raise', [c.address]);
+      await c.send('alice', 'mint', [env.addr('alice'), 100n * E]);
+      await c.send('alice', 'approve', [r.address, 100n * E]);
+      if (!(await env.ok(r.send('alice', 'pledge', [60n * E])))) return false;
+      if ((await r.call('reached')) !== false) return false;
+      if (!(await env.ok(r.send('alice', 'pledge', [40n * E])))) return false;
+      return (await r.call('reached')) === true;
+    },
+  },
+  {
+    name: 'locked ether in an Ownable-style contract (owner() getter), reported by aderyn',
+    finding: { tool: 'aderyn', rule: 'contract-locks-ether', severity: 'high' },
+    source: `pragma solidity ^0.8.20;
+abstract contract Owned4 {
+    address private _o;
+    constructor() { _o = msg.sender; }
+    function owner() public view returns (address) { return _o; }
+}
+contract Mint is Owned4 { // @bench-finding
+    mapping(address => uint256) public minted;
+    function mint() external payable { require(msg.value == 0.1 ether, "price"); minted[msg.sender] += 1; }
+}`,
+    async exploit(env) {
+      const m = await env.deploy('Mint', [], 'alice');
+      await m.send('mallory', 'mint', [], E / 10n);
+      const to = '0x000000000000000000000000000000000000bEEF';
+      await env.ok(m.send('alice', 'neuroWithdrawEther', [to]));
+      return (await env.balance(to)) === 0n;
+    },
+    async works(env) {
+      const m = await env.deploy('Mint', [], 'alice');
+      if (!(await env.ok(m.send('mallory', 'mint', [], E / 10n)))) return false;
+      const stranger = await env.ok(m.send('mallory', 'neuroWithdrawEther', [env.addr('mallory')]));
+      return (await m.call('minted', [env.addr('mallory')])) === 1n && !stranger;
+    },
+  },
+  {
+    name: '"==" written for "=" on a mapping entry: pause() does not pause',
+    finding: { tool: 'semgrep', rule: 'missing-assignment', severity: 'high' },
+    source: `pragma solidity ^0.8.20;
+contract Accounts {
+    mapping(address => bool) public paused;
+    mapping(address => uint256) public spent;
+    function pause() external {
+        paused[msg.sender] == true; // @bench-finding
+    }
+    function spend(uint256 a) external { require(!paused[msg.sender], "paused"); spent[msg.sender] += a; }
+}`,
+    async exploit(env) {
+      const a = await env.deploy('Accounts');
+      await env.ok(a.send('alice', 'pause'));
+      return env.ok(a.send('alice', 'spend', [1n]));
+    },
+    async works(env) {
+      const a = await env.deploy('Accounts');
+      if (!(await env.ok(a.send('alice', 'spend', [1n])))) return false;
+      await env.ok(a.send('alice', 'pause'));
+      return !(await env.ok(a.send('alice', 'spend', [1n])));
+    },
+    originalWorks: false,
+  },
+];

@@ -29,7 +29,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { collect } from '../report.js';
 import { rank } from '../lib/findings.js';
-import { ruleFix, structuralFix, aiPrompt, checkAiAnswer, applyEdits, AI_SCHEMA } from '../lib/autofix.js';
+import { ruleFix, structuralFix, statementLines, aiPrompt, checkAiAnswer, applyEdits, AI_SCHEMA } from '../lib/autofix.js';
 
 const HERE = dirname(new URL(import.meta.url).pathname);
 const SOURCE_EXT = /\.(sol|vy)$/;
@@ -88,10 +88,25 @@ export async function propose(findings, target, { complete = null, maxAi = 50, l
   const groups = [];
   for (const f of findings) {
     const lines = read(f.file);
-    const r = rules && ruleFix(f, lines);
+    let r = rules && ruleFix(f, lines);
+    let st = !r && rules && structuralFix(f, lines);
+    // reported at the function's first line (as slither does): find the statement inside the function. A line
+    // named in the finding's text wins; otherwise the fix is used only when exactly one line of the body fits.
+    if (rules && !r && !st) {
+      const hits = [];
+      for (const { line, inDetail } of statementLines(f, lines)) {
+        const g = { ...f, line };
+        const h = ruleFix(g, lines) ?? structuralFix(g, lines);
+        if (h) hits.push({ h, inDetail, line });
+      }
+      const named = hits.filter((x) => x.inDetail);
+      const pick = named.length === 1 ? named[0] : !named.length && hits.length === 1 ? hits[0] : null;
+      if (pick?.h.edits && !pick.h.newText) st = pick.h; else if (pick) r = pick.h;
+      if (hits.length && !pick) notes.push({ findingId: f.id, why: `reported at the function line; ${hits.length} statements could be the one meant, so none was changed` });
+      if (hits.length && !pick) continue;
+    }
     if (r) { groups.push({ f, edits: [r], helpers: [] }); continue; }
-    const st = rules && structuralFix(f, lines);
-    if (st) { groups.push({ f, edits: st.edits, helpers: st.helpers.map((h) => ({ ...h, findingId: f.id })) }); continue; }
+    if (st) { groups.push({ f, edits: st.edits, helpers: st.helpers.map((h) => ({ ...h, findingId: f.id })), helperOnly: !!st.helperOnly, note: st.note }); continue; }
     if (!complete) { notes.push({ findingId: f.id, why: 'no rule-based fix; run with --ai to ask Neuro AI' }); continue; }
     const e = await askAi(f);
     if (e.refused) notes.push({ findingId: f.id, why: e.refused });
@@ -124,6 +139,8 @@ export async function propose(findings, target, { complete = null, maxAi = 50, l
   return { original: files, changed: built.changed, applied: built.applied, fixed: built.fixed, notes, aiCalls, checked };
 }
 
+const g0 = (groups, f) => ({ note: groups.find((g) => g.f === f)?.note });
+
 /** Patched files for a set of groups (one per finding). */
 function assemble(groups, read) {
   const edits = []; const aliases = []; const notes = [];
@@ -135,14 +152,15 @@ function assemble(groups, read) {
       if (seen.has(k)) aliases.push({ ...e, aliasOf: seen.get(k) });
       else { seen.set(k, e); edits.push(e); }
     }
-    for (const h of g.helpers) { const k = `${h.file}|${h.at}|${h.key}`; if (!helpers.has(k)) helpers.set(k, h); }
+    for (const h of g.helpers) { const k = `${h.file}|${h.at}|${h.key}`; if (!helpers.has(k)) helpers.set(k, { ...h, ids: [] }); helpers.get(k).ids.push(h.findingId); }
   }
   // helpers: one insertion per closing brace, before it (an edit that replaces no line: endLine = startLine - 1)
   const inserts = new Map();
   for (const h of helpers.values()) {
     const k = `${h.file}|${h.at}`;
-    if (!inserts.has(k)) inserts.set(k, { file: h.file, startLine: h.at, endLine: h.at - 1, texts: [], source: 'rule', findingId: h.findingId, note: 'helper added by a rule-based fix', helper: true });
+    if (!inserts.has(k)) inserts.set(k, { file: h.file, startLine: h.at, endLine: h.at - 1, texts: [], source: 'rule', findingId: h.findingId, note: 'helper added by a rule-based fix', helper: true, findingIds: [] });
     inserts.get(k).texts.push(h.text);
+    inserts.get(k).findingIds.push(...h.ids);
   }
   for (const i of inserts.values()) edits.push({ ...i, newText: ['', ...i.texts].join('\n') });
   const byFile = new Map();
@@ -163,8 +181,10 @@ function assemble(groups, read) {
   const keptByFile = new Map();
   for (const e of applied) if (!e.alias) { if (!keptByFile.has(e.file)) keptByFile.set(e.file, []); keptByFile.get(e.file).push(e); }
   const fixed = [];
-  for (const { f } of groups) {
-    const mine = applied.filter((e) => e.findingId === f.id && !e.helper);
+  for (const { f, helperOnly } of groups) {
+    // a fix that only adds a helper (e.g. an owner-only withdraw) is "its" helper insertion
+    const mine = applied.filter((e) => (e.findingId === f.id && !e.helper) || (helperOnly && e.helper && e.findingIds?.includes(f.id)))
+      .map((e) => (e.helper && helperOnly ? { ...e, source: 'rule', note: g0(groups, f).note ?? e.note } : e));
     if (!mine.length) continue;
     fixed.push({ findingId: f.id, tool: f.tool, rule: String(f.rule ?? ''), severity: f.severity, file: f.file, line: f.line,
       newLine: mapLine(keptByFile.get(f.file) ?? [], f.line), ranges: mine.map((e) => [e.newStart, e.newEnd]),
