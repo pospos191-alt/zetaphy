@@ -97,6 +97,14 @@ synthetic corpus (local run, no public data, same seed; held-out split; "alarm" 
 - Not merged before the first real-world numbers (weekly run, 14 Dec 2026). Then a skill vote
   (`neuro-skill-proposal.js write`), because `src/` changes the skill id.
 
+**Status (18 Dec 2026): merged (#264, 15 Dec), first real numbers in.** The weekly run on 14 Dec 2026
+([run 49391997348](https://github.com/pospos191-alt/zetaphy/actions/runs/49391997348)) tested on 127 real contracts that
+were never trained on: AUC 0.953, caught 72.6% at 1% false alarms and 83.9% at 5% (synthetic test: AUC 0.9998). The
+real-world numbers are clearly lower than the synthetic ones. The candidate was not better than the current model by the
+rule the job uses, so no model PR was opened, and `ml/metrics.json` (current model) still has no `real` row: the accuracy
+page shows "not measured yet" until a model that carries it is published. Still open: the skill vote for the new `src/`
+skill id (owner's step; not checked on chain from here).
+
 ### 5. More chains for on-chain checks (governance, no code)
 - Neuro's reader already handles more chains than NeuroJobs takes requests for. Add EVM chains with `gov.sh neuro approve-chain KEY` once their readers pass the same tests.
 
