@@ -34,6 +34,12 @@ If the owner agrees, these are the `triage.yml` entries to add (with their own n
     reason: "sends the caller's own msg.value, split exactly as listed (sum must equal the value); holds nothing between calls."
 ```
 
+Neuro fix on these four (rule-based, 18 Dec 2026): for the two `AirdropFactory` entries it proposes a
+`neuroNonReentrant` guard on `create` (the "cleaner v2" above; not applied: the factory is deployed on four chains and
+a source change would no longer match the verified bytecode). For the two `arbitrary-send-eth` entries it proposes
+nothing: neither contract has an owner to restrict to, and the recipients are the proven leaf / the caller's own list.
+That matches the false-positive reading; the decision stays the owner's.
+
 Mediums on the same files (not gating): `incorrect-equality` on `_pay` (the `ret.length == 0` check of tokens that
 return nothing, intended), `uninitialized-local` in Multisend (`total` starts at 0 on purpose).
 
