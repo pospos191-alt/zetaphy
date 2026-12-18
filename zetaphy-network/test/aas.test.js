@@ -517,3 +517,34 @@ test('CLI: `zetaphy aas` is wired, prints its chains and usage, and needs the de
   assert.equal(await main(['aas', 'pay', '--from', 'base-sepolia'], process.env, write), 0);
   assert.match(out.join('\n'), /Hyperlane route, but it carries tokens/);
 });
+
+test('aas registry --mainnet: the audit network on chain 3659 (the launch record\'s addresses), not the shut-down testnet', async () => {
+  const { aasCommand } = await import('../src/aascli.js');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const launch = JSON.parse(readFileSync(new URL('zetaphy-launch/state/3659.contracts.json', ROOT), 'utf8'));
+  const cert = launch.contracts.auditCertificate.toLowerCase();
+  const seen = [];
+  // a node that serves chain 3659 with no certificate issued yet
+  const fetchImpl = async (_url, init) => {
+    const { id, method, params } = JSON.parse(init.body);
+    seen.push([method, params?.[0]?.address?.toLowerCase() ?? null]);
+    const result = method === 'eth_chainId' ? '0xe4b' : method === 'eth_blockNumber' ? '0x10' : method === 'eth_getLogs' ? [] : '0x';
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), { headers: { 'content-type': 'application/json' } });
+  };
+  const dir = mkdtempSync(join(tmpdir(), 'aas-reg-'));
+  try {
+    const out = [];
+    const code = await aasCommand({ cmd: 'registry', rest: [], opt: { mainnet: true, out: dir }, write: (l) => out.push(l), fetchImpl });
+    assert.equal(code, 0, out.join('\n'));
+    const reg = JSON.parse(readFileSync(join(dir, 'audit-registry.json'), 'utf8'));
+    assert.equal(reg.certificate, cert, 'the registry names mainnet\'s certificate contract (the hub lists only that one on mainnet)');
+    assert.ok(seen.some(([m, a]) => m === 'eth_getLogs' && a === cert), 'the logs are read from the mainnet certificate contract');
+    // a node of another chain is refused (the old testnet check, now for 3659)
+    const wrong = async (u, init) => { const { id } = JSON.parse(init.body); return new Response(JSON.stringify({ jsonrpc: '2.0', id, result: '0x12e4e' })); };
+    await assert.rejects(aasCommand({ cmd: 'registry', rest: [], opt: { mainnet: true, out: dir }, write: () => {}, fetchImpl: wrong }), /serves chain 77390, not 3659/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const wf = readFileSync(new URL('.github/workflows/audit-registry.yml', ROOT), 'utf8');
+  assert.match(wf, /aas registry --mainnet --out/, 'the scheduled Action builds the mainnet registry');
+});
