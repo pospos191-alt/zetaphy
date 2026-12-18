@@ -25,5 +25,8 @@
     "esbuild": "0.25.11",
     "ethers": "6.17.0",
     "playwright-core": "1.56.1"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
