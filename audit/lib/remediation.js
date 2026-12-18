@@ -80,6 +80,10 @@ const R = {
     en: 'A variable marked as protected is written by a function without the required modifier. Add the access check to that function.',
     th: 'ตัวแปรที่ระบุว่าต้องป้องกันถูกเขียนโดยฟังก์ชันที่ไม่มี modifier ตรวจสิทธิ์ ให้เพิ่มการตรวจสิทธิ์ในฟังก์ชันนั้น',
   },
+  'slither:missing-zero-check': {
+    en: 'An address parameter is stored without checking it against address(0): a mistake can burn funds or lock an admin role for good. Add `require(x != address(0))` before storing it.',
+    th: 'พารามิเตอร์ address ถูกเก็บโดยไม่ตรวจว่าเป็น address(0) หรือไม่ ใส่ผิดครั้งเดียวอาจทำให้เงินหายหรือล็อกสิทธิ์ admin ถาวร ให้เพิ่ม `require(x != address(0))` ก่อนเก็บ',
+  },
   'aderyn:unprotected-initializer': {
     en: 'An init function can be called by anyone, again, after deployment (the Parity multisig hack of 2017). Let it run only once (OpenZeppelin `initializer`, or a flag set on the first call) and call it from the constructor or the deploy transaction.',
     th: 'ฟังก์ชัน init ถูกเรียกซ้ำได้โดยใครก็ได้หลัง deploy (แบบเหตุแฮก Parity multisig ปี 2017) ให้รันได้ครั้งเดียว (`initializer` ของ OpenZeppelin หรือ flag ที่ตั้งในการเรียกครั้งแรก) และเรียกจาก constructor หรือในธุรกรรม deploy',

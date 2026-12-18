@@ -218,7 +218,11 @@ changed, committed or pushed: the edits are made on a copy.
     tokens that return nothing;
   - unsafe downcasts `uintN(x)`: a helper that reverts when the value does not fit;
   - ETH sent to a caller-chosen address with no access check, in a contract that has an owner: `require(msg.sender == owner)`;
-  - `transferFrom(<parameter>, …)`: the tokens are taken from `msg.sender`;
+  - `transferFrom(<parameter>, …)` (also the "with permit" variant): the tokens are taken from `msg.sender`;
+  - an init function anyone can call again: it runs only once;
+  - a low-level `call` / `send` whose result is dropped: the result is required;
+  - an address parameter stored without a zero check: `require(x != address(0))`;
+  - `selfdestruct` or a caller-chosen `delegatecall` with no access check, in a contract with an owner: owner only;
   - `^` between two numbers becomes `**`, `abi.encodePacked` inside a hash becomes `abi.encode`, `tx.origin` in a check
     becomes `msg.sender`, `a / b * c` becomes `a * c / b`.
 - **Benchmark** (`audit/bench/fix/cases.js`, run by `zetaphy-create/scripts/fix-bench.js` and its test): each case is a
@@ -230,7 +234,12 @@ changed, committed or pushed: the edits are made on a copy.
     Lendf.me/imBTC 2020, Force DAO 2021, Grim Finance 2021, Multichain/AnySwap 2022, Fei/Rari Fuse 2022), written for
     the benchmark, not the original code. Scored before any rule was changed for them: **5/7**. Two rules were then
     added (an init function that runs only once; the "with permit" variant of a caller-chosen `from`): **7/7**.
-  - In total 25/26, and 0 fixes that broke working code.
+  - wave 2 (5 cases) and its held-out set (5): five more rule families (a dropped low-level call / `send` result,
+    a missing zero-address check, an unprotected `selfdestruct`, a caller-chosen `delegatecall`). Both sets were
+    written before the rules; the held-out set was run once, after the rules were done, with no change after:
+    **5/5** and **4/5** (the fifth has no owner to restrict to, and nothing is proposed, as intended).
+  - In total 34/36 fixed, 0 fixes that broke working code; the two not fixed are the two cases where no safe
+    mechanical fix exists and the right answer is no proposal, so every one of the 36 decisions was right.
   Said plainly: the cases were written by the same author as the rules, the sets are small, and real projects are
   messier. Two scores were raised after the cases were seen (one held-out case, two incident rules); both numbers are
   given above.

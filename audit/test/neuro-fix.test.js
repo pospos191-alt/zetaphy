@@ -252,3 +252,20 @@ test('init-once and permit rules: fire on the Parity / AnySwap shapes, not on co
   const permit = ['contract R {', '  function out(address from, address t, uint256 a) external {', '    IPermit(t).permit(from, address(this), a, 0, 0, 0, 0);', '    IERC20(t).transferFrom(from, address(this), a);', '  }', '}'];
   assert.equal(structuralFix(F2('arbitrary-send-erc20-permit', 4), permit).edits[0].newText, '    IERC20(t).transferFrom(msg.sender, address(this), a);');
 });
+
+test('wave-2 rules: checked calls and sends, zero-address checks; not on code that already checks', async () => {
+  const { structuralFix } = await import('../lib/autofix.js');
+  const F2 = (rule, line) => ({ id: rule, tool: 'slither', rule, severity: 'medium', file: 'x.sol', line, status: 'open' });
+  const c = (body) => ['contract C {', '  address owner; address t;', '  function f(address a, address payable to) external {', ...body, '  }', '}'];
+  const call = structuralFix(F2('unchecked-lowlevel', 4), c(['    to.call{value: 1}(""); // pay']));
+  assert.equal(call.edits[0].newText, '    (bool _neuroOk4, ) = to.call{value: 1}(""); // pay\n    require(_neuroOk4, "call failed"); // added by Neuro fix');
+  assert.equal(structuralFix(F2('unchecked-send', 4), c(['    to.send(1);'])).edits[0].newText, '    require(to.send(1), "send failed");');
+  assert.equal(structuralFix(F2('unchecked-lowlevel', 4), c(['    (bool ok, ) = to.call{value: 1}("");'])), null, 'the flag is kept');
+  assert.equal(structuralFix(F2('unchecked-send', 4), c(['    require(to.send(1));'])), null, 'already required');
+  assert.equal(structuralFix(F2('unchecked-lowlevel', 4), c(['    to.call{value: 1}(""); to.call{value: 2}("");'])), null, 'two statements on one line');
+  assert.equal(structuralFix(F2('missing-zero-check', 4), c(['    t = a;'])).edits[0].newText, '    require(a != address(0), "zero address"); // added by Neuro fix\n    t = a;');
+  assert.equal(structuralFix(F2('missing-zero-check', 5), c(['    require(a != address(0));', '    t = a;'])), null, 'already checked');
+  assert.equal(structuralFix(F2('missing-zero-check', 4), c(['    t = owner;'])), null, 'not a parameter');
+  const gated = ['contract C {', '  address owner;', '  function kill() external {', '    require(msg.sender == owner);', '    selfdestruct(payable(owner));', '  }', '}'];
+  assert.equal(structuralFix(F2('suicidal', 5), gated), null, 'already restricted');
+});

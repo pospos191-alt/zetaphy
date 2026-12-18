@@ -304,12 +304,70 @@ function initializerOnceFix(f, lines) {
   };
 }
 
+/** Index of the statement-ending `;` of a line (outside strings and comments), or -1. */
+function statementEnd(l) {
+  let last = -1;
+  for (let i = 0; i < l.length; i++) {
+    const c = l[i];
+    if (c === '/' && (l[i + 1] === '/' || l[i + 1] === '*')) break;
+    if (c === '"' || c === "'") { const q = c; i++; while (i < l.length && l[i] !== q) { if (l[i] === '\\') i++; i++; } continue; }
+    if (c === ';') last = i;
+  }
+  return last;
+}
+
+/** A low-level call / send whose success flag is dropped: check it. */
+function uncheckedCallFix(f, lines) {
+  const l = lines[f.line - 1];
+  const code = codeOnly([l])[0];
+  const t = code.trim();
+  if (!t.endsWith(';') || t.indexOf(';') !== t.length - 1) return null;               // one statement on the line
+  if (/^(?:(?:return|require|assert|if|while|for|emit|bool)\b|\()/.test(t) || /[^=!<>]=[^=>]/.test(t)) return null; // its result is used
+  const isSend = /\.send\s*\([^;]*\)\s*;$/.test(t);
+  const isCall = /\.(call|delegatecall|staticcall)\s*(\{[^}]*\})?\s*\(.*\)\s*;$/.test(t);
+  if (!isSend && !isCall) return null;
+  if (!enclosingContract(lines, f.line)) return null;
+  const end = statementEnd(l);
+  if (end < 0) return null;
+  const indent = l.match(/^\s*/)[0];
+  const stmt = l.slice(indent.length, end).trim();
+  const rest = l.slice(end + 1);
+  const ok = `_neuroOk${f.line}`;
+  const newText = isSend
+    ? `${indent}require(${stmt}, "send failed");${rest}`
+    : `${indent}(bool ${ok}, ) = ${stmt};${rest}\n${indent}require(${ok}, "call failed"); // added by Neuro fix`;
+  return { edits: [{ startLine: f.line, endLine: f.line, newText }], helpers: [],
+    note: isSend ? 'send() returns false instead of reverting; the result is now required' : 'a low-level call returns false instead of reverting; its success flag is now required' };
+}
+
+/** `x = param;` of an address parameter with no zero-address check: add one before it. */
+function missingZeroCheckFix(f, lines) {
+  const l = lines[f.line - 1];
+  const code = codeOnly([l])[0];
+  const m = code.match(/^\s*[A-Za-z_][\w.]*(\[[^\]]*\])?\s*=\s*(?:payable\s*\(\s*)?([A-Za-z_]\w*)\s*\)?\s*;\s*$/);
+  if (!m) return null;
+  const p = m[2];
+  const all = codeOnly(lines);
+  const c = enclosingContract(lines, f.line, all);
+  const own = c && functionsOf(lines, c, all).filter((x) => x.start <= f.line).pop();
+  if (!own || !new RegExp(`\\baddress(\\s+payable)?\\s+${p}\\b`).test(own.header)) return null; // only an address parameter
+  if (new RegExp(`\\b${p}\\s*[!=]=\\s*address\\s*\\(\\s*0\\s*\\)|address\\s*\\(\\s*0\\s*\\)\\s*[!=]=\\s*${p}\\b`).test(all.slice(own.start - 1, f.line).join('\n'))) return null;
+  const indent = l.match(/^\s*/)[0];
+  return { edits: [{ startLine: f.line, endLine: f.line, newText: `${indent}require(${p} != address(0), "zero address"); // added by Neuro fix\n${l}` }], helpers: [],
+    note: `${p} is checked against address(0) before it is stored` };
+}
+
 const STRUCTURAL = {
   'slither:arbitrary-send-eth': arbitrarySendFix,
   'aderyn:eth-send-unchecked-address': arbitrarySendFix,
   'slither:arbitrary-send-erc20': arbitraryFromFix,
   'slither:arbitrary-send-erc20-permit': arbitraryFromFix,
   'aderyn:unprotected-initializer': initializerOnceFix,
+  'slither:unchecked-lowlevel': uncheckedCallFix,
+  'slither:unchecked-send': uncheckedCallFix,
+  'slither:missing-zero-check': missingZeroCheckFix,
+  'slither:suicidal': arbitrarySendFix,
+  'slither:controlled-delegatecall': arbitrarySendFix,
   'slither:reentrancy-eth': reentrancyFix,
   'slither:reentrancy-no-eth': reentrancyFix,
   'slither:reentrancy-balance': reentrancyFix,

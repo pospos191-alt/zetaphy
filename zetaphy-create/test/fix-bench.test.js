@@ -20,6 +20,11 @@ test('Neuro fix benchmark: originals are exploitable, fixes block the attack and
   const inc = b.results.filter((r) => r.set === 'incident');
   assert.equal(inc.length, 7);
   assert.deepEqual(inc.filter((r) => !r.fixed).map((r) => r.name), [], 'every incident case is fixed');
+  const w2 = b.results.filter((r) => r.set === 'wave2');
+  assert.deepEqual(w2.filter((r) => !r.fixed).map((r) => r.name), [], 'every wave-2 case is fixed');
+  const w2h = b.results.filter((r) => r.set === 'wave2-held-out');
+  assert.ok(w2h.filter((r) => r.fixed).length >= 4, `wave-2 held-out: ${w2h.filter((r) => r.fixed).length}/${w2h.length}`);
+  assert.equal(b.results.find((r) => /delegatecall in a contract with no owner/.test(r.name)).proposed, false, 'no owner: nothing to restrict to');
   // no owner to restrict to: the rule must not invent one
   const jar = b.results.find((r) => /no owner at all/.test(r.name));
   assert.equal(jar.proposed, false);

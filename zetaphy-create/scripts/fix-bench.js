@@ -16,7 +16,7 @@ import { EVM } from '@ethereumjs/evm';
 import { Common, Chain, Hardfork } from '@ethereumjs/common';
 import { Address, Account, hexToBytes, bytesToHex } from '@ethereumjs/util';
 import { Interface } from 'ethers';
-import { CASES, VARIANTS, INCIDENTS } from '../../audit/bench/fix/cases.js';
+import { CASES, VARIANTS, INCIDENTS, WAVE2, WAVE2_HELD_OUT } from '../../audit/bench/fix/cases.js';
 import { propose } from '../../audit/tools/neuro-fix.js';
 
 const E = 10n ** 18n;
@@ -112,9 +112,11 @@ export async function runCase(c, { complete = null, aiOnly = false } = {}) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-export async function runBench({ complete = null, aiOnly = false, cases = [...CASES, ...VARIANTS, ...INCIDENTS] } = {}) {
+const setOf = (c) => (VARIANTS.includes(c) ? 'held-out' : INCIDENTS.includes(c) ? 'incident' : WAVE2.includes(c) ? 'wave2' : WAVE2_HELD_OUT.includes(c) ? 'wave2-held-out' : 'base');
+
+export async function runBench({ complete = null, aiOnly = false, cases = [...CASES, ...VARIANTS, ...INCIDENTS, ...WAVE2, ...WAVE2_HELD_OUT] } = {}) {
   const results = [];
-  for (const c of cases) results.push({ ...(await runCase(c, { complete, aiOnly })), set: VARIANTS.includes(c) ? 'held-out' : INCIDENTS.includes(c) ? 'incident' : 'base' });
+  for (const c of cases) results.push({ ...(await runCase(c, { complete, aiOnly })), set: setOf(c) });
   const n = results.length;
   const fixed = results.filter((r) => r.fixed).length;
   const broke = results.filter((r) => r.compiles === false || (r.compiles && r.worksAfter !== true)).length;
@@ -138,7 +140,7 @@ async function main() {
     if (r.originalExploitable === false && r.name && !/already safe|returns nothing/.test(r.name) && r.originalWorks !== false) console.log(`CHECK   the original of "${r.name}" is not exploitable: the case is wrong`);
     console.log(`${mark.padEnd(7)} ${r.rule.padEnd(32)} ${r.name}${r.fixed ? '' : `  (${r.why ?? r.compileError ?? (r.exploitAfter ? 'attack still works' : r.worksAfter === false ? 'normal use broke' : r.error ?? '')})`}`);
   }
-  for (const set of ['base', 'held-out', 'incident']) {
+  for (const set of ['base', 'held-out', 'incident', 'wave2', 'wave2-held-out']) {
     const r = b.results.filter((x) => x.set === set);
     console.log(`${set}: fixed ${r.filter((x) => x.fixed).length}/${r.length}`);
   }
