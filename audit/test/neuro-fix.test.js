@@ -146,3 +146,9 @@ test('CLI: reads an audit run, writes fixes.patch, FIXES.md and fixes.json, neve
     assert.ok(existsSync(join(out, 'fixes.patch')));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('FIXES.md: a reason with a backslash or a pipe cannot break out of its table cell', async () => {
+  const { toMarkdown } = await import('../tools/neuro-fix.js');
+  const md = toMarkdown({ applied: [], notes: [{ findingId: 'x', why: 'a\\| b | c\nd' }] }, []);
+  assert.match(md, /^\| `x` \| a\\\\\\\| b \\\| c d \|$/m);
+});

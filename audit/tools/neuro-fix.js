@@ -110,6 +110,9 @@ export function verify(target, changed, cmd) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+// Markdown table cell: backslashes first, then pipes; newlines become spaces (same as report.js).
+const cell = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+
 export function toMarkdown(res, findings, { verified = null, provider = null } = {}) {
   const byId = new Map(findings.map((f) => [f.id, f]));
   const L = ['# Neuro fix proposals', ''];
@@ -129,7 +132,7 @@ export function toMarkdown(res, findings, { verified = null, provider = null } =
   }
   if (res.notes.length) {
     L.push('## No proposal', '', '| Finding | Why |', '|---|---|');
-    for (const n of res.notes) L.push(`| \`${n.findingId}\` | ${n.why.replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ')} |`);
+    for (const n of res.notes) L.push(`| \`${n.findingId}\` | ${cell(n.why)} |`);
     L.push('');
   }
   if (verified && !verified.ok) L.push('## Build / test output (last lines)', '', '```', verified.tail, '```', '');
