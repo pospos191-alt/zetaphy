@@ -40,6 +40,10 @@ on:
         description: 'Neuro fix proposals (fixes.patch, FIXES.md): rules or off. The Neuro AI mode needs your model key, so it is only in the composite action (this workflow takes no secrets).'
         type: string
         default: rules
+      neuro-fix-recheck:
+        description: Run the analysis again on the patched copy to check each proposal.
+        type: boolean
+        default: true
       verify-command:
         description: Build/test command run on a patched copy to check the proposals (e.g. "forge build && forge test").
         type: string
@@ -102,4 +106,5 @@ jobs:
           triage: ${{ inputs.triage }}
           upload-sarif: ${{ inputs.upload-sarif && 'true' || 'false' }}
           neuro-fix: ${{ inputs.neuro-fix == 'off' && 'off' || 'rules' }}
+          neuro-fix-recheck: ${{ inputs.neuro-fix-recheck && 'true' || 'false' }}
           verify-command: ${{ inputs.verify-command }}

@@ -114,5 +114,13 @@ export function applyEdits(lines, edits) {
   }
   const out = [...lines];
   for (const e of [...kept].reverse()) out.splice(e.startLine - 1, e.endLine - e.startLine + 1, ...e.newText.split('\n'));
-  return { lines: out, kept, skipped };
+  // where each edit sits in the patched file (for the re-check of the patched copy)
+  let shift = 0;
+  const placed = kept.map((e) => {
+    const n = e.newText.split('\n').length;
+    const at = { ...e, newStart: e.startLine + shift, newEnd: e.startLine + shift + n - 1 };
+    shift += n - (e.endLine - e.startLine + 1);
+    return at;
+  });
+  return { lines: out, kept: placed, skipped };
 }

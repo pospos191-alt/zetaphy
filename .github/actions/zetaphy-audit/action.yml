@@ -49,6 +49,14 @@ inputs:
     description: 'Neuro fix proposals (fixes.patch, FIXES.md): rules (mechanical fixes only), ai (also ask the Neuro AI model; set NEURO_AI_PROVIDER and NEURO_AI_KEY in the step env), or off. Never changes your code.'
     required: false
     default: rules
+  neuro-fix-recheck:
+    description: 'Run the static analysis again on a copy with fixes.patch applied, and report for each proposal whether the finding is gone and whether the change brought a new Medium-or-higher finding (adds about the time of the first run).'
+    required: false
+    default: 'true'
+  neuro-ai-max:
+    description: Most findings sent to the Neuro AI model in one run (neuro-fix ai).
+    required: false
+    default: '50'
   verify-command:
     description: 'Optional build/test command run on a patched copy of the project to check the proposals (e.g. "forge build && forge test"). Empty = not checked.'
     required: false
@@ -174,16 +182,40 @@ runs:
         IN_TRIAGE: ${{ inputs.triage }}
         IN_FIX: ${{ inputs.neuro-fix }}
         IN_VERIFY: ${{ inputs.verify-command }}
+        IN_AI_MAX: ${{ inputs.neuro-ai-max }}
       run: |
         set -uo pipefail
         case "$IN_FIX" in rules|ai) ;; *) echo "::error::neuro-fix: rules, ai or off"; exit 2 ;; esac
-        args=("$OUT" --target "$TARGET" --triage "$TARGET/$IN_TRIAGE")
+        case "$IN_AI_MAX" in ''|*[!0-9]*) echo "::error::neuro-ai-max: a number"; exit 2 ;; esac
+        args=("$OUT" --target "$TARGET" --triage "$TARGET/$IN_TRIAGE" --max-ai "$IN_AI_MAX")
         if [ "$IN_FIX" = ai ]; then
           if [ -n "${NEURO_AI_PROVIDER:-}" ]; then args+=(--ai); else echo "::warning::neuro-fix: ai needs NEURO_AI_PROVIDER (and NEURO_AI_KEY) in the step env; rule-based fixes only"; fi
         fi
         [ -n "$IN_VERIFY" ] && args+=(--verify "$IN_VERIFY")
         node "$ROOT/audit/tools/neuro-fix.js" "${args[@]}" || echo "::warning::neuro-fix: the patched copy did not build or pass its tests (see FIXES.md)"
         [ -f "$OUT/FIXES.md" ] && sed -n '1,/^## /p' "$OUT/FIXES.md" | sed '$d' >> "$GITHUB_STEP_SUMMARY" || true
+
+    - name: Neuro fix re-check (the audit again on a patched copy)
+      if: inputs.neuro-fix != 'off' && inputs.neuro-fix-recheck == 'true'
+      shell: bash
+      env:
+        ROOT: ${{ steps.paths.outputs.root }}
+        TARGET: ${{ steps.paths.outputs.target }}
+        OUT: ${{ steps.paths.outputs.out }}
+        IN_TIER: ${{ inputs.tier }}
+        SOLC: solc
+      run: |
+        set -uo pipefail
+        [ -s "$OUT/fixes.patch" ] || { echo "neuro-fix re-check: no proposals"; exit 0; }
+        copy="$RUNNER_TEMP/zetaphy-audit-fixed"
+        rm -rf "$copy" && cp -a "$TARGET" "$copy"
+        if ! (cd "$copy" && patch -p1 --forward --batch < "$OUT/fixes.patch" > /dev/null); then
+          echo "::warning::neuro-fix re-check: fixes.patch did not apply to a copy"; exit 0
+        fi
+        bash "$ROOT/audit/run.sh" --target "$copy" --tier fast --skip go,neuro,deps --out "$RUNNER_TEMP/zetaphy-audit-out-fixed" --commit "$GITHUB_SHA" --no-report
+        node "$ROOT/audit/tools/neuro-fix.js" --recheck "$OUT" "$RUNNER_TEMP/zetaphy-audit-out-fixed" \
+          || echo "::warning::neuro-fix re-check: a proposed change brings a new finding (see FIXES.md)"
+        sed -n '/^## Re-check/,$p' "$OUT/FIXES.md" >> "$GITHUB_STEP_SUMMARY" || true
 
     - name: Badge and outputs
       id: badge

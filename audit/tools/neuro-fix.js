@@ -2,7 +2,8 @@
 // Neuro fix: proposes a code change for each open finding of an audit run, as a patch a person reviews.
 //
 //   node audit/tools/neuro-fix.js <out> --target <project dir> [--triage <file>] [--min high|medium]
-//        [--ai] [--max-ai 10] [--verify "<build and test command>"]
+//        [--ai] [--max-ai 50] [--verify "<build and test command>"]
+//   node audit/tools/neuro-fix.js --recheck <out> <out of a second audit run on the patched copy>
 //
 // Writes <out>/fixes.patch (unified diff, `git apply` from the project root), <out>/FIXES.md and
 // <out>/fixes.json. It never changes the project, commits or pushes: the edits are made on a copy.
@@ -13,6 +14,9 @@
 //   NEURO_AI_KEY       the provider key (a repository secret; not needed for ollama)
 //   NEURO_AI_MODEL     optional model id;  NEURO_AI_BASE_URL  optional (openai / ollama)
 // The source lines around each finding go to that provider and nowhere else.
+//
+// --recheck compares a second audit of the patched copy with the proposals: for each one, whether the
+// finding is gone from the changed lines, and whether the change brought a new Medium-or-higher finding.
 //
 // --verify runs the given command (e.g. "forge build && forge test") in the patched copy and records
 // whether it passed. Without it, every proposal is marked "not built or tested".
@@ -44,7 +48,7 @@ function inside(target, file) {
  * Build the proposals. `complete` is zetaphy-neuro/ai/providers.js complete() bound to the settings,
  * or null for rules only.
  */
-export async function propose(findings, target, { complete = null, maxAi = 10, log = () => {} } = {}) {
+export async function propose(findings, target, { complete = null, maxAi = 50, log = () => {} } = {}) {
   const files = new Map();
   const read = (file) => {
     if (!files.has(file)) files.set(file, readFileSync(resolve(target, file), 'utf8').split('\n'));
@@ -139,6 +143,36 @@ export function toMarkdown(res, findings, { verified = null, provider = null } =
   return L.join('\n');
 }
 
+/**
+ * Compare the proposals with a second audit of the patched copy. A proposal is "resolved" when no open
+ * finding of the same tool and rule is left on its new lines; a Medium-or-higher finding of another rule
+ * on those lines is "introduced" by the change.
+ */
+export function recheck(proposals, after) {
+  const open = after.filter((f) => f.status === 'open');
+  const on = (f, p) => f.file === p.file && Number.isInteger(f.line) && f.line >= p.newStart && f.line <= p.newEnd;
+  const out = { resolved: [], stillThere: [], introduced: [] };
+  for (const p of proposals) {
+    const same = open.filter((f) => on(f, p) && f.tool === p.tool && String(f.rule) === p.rule);
+    (same.length ? out.stillThere : out.resolved).push({ findingId: p.findingId, source: p.source, file: p.file, line: p.newStart });
+    for (const f of open.filter((x) => on(x, p) && !(x.tool === p.tool && String(x.rule) === p.rule) && rank(x.severity) <= rank('medium'))) {
+      out.introduced.push({ findingId: p.findingId, newFinding: `${f.tool}/${f.rule} (${f.severity}) at ${f.file}:${f.line}: ${String(f.title ?? '').slice(0, 160)}` });
+    }
+  }
+  return out;
+}
+
+export function recheckMarkdown(rc) {
+  const L = ['', '## Re-check: the audit run again on the patched copy', ''];
+  L.push(`- Resolved (the finding is gone from the changed lines): **${rc.resolved.length}**`);
+  L.push(`- Still reported on the changed lines: **${rc.stillThere.length}**`);
+  L.push(`- New Medium-or-higher findings on the changed lines: **${rc.introduced.length}**${rc.introduced.length ? ' — do not apply those changes as they are' : ''}`, '');
+  if (rc.stillThere.length) { L.push('Still reported:', ''); for (const x of rc.stillThere) L.push(`- \`${x.findingId}\` (${x.source}) at \`${x.file}:${x.line}\``); L.push(''); }
+  if (rc.introduced.length) { L.push('Introduced by a change:', ''); for (const x of rc.introduced) L.push(`- after \`${x.findingId}\`: ${cell(x.newFinding)}`); L.push(''); }
+  L.push('"Resolved" means the tools no longer report it, not that the code is now correct: read the change, and run your tests.', '');
+  return L.join('\n');
+}
+
 async function aiComplete() {
   const provider = process.env.NEURO_AI_PROVIDER;
   if (!['anthropic', 'openai', 'ollama'].includes(provider)) throw new Error('--ai needs NEURO_AI_PROVIDER=anthropic|openai|ollama');
@@ -149,6 +183,18 @@ async function aiComplete() {
 }
 
 async function main(argv) {
+  if (argv[0] === '--recheck') {
+    const [, out, out2] = argv;
+    if (!out || !out2) { console.error('usage: neuro-fix.js --recheck <out> <out2>'); process.exit(2); }
+    const fx = JSON.parse(readFileSync(join(out, 'fixes.json'), 'utf8'));
+    const rc = recheck(fx.proposals, collect(out2).findings);
+    fx.recheck = rc;
+    writeFileSync(join(out, 'fixes.json'), JSON.stringify(fx, null, 1));
+    writeFileSync(join(out, 'FIXES.md'), readFileSync(join(out, 'FIXES.md'), 'utf8') + recheckMarkdown(rc));
+    console.log(`neuro-fix re-check: ${rc.resolved.length} resolved, ${rc.stillThere.length} still reported, ${rc.introduced.length} new finding(s) on changed lines`);
+    if (rc.introduced.length) process.exitCode = 1;
+    return;
+  }
   const out = argv[0];
   const opt = (name, def) => { const i = argv.indexOf(name); return i > 0 ? argv[i + 1] : def; };
   const target = opt('--target');
@@ -160,7 +206,7 @@ async function main(argv) {
   const r = collect(out, { triageText });
   const list = candidates(r.findings, target, min);
   const ai = argv.includes('--ai') ? await aiComplete() : null;
-  const res = await propose(list, target, { complete: ai?.complete ?? null, maxAi: Number(opt('--max-ai', 10)), log: console.error });
+  const res = await propose(list, target, { complete: ai?.complete ?? null, maxAi: Number(opt('--max-ai', 50)), log: console.error });
   const patch = res.changed.size ? makePatch(res.original, res.changed) : '';
   const cmd = opt('--verify');
   const verified = cmd && res.changed.size ? verify(target, res.changed, cmd) : null;
@@ -168,7 +214,11 @@ async function main(argv) {
   writeFileSync(join(out, 'fixes.patch'), patch);
   writeFileSync(join(out, 'FIXES.md'), toMarkdown(res, r.findings, { verified, provider: ai?.provider }));
   writeFileSync(join(out, 'fixes.json'), JSON.stringify({
-    proposals: res.applied.map((e) => ({ findingId: e.findingId, file: e.file, startLine: e.startLine, endLine: e.endLine, source: e.source, note: e.note ?? '' })),
+    proposals: res.applied.map((e) => {
+      const f = r.findings.find((x) => x.id === e.findingId);
+      return { findingId: e.findingId, tool: f?.tool ?? '', rule: String(f?.rule ?? ''), severity: f?.severity ?? '', file: e.file,
+        startLine: e.startLine, endLine: e.endLine, newStart: e.newStart, newEnd: e.newEnd, source: e.source, note: e.note ?? '' };
+    }),
     noProposal: res.notes, aiCalls: res.aiCalls,
     verified: verified ? { ok: verified.ok, code: verified.code } : null,
   }, null, 1));

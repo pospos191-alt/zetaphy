@@ -220,6 +220,10 @@ changed, committed or pushed: the edits are made on a copy.
   `env`; those lines go to that provider and nowhere else. The answer is checked (inside the window, includes the
   flagged line, at most 120 lines, not a copy of the code) and always marked "model proposal, unverified". The
   reusable workflow takes no secrets, so it offers the rule-based mode only.
+- **Re-check** (`neuro-fix-recheck`, on by default): the static analysis runs again on a copy with `fixes.patch`
+  applied. For each proposal `FIXES.md` says whether the finding is gone from the changed lines, still reported, or
+  whether the change brought a new Medium-or-higher finding (then: do not apply that change as it is).
+- Neuro AI is asked about up to `neuro-ai-max` findings per run (default 50), every open Medium-or-higher one.
 - **`verify-command`** (e.g. `forge build && forge test`) runs on the patched copy; `FIXES.md` says whether it passed.
 
 ```yaml

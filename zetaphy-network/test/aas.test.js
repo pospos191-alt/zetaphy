@@ -490,11 +490,14 @@ test('the reusable GitHub Action: composite, pinned, no secrets, inputs never in
     assert.equal(a.runs.using, 'composite');
     assert.ok(a.runs.steps.filter((s) => s.run).every((s) => s.shell === 'bash'), 'composite run steps name their shell');
     const on = (x) => x.on ?? x.true; // YAML 1.1 reads the key `on` as true
-    assert.deepEqual(Object.keys(on(rw).workflow_call.inputs).sort(), ['fail-on', 'neuro-fix', 'path', 'tier', 'triage', 'upload-sarif', 'verify-command']);
+    assert.deepEqual(Object.keys(on(rw).workflow_call.inputs).sort(), ['fail-on', 'neuro-fix', 'neuro-fix-recheck', 'path', 'tier', 'triage', 'upload-sarif', 'verify-command']);
     assert.equal(on(rw).workflow_call.secrets, undefined, 'the reusable workflow takes no secrets (Neuro AI fixes only in the composite action)');
     const fix = a.runs.steps.find((s) => /neuro-fix\.js/.test(s.run ?? ''));
     assert.ok(fix && fix.if === "inputs.neuro-fix != 'off'", 'the Neuro fix step can be turned off');
     assert.match(fix.run, /\|\| echo "::warning::neuro-fix/, 'a failed check of the proposals warns, it does not hide the audit result');
+    const re = a.runs.steps.find((s) => /neuro-fix\.js" --recheck/.test(s.run ?? ''));
+    assert.ok(re, 'the proposals are checked by a second audit run on a patched copy');
+    assert.match(re.run, /run\.sh" --target "\$copy"/);
     assert.ok(on(reg).schedule[0].cron);
   }
   // the badge / gate step

@@ -152,3 +152,26 @@ test('FIXES.md: a reason with a backslash or a pipe cannot break out of its tabl
   const md = toMarkdown({ applied: [], notes: [{ findingId: 'x', why: 'a\\| b | c\nd' }] }, []);
   assert.match(md, /^\| `x` \| a\\\\\\\| b \\\| c d \|$/m);
 });
+
+test('re-check: positions after edits; resolved, still reported, and a new finding brought by the change', async () => {
+  const { recheck, recheckMarkdown } = await import('../tools/neuro-fix.js');
+  const { kept } = applyEdits(['a', 'b', 'c', 'd', 'e'], [
+    { startLine: 1, endLine: 1, newText: 'A1\nA2\nA3' }, { startLine: 4, endLine: 5, newText: 'DE' },
+  ]);
+  assert.deepEqual(kept.map((e) => [e.newStart, e.newEnd]), [[1, 3], [6, 6]], 'the second edit moved down by two lines');
+  const P = (id, tool, rule, newStart, newEnd, source = 'neuro-ai') => ({ findingId: id, tool, rule, file: 'c/T.sol', newStart, newEnd, source });
+  const proposals = [P('p1', 'slither', 'incorrect-exp', 4, 4, 'rule'), P('p2', 'slither', 'arbitrary-send-eth', 10, 11), P('p3', 'slither', 'tx-origin', 20, 20)];
+  const after = [
+    { tool: 'slither', rule: 'arbitrary-send-eth', severity: 'high', file: 'c/T.sol', line: 11, status: 'open', title: 'still sends' },
+    { tool: 'slither', rule: 'reentrancy-eth', severity: 'high', file: 'c/T.sol', line: 20, status: 'open', title: 'new reentrancy' },
+    { tool: 'slither', rule: 'naming-convention', severity: 'info', file: 'c/T.sol', line: 4, status: 'open', title: 'style' },
+    { tool: 'slither', rule: 'incorrect-exp', severity: 'high', file: 'c/Other.sol', line: 4, status: 'open', title: 'other file' },
+  ];
+  const rc = recheck(proposals, after);
+  assert.deepEqual(rc.resolved.map((x) => x.findingId), ['p1', 'p3']);
+  assert.deepEqual(rc.stillThere.map((x) => x.findingId), ['p2']);
+  assert.equal(rc.introduced.length, 1, 'info findings and other files do not count');
+  assert.match(rc.introduced[0].newFinding, /reentrancy-eth \(high\) at c\/T\.sol:20/);
+  const md = recheckMarkdown(rc);
+  assert.match(md, /Resolved .*\*\*2\*\*/); assert.match(md, /do not apply those changes as they are/);
+});
