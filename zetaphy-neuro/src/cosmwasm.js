@@ -43,7 +43,12 @@ export async function readCosmwasmAccount(api, input) {
 
 async function readContractInfo(api, addr) {
   let info;
-  try { info = await api.get(`/cosmwasm/wasm/v1/contract/${addr}`); } catch { info = null; }
+  // As for factory denoms: only a 404 (null) or a 400 from the node means "no contract here". Anything else
+  // (rate limit, every endpoint down, 5xx) is thrown, so "could not check" never reads as "not found".
+  try { info = await api.get(`/cosmwasm/wasm/v1/contract/${addr}`); } catch (e) {
+    if (!/HTTP 400\b/.test(String(e?.message))) throw e;
+    info = null;
+  }
   const ci = info?.contract_info;
   if (!ci) return { kind: 'missing' };
 
