@@ -466,3 +466,34 @@ test('collect: the underflow rule is Info on checked lines and keeps its severit
     assert.deepEqual(toSarif(r).runs.flatMap((x) => x.results).map((x) => x.locations[0].physicalLocation.region.startLine), [5]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('how to fix: open High findings, the fix guide, the Thai summary and the SARIF rule help carry the fix', async () => {
+  const { remediation, REMEDIATION_KEYS } = await import('../lib/remediation.js');
+  const { toThai, fixGuide } = await import('../report.js');
+  // every catalog entry resolves to text in both languages (aliases included)
+  for (const k of REMEDIATION_KEYS) {
+    const [tool, ...rest] = k.split(':');
+    const e = remediation({ tool, rule: rest.join(':') });
+    assert.ok(e?.en && e?.th, k);
+  }
+  assert.equal(remediation({ tool: 'aderyn', rule: 'reentrancy-state-change' }), remediation({ tool: 'slither', rule: 'reentrancy-eth' }));
+  assert.match(remediation({ tool: 'npm-audit', rule: 'GHSA-xxxx' }).en, /fixed version/);
+  assert.equal(remediation({ tool: 'slither', rule: 'no-such-rule' }), null);
+  const { root, out } = fakeOut();
+  try {
+    const r = collect(out);
+    assert.ok(r.findings.some((f) => f.tool === 'slither' && f.rule === 'arbitrary-send-eth' && f.status === 'open'));
+    const md = toMarkdown(r);
+    assert.match(md, /- how to fix: Make sure the receiver of ETH cannot be chosen/);
+    assert.match(md, /### How to fix[\s\S]*#### slither \/ arbitrary-send-eth \(\d+ open\)/);
+    assert.ok(fixGuide(r).every((g) => g.fix.en));
+    assert.match(toThai(r), /วิธีแก้: ตรวจว่าผู้เรียกทั่วไปเลือกผู้รับ ETH เองไม่ได้/);
+    const rule = toSarif(r).runs.flatMap((run) => run.tool.driver.rules).find((x) => x.id === 'slither/arbitrary-send-eth');
+    assert.match(rule.help.text, /^How to fix: /);
+    assert.match(rule.help.markdown, /\*\*How to fix:\*\*/);
+    // a decided finding is not in the guide
+    const id = r.findings.find((f) => f.rule === 'arbitrary-send-eth').id;
+    const decided = collect(out, { triageText: `findings:\n  - id: ${id}\n    status: false-positive\n    reason: pays only the caller\n    decided_by: owner\n` });
+    assert.ok(!fixGuide(decided).some((g) => g.key === 'slither / arbitrary-send-eth'));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

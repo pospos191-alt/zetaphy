@@ -199,6 +199,14 @@ file paths. It needs **none** of ZETAPHY's secrets and none of yours; triage dec
 `audit/triage.yml` (same format as ours). Pin a full commit sha, never a branch. The automated tier only finds
 what tools find: it is never a certificate.
 
+**How to fix (`audit/lib/remediation.js`).** Every open Critical/High finding in `REPORT.md` has a "how to fix"
+line, the report ends its findings with a "How to fix" section (one entry per rule with an open Medium-or-higher
+finding, with a code example where one helps), the Thai summary gives the same advice in Thai, and the SARIF rules
+carry it as `help`, so GitHub code scanning shows the fix next to each alert. About 40 Slither / Aderyn / SMTChecker
+rules have an entry, and dependency findings (npm audit, OSV, govulncheck) share one: move to the fixed version.
+It is advice for a person, never an automatic change: the code is not modified, and a tool finding can be a
+false positive.
+
 ## 7. What was tested, and how
 
 - Intake per chain type against fixtures that copy the public APIs' shapes (no network in tests): every EVM chain
