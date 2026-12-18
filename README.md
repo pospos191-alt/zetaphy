@@ -13,6 +13,29 @@ AMM — built in the open from Thailand.
 | **ZETAPHY chain** | Post-quantum (ML-DSA) Cosmos-EVM chain, EVM chain id 3659 | [app.sawasdeecoin.com](https://app.sawasdeecoin.com) · [zetaphy-chain](zetaphy-chain) |
 | **SWD AMM** | Solana AMM program (Anchor). Devnet; reproducible release [`program-v0.1.0`](https://github.com/pospos191-alt/zetaphy/releases/tag/program-v0.1.0). **Not on mainnet, not yet independently audited** | [AUDIT_README.md](AUDIT_README.md) · [programs/swd_amm](programs/swd_amm) |
 
+## Every SWD tool, one by one
+
+All free to try at [swd-zetaphy.sawasdeecoin.com](https://swd-zetaphy.sawasdeecoin.com). The site never holds your keys: your own wallet signs.
+
+| Tool | What it does | Link |
+|---|---|---|
+| SWD Audit | Scam check for tokens, contracts and transactions on Solana and 13 other chains, with a sell simulation and signed results | [/audit](https://swd-zetaphy.sawasdeecoin.com/audit) |
+| Super AI | AI tools in one tab: risk scanner with follow-up questions, market copilot, airdrop and social post helpers, agent | [/create-token?tab=super](https://swd-zetaphy.sawasdeecoin.com/create-token?tab=super) |
+| API v1 | Call the audit and Super AI tools from your own site, bot or script | [/developers](https://swd-zetaphy.sawasdeecoin.com/developers) |
+| Widgets | One-line `<script>` price widget and "check this token" widget for any website | [/developers#widgets](https://swd-zetaphy.sawasdeecoin.com/developers#widgets) |
+| MCP server | The audit tools for AI agents, no key: `https://swd-zetaphy.sawasdeecoin.com/api/mcp` | [integrations/swd-mcp](integrations/swd-mcp) |
+| Offline transfer | Send SOL, SWD or any Solana coin from a wallet that stays offline, in 3 steps (durable nonce) | [/send-offline](https://swd-zetaphy.sawasdeecoin.com/send-offline) |
+| Handshake transfer | Receiver and sender scan each other's QR codes and compare a 4-emoji code before the transfer is sent | [/send-offline?mode=hs](https://swd-zetaphy.sawasdeecoin.com/send-offline?mode=hs) |
+| Offline swap | Two people swap coins face to face with no internet on either phone; the swap is all-or-nothing | [/send-offline?mode=swap](https://swd-zetaphy.sawasdeecoin.com/send-offline?mode=swap) |
+| Quantum safety | What quantum computers mean for Solana wallets, and the ML-DSA (FIPS 204) ZETAPHY wallet | [/quantum](https://swd-zetaphy.sawasdeecoin.com/quantum) |
+| SWD × ZTPHY | Swap between SWD on Solana and ZTPHY on the ZETAPHY chain | [/swd-ztphy](https://swd-zetaphy.sawasdeecoin.com/swd-ztphy) |
+| Token creator and Launchpad | Make a Solana token, then list it on the SWD Launchpad | [/create-token](https://swd-zetaphy.sawasdeecoin.com/create-token) · [/launchpad](https://swd-zetaphy.sawasdeecoin.com/launchpad) |
+| Solana Blinks | Share an action (buy SWD, audit a token) as a link that wallets and X can run | [/blink](https://swd-zetaphy.sawasdeecoin.com/blink) |
+| Browser mining | Your browser solves a proof-of-work puzzle for SWD, within daily caps | [/mine](https://swd-zetaphy.sawasdeecoin.com/mine) |
+| Ways to get SWD | Free claim, share bonus, Hold & Earn, swap, liquidity | [/earn](https://swd-zetaphy.sawasdeecoin.com/earn) |
+| SWD Guard | Browser extension: token audits and phishing warnings | [/swd-guard](https://swd-zetaphy.sawasdeecoin.com/swd-guard) |
+| ZETAPHY Scan | Explorer for the ZETAPHY chain | [/zetaphy-scan](https://swd-zetaphy.sawasdeecoin.com/zetaphy-scan) |
+
 ## For developers
 
 | Package | Install |
