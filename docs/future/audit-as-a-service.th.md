@@ -202,6 +202,17 @@ Action จะติดตั้งเครื่องมือเวอร์�
 แต่ละรายการ ครอบคลุมกฎของ Slither / Aderyn / SMTChecker ราว 40 กฎ ส่วน dependency (npm audit, OSV, govulncheck) ใช้คำแนะนำเดียวกัน:
 อัปเกรดเป็นเวอร์ชันที่แก้แล้ว เป็นคำแนะนำให้คนอ่าน ไม่แก้โค้ดให้อัตโนมัติ และสิ่งที่เครื่องมือพบอาจเป็นผลบวกลวงได้
 
+**Neuro เสนอการแก้ไข (`audit/tools/neuro-fix.js`)** หลังรายงาน action จะเขียน `fixes.patch` (diff แบบ unified ใช้กับ
+`git apply fixes.patch` จากรากโปรเจกต์) `FIXES.md` และ `fixes.json` โค้ดของคุณไม่ถูกแก้ ไม่ถูก commit หรือ push: แก้บนสำเนาเท่านั้น
+
+- **ตามกฎ** (input `neuro-fix: rules` ค่าเริ่มต้น): แก้แบบกลไกที่แน่นอนจากบรรทัดนั้น: `^` ระหว่างตัวเลขเป็น `**`,
+  `abi.encodePacked` ใน `keccak256`/`sha256` เป็น `abi.encode`, `tx.origin` ที่ใช้เทียบใน `require`/`if` เป็น `msg.sender`
+- **Neuro AI** (`neuro-fix: ai` เฉพาะ composite action): สำหรับรายการ Medium ขึ้นไปที่เหลือ โมเดลของ Neuro AI analyst เสนอโค้ดแทน
+  ไม่เกิน 25 บรรทัดรอบบรรทัดที่พบ เป็นโมเดลของคุณเอง: ตั้ง `NEURO_AI_PROVIDER` (anthropic, openai หรือ ollama) และ `NEURO_AI_KEY`
+  (secret ของ repo คุณ) ใน `env` ของ step โค้ดส่วนนั้นส่งไปที่ผู้ให้บริการนั้นเท่านั้น คำตอบถูกตรวจ (อยู่ในช่วง รวมบรรทัดที่พบ
+  ไม่เกิน 120 บรรทัด ไม่ใช่โค้ดเดิม) และติดป้าย "ข้อเสนอจากโมเดล ยังไม่ได้ตรวจ" เสมอ reusable workflow ไม่รับ secret จึงมีแค่โหมดตามกฎ
+- **`verify-command`** (เช่น `forge build && forge test`) รันบนสำเนาที่แก้แล้ว `FIXES.md` บอกว่าผ่านหรือไม่
+
 ## 7. ทดสอบอะไรไปแล้ว และทดสอบอย่างไร
 
 - รับงานของแต่ละชนิดเชน กับ fixture ที่ทำรูปแบบเดียวกับ API สาธารณะ (เทสต์ไม่ใช้เน็ต): เชน EVM ทุกตัวในรายการรวม testnet

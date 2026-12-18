@@ -1,0 +1,148 @@
+// Neuro fix: rule-based rewrites, checks on model answers, the patch, the verify step and the CLI.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { ruleFix, aiPrompt, checkAiAnswer, applyEdits } from '../lib/autofix.js';
+import { candidates, propose, makePatch, verify } from '../tools/neuro-fix.js';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SRC = [
+  'pragma solidity ^0.8.26;',                                      // 1
+  'contract T {',                                                   // 2
+  '  address owner;',                                               // 3
+  '  uint256 constant ONE = 10 ^ 18;',                              // 4
+  '  function h(string memory a, string memory b) external pure returns (bytes32) {', // 5
+  '    return keccak256(abi.encodePacked(a, b));',                  // 6
+  '  }',                                                            // 7
+  '  function g() external {',                                      // 8
+  '    require(tx.origin == owner, "no");',                         // 9
+  '    payable(msg.sender).transfer(1);',                           // 10
+  '  }',                                                            // 11
+  '}',                                                              // 12
+  '',
+].join('\n');
+const L = SRC.split('\n');
+const F = (rule, line, tool = 'slither', severity = 'high') => ({ id: `${tool}:${rule}:c/T.sol:${line}`, tool, rule, severity, file: 'c/T.sol', line, status: 'open', title: rule });
+
+function project() {
+  const root = mkdtempSync(join(tmpdir(), 'neuro-fix-test-'));
+  mkdirSync(join(root, 'c'));
+  writeFileSync(join(root, 'c', 'T.sol'), SRC);
+  return root;
+}
+
+test('rule fixes: ^ between numbers, encodePacked inside a hash, tx.origin in a require; nothing else', () => {
+  assert.equal(ruleFix(F('incorrect-exp', 4), L).newText, '  uint256 constant ONE = 10 ** 18;');
+  assert.equal(ruleFix(F('incorrect-caret-operator', 4, 'aderyn'), L).newText, '  uint256 constant ONE = 10 ** 18;');
+  assert.equal(ruleFix(F('encode-packed-collision', 6), L).newText, '    return keccak256(abi.encode(a, b));');
+  assert.equal(ruleFix(F('tx-origin', 9), L).newText, '    require(msg.sender == owner, "no");');
+  // not certain from the line: no rule fix
+  assert.equal(ruleFix(F('incorrect-exp', 4), ['  x = a ^ b;']), null, 'XOR of variables may be meant');
+  assert.equal(ruleFix(F('encode-packed-collision', 1), ['  bytes memory p = abi.encodePacked(a, b);']), null, 'not hashed');
+  assert.equal(ruleFix(F('tx-origin', 1), ['  emit Seen(tx.origin);']), null);
+  assert.equal(ruleFix(F('arbitrary-send-eth', 10), L), null, 'needs a decision, not a rewrite');
+  assert.equal(ruleFix(F('incorrect-exp', 99), L), null, 'line outside the file');
+});
+
+test('Neuro AI answers: accepted only inside the window, around the flagged line, as JSON, and not empty', () => {
+  const f = F('arbitrary-send-eth', 10);
+  const p = aiPrompt(f, L);
+  assert.equal(p.from, 1); assert.equal(p.to, L.length);
+  assert.match(p.system, /untrusted data/);
+  assert.match(p.user, /<source>[\s\S]*10\|     payable\(msg\.sender\)\.transfer\(1\);[\s\S]*<\/source>/);
+  assert.match(p.user, /Usual fix: Make sure the receiver/);
+  const ok = checkAiAnswer(f, L, JSON.stringify({ fixable: true, explanation: 'pay a recorded address', startLine: 10, endLine: 10, replacement: '    payable(owner).transfer(1);' }), p);
+  assert.equal(ok.source, 'neuro-ai'); assert.equal(ok.newText, '    payable(owner).transfer(1);');
+  assert.match(checkAiAnswer(f, L, '```json\n{"fixable":false,"explanation":"false positive: pays the caller","startLine":10,"endLine":10,"replacement":""}\n```', p).refused, /did not propose a change: false positive/);
+  assert.match(checkAiAnswer(f, L, 'sure! here is the fix', p).refused, /not JSON/);
+  assert.match(checkAiAnswer(f, L, JSON.stringify({ fixable: true, explanation: '', startLine: 0, endLine: 10, replacement: 'x' }), p).refused, /outside/);
+  assert.match(checkAiAnswer(f, L, JSON.stringify({ fixable: true, explanation: '', startLine: 3, endLine: 4, replacement: 'x' }), p).refused, /do not include the flagged line/);
+  assert.match(checkAiAnswer(f, L, JSON.stringify({ fixable: true, explanation: '', startLine: 10, endLine: 10, replacement: L[9] }), p).refused, /same as the code/);
+  assert.match(checkAiAnswer(f, L, JSON.stringify({ fixable: true, explanation: '', startLine: 10, endLine: 10, replacement: '   10| x' }), p).refused, /line numbers/);
+  assert.match(checkAiAnswer(f, L, JSON.stringify({ fixable: true, explanation: '', startLine: 10, endLine: 10, replacement: 'x\n'.repeat(200) }), p).refused, /more than 120/);
+});
+
+test('applyEdits: replaces line ranges, keeps the first of two overlapping edits', () => {
+  const { lines, kept, skipped } = applyEdits(['a', 'b', 'c', 'd'], [
+    { startLine: 3, endLine: 3, newText: 'C1\nC2' }, { startLine: 1, endLine: 2, newText: 'AB' }, { startLine: 2, endLine: 2, newText: 'x' },
+  ]);
+  assert.deepEqual(lines, ['AB', 'C1', 'C2', 'd']);
+  assert.equal(kept.length, 2); assert.equal(skipped.length, 1);
+});
+
+test('propose + patch + verify: rules first, Neuro AI for the rest, the patch applies with git, the project is untouched', async () => {
+  const root = project();
+  try {
+    const findings = [F('incorrect-exp', 4), F('encode-packed-collision', 6), F('tx-origin', 9), F('arbitrary-send-eth', 10), F('naming', 3, 'slither', 'info'),
+      { ...F('incorrect-exp', 4), id: 'x', file: '../outside.sol' }, { ...F('incorrect-exp', 4), id: 'y', status: 'false-positive' }];
+    const list = candidates(findings, root, 'medium');
+    assert.deepEqual(list.map((f) => f.rule), ['incorrect-exp', 'encode-packed-collision', 'tx-origin', 'arbitrary-send-eth'], 'open, medium+, inside the project');
+    // without --ai: three rule fixes, one note
+    const noAi = await propose(list, root);
+    assert.equal(noAi.applied.length, 3);
+    assert.match(noAi.notes[0].why, /--ai/);
+    // with a model (fake): it is asked only for the finding no rule fixes
+    const asked = [];
+    const complete = async (req) => { asked.push(req.user); return { text: JSON.stringify({ fixable: true, explanation: 'send to the stored owner', startLine: 10, endLine: 10, replacement: '    payable(owner).transfer(1);' }) }; };
+    const res = await propose(list, root, { complete });
+    assert.equal(asked.length, 1); assert.match(asked[0], /arbitrary-send-eth/);
+    assert.equal(res.applied.length, 4);
+    assert.deepEqual(res.applied.map((e) => e.source).sort(), ['neuro-ai', 'rule', 'rule', 'rule']);
+    const patch = makePatch(res.original, res.changed);
+    assert.match(patch, /^--- a\/c\/T\.sol\n\+\+\+ b\/c\/T\.sol/m);
+    assert.match(patch, /^\+  uint256 constant ONE = 10 \*\* 18;$/m);
+    assert.match(patch, /^\+    payable\(owner\)\.transfer\(1\);$/m);
+    assert.equal(readFileSync(join(root, 'c', 'T.sol'), 'utf8'), SRC, 'the project is not changed');
+    // the patch applies with git from the project root
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    writeFileSync(join(root, 'fixes.patch'), patch);
+    const check = spawnSync('git', ['apply', '--check', 'fixes.patch'], { cwd: root, encoding: 'utf8' });
+    assert.equal(check.status, 0, check.stderr);
+    // verify runs the command on a patched copy
+    assert.equal(verify(root, res.changed, 'grep -q "10 \\*\\* 18" c/T.sol').ok, true);
+    const bad = verify(root, res.changed, 'grep -q "10 ^ 18" c/T.sol');
+    assert.equal(bad.ok, false);
+    // a failing model call is a note, not a crash; --max-ai limits the calls
+    const broken = await propose(list, root, { complete: async () => { throw new Error('HTTP 429'); } });
+    assert.match(broken.notes.find((n) => n.findingId.includes('arbitrary')).why, /Neuro AI call failed: HTTP 429/);
+    const capped = await propose(list, root, { complete, maxAi: 0 });
+    assert.match(capped.notes[0].why, /--max-ai 0/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('CLI: reads an audit run, writes fixes.patch, FIXES.md and fixes.json, never touches the project', () => {
+  const root = project();
+  try {
+    const out = join(root, 'out'); const raw = join(out, 'raw');
+    for (const d of ['slither', 'compile', 'invariants', 'mutation']) mkdirSync(join(raw, d), { recursive: true });
+    writeFileSync(join(raw, 'meta.json'), JSON.stringify({ commit: 'abc', tier: 'fast', mode: 'target', target: root, started: '2026-12-18T00:00:00Z' }));
+    writeFileSync(join(raw, 'scope.json'), JSON.stringify({ solc: '0.8.26', projects: [{ name: 'c', root: '.', files: ['c/T.sol'], excluded: {}, loc: { 'c/T.sol': 12 } }] }));
+    writeFileSync(join(raw, 'compile', 'c.json'), JSON.stringify({ project: 'c', root: '.', contracts: [{ file: 'c/T.sol', name: 'T', runtimeHash: '0x' + 'aa'.repeat(32), artifactMatch: null }] }));
+    writeFileSync(join(raw, 'slither', 'c__T.sol.json'), JSON.stringify({ success: true, results: { detectors: [
+      { check: 'incorrect-exp', impact: 'High', confidence: 'Medium', description: 'T (c/T.sol#4) uses ^', elements: [{ source_mapping: { filename_relative: 'c/T.sol', lines: [4] } }] },
+      { check: 'arbitrary-send-eth', impact: 'High', confidence: 'Medium', description: 'T.g() (c/T.sol#8-11) sends eth', elements: [{ source_mapping: { filename_relative: 'c/T.sol', lines: [10] } }] },
+    ] } }));
+    writeFileSync(join(raw, 'invariants', 'summary.json'), JSON.stringify({ passed: 0, failed: 0, notRun: 0, suites: [] }));
+    writeFileSync(join(raw, 'mutation', 'results.json'), JSON.stringify({ score: null, results: [] }));
+    writeFileSync(join(raw, 'tools.tsv'), 'tool\tstatus\tseconds\tversion\tnote\n');
+    const r = spawnSync(process.execPath, [join(HERE, '..', 'tools', 'neuro-fix.js'), out, '--target', root, '--verify', 'grep -q "10 \\*\\* 18" c/T.sol'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /1 proposal\(s\), 1 without; .*build\/test passed/);
+    assert.match(readFileSync(join(out, 'fixes.patch'), 'utf8'), /^\+  uint256 constant ONE = 10 \*\* 18;$/m);
+    const md = readFileSync(join(out, 'FIXES.md'), 'utf8');
+    assert.match(md, /Nothing was changed in your code/);
+    assert.match(md, /Build and tests on the patched copy: \*\*passed\*\*/);
+    assert.match(md, /run with --ai to ask Neuro AI/);
+    const j = JSON.parse(readFileSync(join(out, 'fixes.json'), 'utf8'));
+    assert.equal(j.proposals[0].source, 'rule'); assert.equal(j.verified.ok, true);
+    assert.equal(readFileSync(join(root, 'c', 'T.sol'), 'utf8'), SRC);
+    // --ai without a provider is refused before anything is sent
+    const noProv = spawnSync(process.execPath, [join(HERE, '..', 'tools', 'neuro-fix.js'), out, '--target', root, '--ai'], { encoding: 'utf8', env: { ...process.env, NEURO_AI_PROVIDER: '' } });
+    assert.notEqual(noProv.status, 0); assert.match(noProv.stderr, /NEURO_AI_PROVIDER/);
+    assert.ok(existsSync(join(out, 'fixes.patch')));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

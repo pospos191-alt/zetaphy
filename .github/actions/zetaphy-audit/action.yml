@@ -45,6 +45,14 @@ inputs:
     description: Code scanning category.
     required: false
     default: zetaphy-audit
+  neuro-fix:
+    description: 'Neuro fix proposals (fixes.patch, FIXES.md): rules (mechanical fixes only), ai (also ask the Neuro AI model; set NEURO_AI_PROVIDER and NEURO_AI_KEY in the step env), or off. Never changes your code.'
+    required: false
+    default: rules
+  verify-command:
+    description: 'Optional build/test command run on a patched copy of the project to check the proposals (e.g. "forge build && forge test"). Empty = not checked.'
+    required: false
+    default: ''
   artifact-name:
     description: Name of the uploaded workflow artifact (report, findings, SARIF, badge). Empty to skip.
     required: false
@@ -78,6 +86,9 @@ outputs:
   badge:
     description: Path of the SVG badge.
     value: ${{ steps.paths.outputs.out }}/zetaphy-scan.svg
+  fixes-patch:
+    description: Path of the Neuro fix proposals as a unified diff (empty file when there is none). Apply with `git apply` from the project root.
+    value: ${{ steps.paths.outputs.out }}/fixes.patch
 
 runs:
   using: composite
@@ -153,6 +164,27 @@ runs:
         node "$ROOT/audit/report.js" --json "$OUT" --triage "$TARGET/$IN_TRIAGE" --baseline "$OUT/no-baseline.json" > "$OUT/summary.json"
         sed -n '/^## Summary/,/^## Scope/p' "$OUT/REPORT.md" | sed '$d' >> "$GITHUB_STEP_SUMMARY" || true
 
+    - name: Neuro fix proposals (fixes.patch, FIXES.md, fixes.json; your code is not changed)
+      if: inputs.neuro-fix != 'off'
+      shell: bash
+      env:
+        ROOT: ${{ steps.paths.outputs.root }}
+        TARGET: ${{ steps.paths.outputs.target }}
+        OUT: ${{ steps.paths.outputs.out }}
+        IN_TRIAGE: ${{ inputs.triage }}
+        IN_FIX: ${{ inputs.neuro-fix }}
+        IN_VERIFY: ${{ inputs.verify-command }}
+      run: |
+        set -uo pipefail
+        case "$IN_FIX" in rules|ai) ;; *) echo "::error::neuro-fix: rules, ai or off"; exit 2 ;; esac
+        args=("$OUT" --target "$TARGET" --triage "$TARGET/$IN_TRIAGE")
+        if [ "$IN_FIX" = ai ]; then
+          if [ -n "${NEURO_AI_PROVIDER:-}" ]; then args+=(--ai); else echo "::warning::neuro-fix: ai needs NEURO_AI_PROVIDER (and NEURO_AI_KEY) in the step env; rule-based fixes only"; fi
+        fi
+        [ -n "$IN_VERIFY" ] && args+=(--verify "$IN_VERIFY")
+        node "$ROOT/audit/tools/neuro-fix.js" "${args[@]}" || echo "::warning::neuro-fix: the patched copy did not build or pass its tests (see FIXES.md)"
+        [ -f "$OUT/FIXES.md" ] && sed -n '1,/^## /p' "$OUT/FIXES.md" | sed '$d' >> "$GITHUB_STEP_SUMMARY" || true
+
     - name: Badge and outputs
       id: badge
       shell: bash
@@ -175,6 +207,9 @@ runs:
           ${{ steps.paths.outputs.out }}/summary.json
           ${{ steps.paths.outputs.out }}/audit.sarif
           ${{ steps.paths.outputs.out }}/zetaphy-scan.svg
+          ${{ steps.paths.outputs.out }}/fixes.patch
+          ${{ steps.paths.outputs.out }}/FIXES.md
+          ${{ steps.paths.outputs.out }}/fixes.json
         retention-days: 30
         if-no-files-found: warn
 

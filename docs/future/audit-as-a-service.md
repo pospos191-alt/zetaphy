@@ -207,6 +207,32 @@ rules have an entry, and dependency findings (npm audit, OSV, govulncheck) share
 It is advice for a person, never an automatic change: the code is not modified, and a tool finding can be a
 false positive.
 
+**Neuro fix proposals (`audit/tools/neuro-fix.js`).** After the report, the action writes `fixes.patch` (a unified
+diff, applied with `git apply fixes.patch` from the project root), `FIXES.md` and `fixes.json`. Your code is never
+changed, committed or pushed: the edits are made on a copy.
+
+- **Rule-based** (input `neuro-fix: rules`, the default): mechanical fixes that are certain from the flagged line:
+  `^` between two numbers becomes `**`, `abi.encodePacked` inside `keccak256`/`sha256` becomes `abi.encode`,
+  `tx.origin` compared in a `require`/`if` becomes `msg.sender`.
+- **Neuro AI** (`neuro-fix: ai`, composite action only): for the other open Medium-or-higher findings, the Neuro AI
+  analyst's model proposes a replacement for at most 25 lines on each side of the flagged line. It is your own model:
+  set `NEURO_AI_PROVIDER` (anthropic, openai or ollama) and `NEURO_AI_KEY` (a secret of your repository) in the step's
+  `env`; those lines go to that provider and nowhere else. The answer is checked (inside the window, includes the
+  flagged line, at most 120 lines, not a copy of the code) and always marked "model proposal, unverified". The
+  reusable workflow takes no secrets, so it offers the rule-based mode only.
+- **`verify-command`** (e.g. `forge build && forge test`) runs on the patched copy; `FIXES.md` says whether it passed.
+
+```yaml
+      - uses: pospos191-alt/zetaphy/.github/actions/zetaphy-audit@<full commit sha>
+        env:
+          NEURO_AI_PROVIDER: anthropic
+          NEURO_AI_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          path: contracts
+          neuro-fix: ai
+          verify-command: forge build && forge test
+```
+
 ## 7. What was tested, and how
 
 - Intake per chain type against fixtures that copy the public APIs' shapes (no network in tests): every EVM chain
