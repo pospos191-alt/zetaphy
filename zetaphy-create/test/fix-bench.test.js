@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runBench } from '../scripts/fix-bench.js';
+import { CASES } from '../../audit/bench/fix/cases.js';
+import { ruleFix } from '../../audit/lib/autofix.js';
 
 test('Neuro fix benchmark: originals are exploitable, fixes block the attack and keep normal use working', { timeout: 600_000 }, async () => {
   const b = await runBench();
@@ -15,7 +17,28 @@ test('Neuro fix benchmark: originals are exploitable, fixes block the attack and
   const held = b.results.filter((r) => r.set === 'held-out');
   assert.deepEqual(base.filter((r) => !r.fixed).map((r) => r.name), [], 'every base case is fixed');
   assert.ok(held.filter((r) => r.fixed).length >= 6, `held-out: ${held.filter((r) => r.fixed).length}/${held.length}`);
+  const inc = b.results.filter((r) => r.set === 'incident');
+  assert.equal(inc.length, 7);
+  assert.deepEqual(inc.filter((r) => !r.fixed).map((r) => r.name), [], 'every incident case is fixed');
   // no owner to restrict to: the rule must not invent one
   const jar = b.results.find((r) => /no owner at all/.test(r.name));
   assert.equal(jar.proposed, false);
+});
+
+test('Neuro AI path of the benchmark: a change that does not compile is sent back with the compiler error', { timeout: 120_000 }, async () => {
+  const c = CASES.find((x) => /\^ used as a power/.test(x.name));
+  const lines = c.source.split('\n');
+  const line = lines.findIndex((l) => l.includes('@bench-finding')) + 1;
+  const good = ruleFix({ rule: c.finding.rule, tool: c.finding.tool, line, file: 'c/Case.sol' }, lines).newText;
+  const asked = [];
+  const complete = async (req) => {
+    asked.push(req.user);
+    const replacement = asked.length === 1 ? lines[line - 1].replace('=', '= = ') : good; // the first answer does not compile
+    return { text: JSON.stringify({ fixable: true, explanation: 'power, not xor', startLine: line, endLine: line, replacement }) };
+  };
+  const b = await runBench({ complete, aiOnly: true, cases: [c] });
+  const r = b.results[0];
+  assert.equal(asked.length, 2);
+  assert.match(asked[1], /the build failed with this change: .*(ParserError|Expected)/s);
+  assert.equal(r.source, 'neuro-ai'); assert.equal(r.round, 2); assert.equal(r.fixed, true);
 });

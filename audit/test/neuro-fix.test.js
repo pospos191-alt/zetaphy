@@ -192,3 +192,63 @@ test('structural rules stay away from code they cannot fix safely', async () => 
   const fromSelf = ['contract C {', '  function f(IERC20 t, uint256 a) external {', '    t.transferFrom(msg.sender, address(this), a);', '  }', '}'];
   assert.equal(structuralFix(F2('arbitrary-send-erc20', 3), fromSelf), null, 'from is already the caller');
 });
+
+test('more rounds: a change that does not build is dropped, and Neuro AI is asked again with the error', async () => {
+  const root = project();
+  try {
+    const list = [F('incorrect-exp', 4), F('arbitrary-send-eth', 10)];
+    const check = async (changed) => {
+      const t = changed.get('c/T.sol') ?? '';
+      return /BROKEN/.test(t) ? { ok: false, error: 'Error: undeclared identifier BROKEN' } : { ok: true };
+    };
+    // the first answer does not build, the second does
+    const asked = [];
+    const answers = ['    BROKEN;', '    payable(owner).transfer(1);'];
+    const complete = async (req) => { asked.push(req.user); return { text: JSON.stringify({ fixable: true, explanation: 'x', startLine: 10, endLine: 10, replacement: answers[asked.length - 1] }) }; };
+    const res = await propose(list, root, { complete, check });
+    assert.equal(asked.length, 2);
+    assert.match(asked[1], /the build failed with this change: Error: undeclared identifier BROKEN/);
+    assert.match(asked[1], /<previous>\n {4}BROKEN;\n<\/previous>/);
+    assert.equal(res.checked.ok, true);
+    assert.deepEqual(res.fixed.map((x) => [x.rule, x.source, x.round ?? 1]), [['incorrect-exp', 'rule', 1], ['arbitrary-send-eth', 'neuro-ai', 2]]);
+    assert.doesNotMatch(res.changed.get('c/T.sol'), /BROKEN/);
+    // a model that never gets it right: dropped after `rounds` answers, the rule fix stays
+    let n = 0;
+    const stubborn = async () => { n++; return { text: JSON.stringify({ fixable: true, explanation: 'x', startLine: 10, endLine: 10, replacement: '    BROKEN;' }) }; };
+    const res2 = await propose(list, root, { complete: stubborn, check, rounds: 3 });
+    assert.equal(n, 3);
+    assert.deepEqual(res2.fixed.map((x) => x.rule), ['incorrect-exp']);
+    assert.match(res2.notes.find((x) => x.findingId.includes('arbitrary')).why, /did not build, so it was dropped/);
+    // rules only: a rule change that breaks the build is dropped, the others stay
+    const ruleCheck = async (changed) => (/\*\* 18/.test(changed.get('c/T.sol') ?? '') ? { ok: false, error: 'pretend the build fails' } : { ok: true });
+    const res3 = await propose([F('incorrect-exp', 4), F('tx-origin', 9)], root, { check: ruleCheck });
+    assert.deepEqual(res3.fixed.map((x) => x.rule), ['tx-origin']);
+    assert.match(res3.notes[0].why, /did not build/);
+    // an answer that breaks the output rules is asked for again with the reason; "not fixable" is not argued with
+    const asked4 = [];
+    const sloppy = async (req) => { asked4.push(req.user); return { text: asked4.length === 1 ? 'Sure! Here is the fix…' : JSON.stringify({ fixable: true, explanation: 'x', startLine: 10, endLine: 10, replacement: '    payable(owner).transfer(1);' }) }; };
+    const res4 = await propose([F('arbitrary-send-eth', 10)], root, { complete: sloppy });
+    assert.equal(asked4.length, 2); assert.match(asked4[1], /could not be used: the answer was not JSON/);
+    assert.equal(res4.fixed.length, 1);
+    let m = 0;
+    await propose([F('arbitrary-send-eth', 10)], root, { complete: async () => { m++; return { text: JSON.stringify({ fixable: false, explanation: 'needs a design decision', startLine: 10, endLine: 10, replacement: '' }) }; } });
+    assert.equal(m, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('init-once and permit rules: fire on the Parity / AnySwap shapes, not on code that is already safe', async () => {
+  const { structuralFix } = await import('../lib/autofix.js');
+  const F2 = (rule, line, tool = 'slither') => ({ id: rule, tool, rule, severity: 'high', file: 'x.sol', line, status: 'open' });
+  const open = ['contract W {', '  address public owner;', '  constructor() { initWallet(msg.sender); }', '  function initWallet(address o) public {', '    owner = o;', '  }', '}'];
+  const r = structuralFix(F2('unprotected-initializer', 4, 'aderyn'), open);
+  assert.match(r.edits[0].newText, /require\(!_neuroInitialized, "already initialized"\); \/\/ added by Neuro fix\n {4}_neuroInitialized = true;/);
+  assert.match(r.helpers[0].text, /bool private _neuroInitialized;/);
+  const oz = ['contract W {', '  function initialize(address o) public initializer {', '    owner = o;', '  }', '}'];
+  assert.equal(structuralFix(F2('unprotected-initializer', 2, 'aderyn'), oz), null, 'OpenZeppelin initializer');
+  const flag = ['contract W {', '  bool initialized;', '  function init(address o) external {', '    require(!initialized);', '    initialized = true;', '  }', '}'];
+  assert.equal(structuralFix(F2('unprotected-initializer', 3, 'aderyn'), flag), null, 'already once-only');
+  const other = ['contract W {', '  function setOwner(address o) public {', '    owner = o;', '  }', '}'];
+  assert.equal(structuralFix(F2('unprotected-initializer', 2, 'aderyn'), other), null, 'not an init function');
+  const permit = ['contract R {', '  function out(address from, address t, uint256 a) external {', '    IPermit(t).permit(from, address(this), a, 0, 0, 0, 0);', '    IERC20(t).transferFrom(from, address(this), a);', '  }', '}'];
+  assert.equal(structuralFix(F2('arbitrary-send-erc20-permit', 4), permit).edits[0].newText, '    IERC20(t).transferFrom(msg.sender, address(this), a);');
+});

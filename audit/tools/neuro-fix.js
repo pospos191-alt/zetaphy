@@ -2,7 +2,7 @@
 // Neuro fix: proposes a code change for each open finding of an audit run, as a patch a person reviews.
 //
 //   node audit/tools/neuro-fix.js <out> --target <project dir> [--triage <file>] [--min high|medium]
-//        [--ai] [--max-ai 50] [--verify "<build and test command>"]
+//        [--ai] [--max-ai 50] [--verify "<build and test command>"] [--rounds 3]
 //   node audit/tools/neuro-fix.js --recheck <out> <out of a second audit run on the patched copy>
 //
 // Writes <out>/fixes.patch (unified diff, `git apply` from the project root), <out>/FIXES.md and
@@ -19,7 +19,9 @@
 // finding is gone from the changed lines, and whether the change brought a new Medium-or-higher finding.
 //
 // --verify runs the given command (e.g. "forge build && forge test") in the patched copy and records
-// whether it passed. Without it, every proposal is marked "not built or tested".
+// whether it passed. Without it, every proposal is marked "not built or tested". With it, a change that
+// makes the command fail is dropped; with --ai the model is asked again with the error (--rounds answers
+// at most per finding, default 3). A Neuro AI answer that breaks the output rules is also asked again.
 
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, cpSync, rmSync, mkdirSync } from 'node:fs';
 import { join, resolve, relative, dirname, sep } from 'node:path';
@@ -47,45 +49,93 @@ function inside(target, file) {
 /**
  * Build the proposals. `complete` is zetaphy-neuro/ai/providers.js complete() bound to the settings,
  * or null for rules only.
+ *
+ * `check(changed)` (optional) builds the patched copy, e.g. compiles it or runs the project's build and
+ * tests, and returns { ok, error }. When the whole set fails, each finding's change is tried on its own
+ * on top of those that passed; a change that breaks the build is dropped, and with Neuro AI the model is
+ * asked again with the build error, up to `rounds` times in all for that finding.
+ * `rules: false` sends every finding to Neuro AI (used to measure the model on its own).
  */
-export async function propose(findings, target, { complete = null, maxAi = 50, log = () => {} } = {}) {
+export async function propose(findings, target, { complete = null, maxAi = 50, log = () => {}, check = null, rounds = 3, rules = true } = {}) {
   const files = new Map();
   const read = (file) => {
     if (!files.has(file)) files.set(file, readFileSync(resolve(target, file), 'utf8').split('\n'));
     return files.get(file);
   };
-  const edits = []; const notes = []; const aliases = [];
-  const helpers = new Map(); // file|at|key -> helper: each contract gets a helper once
-  const seen = new Map();    // file|start|end|text -> edit: the same change asked for by two findings is made once
-  const add = (e) => {
-    const k = `${e.file}|${e.startLine}|${e.endLine}|${e.newText}`;
-    if (seen.has(k)) { aliases.push({ ...e, aliasOf: seen.get(k) }); return; }
-    seen.set(k, e); edits.push(e);
-  };
+  const notes = [];
   let aiCalls = 0;
+  // ask the model, again with the reason when its answer cannot be used, up to `rounds` answers
+  const askAi = async (f, feedback = null) => {
+    const lines = read(f.file);
+    let fb = feedback;
+    for (let round = 1; round <= rounds; round++) {
+      if (aiCalls >= maxAi) return { refused: `not asked: --max-ai ${maxAi} reached` };
+      aiCalls++;
+      const p = aiPrompt(f, lines, fb);
+      let text;
+      try { ({ text } = await complete({ system: p.system, user: p.user, schema: AI_SCHEMA })); } catch (err) {
+        log(`neuro-fix: ${f.id}: ${err?.message ?? err}`);
+        return { refused: `Neuro AI call failed: ${String(err?.message ?? err).slice(0, 200)}` };
+      }
+      const e = checkAiAnswer(f, lines, text, p);
+      if (!e.refused) return { ...e, round };
+      if (/did not propose a change/.test(e.refused)) return e; // the model's own judgement: do not argue
+      fb = { previous: String(text).slice(0, 4000), error: e.refused };
+    }
+    return { refused: `no usable Neuro AI answer after ${rounds} tries` };
+  };
+  // one group per finding: its edits and the helpers they need
+  const groups = [];
   for (const f of findings) {
     const lines = read(f.file);
-    const r = ruleFix(f, lines);
-    if (r) { add(r); continue; }
-    const st = structuralFix(f, lines);
-    if (st) {
-      st.edits.forEach(add);
-      for (const h of st.helpers) { const k = `${h.file}|${h.at}|${h.key}`; if (!helpers.has(k)) helpers.set(k, { ...h, findingId: f.id }); }
-      continue;
-    }
+    const r = rules && ruleFix(f, lines);
+    if (r) { groups.push({ f, edits: [r], helpers: [] }); continue; }
+    const st = rules && structuralFix(f, lines);
+    if (st) { groups.push({ f, edits: st.edits, helpers: st.helpers.map((h) => ({ ...h, findingId: f.id })) }); continue; }
     if (!complete) { notes.push({ findingId: f.id, why: 'no rule-based fix; run with --ai to ask Neuro AI' }); continue; }
-    if (aiCalls >= maxAi) { notes.push({ findingId: f.id, why: `not asked: --max-ai ${maxAi} reached` }); continue; }
-    aiCalls++;
-    const p = aiPrompt(f, lines);
-    try {
-      const { text } = await complete({ system: p.system, user: p.user, schema: AI_SCHEMA });
-      const e = checkAiAnswer(f, lines, text, p);
-      if (e.refused) notes.push({ findingId: f.id, why: e.refused });
-      else edits.push(e);
-    } catch (err) {
-      notes.push({ findingId: f.id, why: `Neuro AI call failed: ${String(err?.message ?? err).slice(0, 200)}` });
-      log(`neuro-fix: ${f.id}: ${err?.message ?? err}`);
+    const e = await askAi(f);
+    if (e.refused) notes.push({ findingId: f.id, why: e.refused });
+    else groups.push({ f, edits: [e], helpers: [] });
+  }
+  let built = assemble(groups, read);
+  let checked = null;
+  if (check && groups.length) {
+    checked = await check(built.changed);
+    if (!checked.ok) {
+      const kept = [];
+      for (const g of groups) {
+        let r = await check(assemble([...kept, g], read).changed);
+        let cur = g;
+        // a Neuro AI change (or, with Neuro AI, a rule change) that does not build: ask again with the error
+        for (let round = (g.edits[0].round ?? 1) + 1; !r.ok && complete && round <= rounds; round++) {
+          const e = await askAi(g.f, { previous: cur.edits.map((x) => x.newText).join('\n'), error: `the build failed with this change: ${String(r.error ?? '').slice(0, 1500)}` });
+          if (e.refused) break;
+          cur = { f: g.f, edits: [{ ...e, round }], helpers: [] };
+          r = await check(assemble([...kept, cur], read).changed);
+        }
+        if (r.ok) kept.push(cur);
+        else notes.push({ findingId: g.f.id, why: `the proposed change did not build, so it was dropped: ${String(r.error ?? '').split('\n')[0].slice(0, 300)}` });
+      }
+      built = assemble(kept, read);
+      checked = kept.length ? await check(built.changed) : { ok: true };
     }
+  }
+  notes.push(...built.notes);
+  return { original: files, changed: built.changed, applied: built.applied, fixed: built.fixed, notes, aiCalls, checked };
+}
+
+/** Patched files for a set of groups (one per finding). */
+function assemble(groups, read) {
+  const edits = []; const aliases = []; const notes = [];
+  const helpers = new Map(); // file|at|key -> helper: each contract gets a helper once
+  const seen = new Map();    // file|start|end|text -> edit: the same change asked for by two findings is made once
+  for (const g of groups) {
+    for (const e of g.edits) {
+      const k = `${e.file}|${e.startLine}|${e.endLine}|${e.newText}`;
+      if (seen.has(k)) aliases.push({ ...e, aliasOf: seen.get(k) });
+      else { seen.set(k, e); edits.push(e); }
+    }
+    for (const h of g.helpers) { const k = `${h.file}|${h.at}|${h.key}`; if (!helpers.has(k)) helpers.set(k, h); }
   }
   // helpers: one insertion per closing brace, before it (an edit that replaces no line: endLine = startLine - 1)
   const inserts = new Map();
@@ -113,14 +163,14 @@ export async function propose(findings, target, { complete = null, maxAi = 50, l
   const keptByFile = new Map();
   for (const e of applied) if (!e.alias) { if (!keptByFile.has(e.file)) keptByFile.set(e.file, []); keptByFile.get(e.file).push(e); }
   const fixed = [];
-  for (const f of findings) {
+  for (const { f } of groups) {
     const mine = applied.filter((e) => e.findingId === f.id && !e.helper);
     if (!mine.length) continue;
     fixed.push({ findingId: f.id, tool: f.tool, rule: String(f.rule ?? ''), severity: f.severity, file: f.file, line: f.line,
       newLine: mapLine(keptByFile.get(f.file) ?? [], f.line), ranges: mine.map((e) => [e.newStart, e.newEnd]),
-      source: mine[0].source, note: mine[0].note ?? '' });
+      source: mine[0].source, note: mine[0].note ?? '', ...(mine[0].round > 1 ? { round: mine[0].round } : {}) });
   }
-  return { original: files, changed, applied, fixed, notes, aiCalls };
+  return { changed, applied, fixed, notes };
 }
 
 /** Line `L` of the original file in the patched one (the start of an edit when L was inside it). */
@@ -249,7 +299,7 @@ async function main(argv) {
   const out = argv[0];
   const opt = (name, def) => { const i = argv.indexOf(name); return i > 0 ? argv[i + 1] : def; };
   const target = opt('--target');
-  if (!out || !target) { console.error('usage: neuro-fix.js <out> --target <dir> [--triage f] [--min high|medium] [--ai] [--max-ai n] [--verify cmd]'); process.exit(2); }
+  if (!out || !target) { console.error('usage: neuro-fix.js <out> --target <dir> [--triage f] [--min high|medium] [--ai] [--max-ai n] [--verify cmd] [--rounds n]'); process.exit(2); }
   const triagePath = opt('--triage');
   const triageText = triagePath && existsSync(triagePath) ? readFileSync(triagePath, 'utf8') : '';
   const min = opt('--min', 'medium');
@@ -257,10 +307,14 @@ async function main(argv) {
   const r = collect(out, { triageText });
   const list = candidates(r.findings, target, min);
   const ai = argv.includes('--ai') ? await aiComplete() : null;
-  const res = await propose(list, target, { complete: ai?.complete ?? null, maxAi: Number(opt('--max-ai', 50)), log: console.error });
-  const patch = res.changed.size ? makePatch(res.original, res.changed) : '';
   const cmd = opt('--verify');
-  const verified = cmd && res.changed.size ? verify(target, res.changed, cmd) : null;
+  const rounds = Number(opt('--rounds', 3));
+  if (!Number.isInteger(rounds) || rounds < 1 || rounds > 10) { console.error('--rounds: 1..10'); process.exit(2); }
+  // with --verify, a change that breaks the build or the tests is dropped (and, with --ai, asked for again)
+  const check = cmd ? async (changed) => { const v = verify(target, changed, cmd); return { ok: v.ok, error: v.tail, v }; } : null;
+  const res = await propose(list, target, { complete: ai?.complete ?? null, maxAi: Number(opt('--max-ai', 50)), log: console.error, check, rounds });
+  const patch = res.changed.size ? makePatch(res.original, res.changed) : '';
+  const verified = cmd && res.changed.size ? (res.checked?.v ?? verify(target, res.changed, cmd)) : null;
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'fixes.patch'), patch);
   writeFileSync(join(out, 'FIXES.md'), toMarkdown(res, r.findings, { verified, provider: ai?.provider }));

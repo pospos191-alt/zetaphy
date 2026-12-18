@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Neuro fix benchmark: runs every case of audit/bench/fix/cases.js before and after Neuro's fix, on a local EVM.
 //
-//   node scripts/fix-bench.js [--ai] [--json out.json]
+//   node scripts/fix-bench.js [--ai [--ai-only]] [--json out.json]
 //
 // For each case: the original must be exploitable (the benchmark checks itself); then the fix is made exactly as
 // the audit service makes it (audit/tools/neuro-fix.js propose: rule-based, and Neuro AI with --ai and
@@ -16,7 +16,7 @@ import { EVM } from '@ethereumjs/evm';
 import { Common, Chain, Hardfork } from '@ethereumjs/common';
 import { Address, Account, hexToBytes, bytesToHex } from '@ethereumjs/util';
 import { Interface } from 'ethers';
-import { CASES, VARIANTS } from '../../audit/bench/fix/cases.js';
+import { CASES, VARIANTS, INCIDENTS } from '../../audit/bench/fix/cases.js';
 import { propose } from '../../audit/tools/neuro-fix.js';
 
 const E = 10n ** 18n;
@@ -83,7 +83,7 @@ async function scenario(contracts, fn) {
 }
 
 /** Runs one case; `complete` is the Neuro AI model call or null. */
-export async function runCase(c, { complete = null } = {}) {
+export async function runCase(c, { complete = null, aiOnly = false } = {}) {
   const res = { name: c.name, rule: `${c.finding.tool}/${c.finding.rule}` };
   const orig = compile(c.source);
   if (orig.errors) return { ...res, error: `the case does not compile: ${orig.errors[0]}` };
@@ -96,9 +96,12 @@ export async function runCase(c, { complete = null } = {}) {
     mkdirSync(join(dir, 'c'));
     writeFileSync(join(dir, 'c', 'Case.sol'), c.source);
     const finding = { ...c.finding, id: `${c.finding.tool}:${c.finding.rule}:c/Case.sol:bench`, file: 'c/Case.sol', line, status: 'open', title: c.name };
-    const p = await propose([finding], dir, { complete });
+    // the build check the audit service runs with verify-command: a change that does not compile is dropped
+    // (and, with Neuro AI, asked for again with the compiler error)
+    const check = async (changed) => { const r = compile(changed.get('c/Case.sol') ?? c.source); return r.errors ? { ok: false, error: r.errors[0] } : { ok: true }; };
+    const p = await propose([finding], dir, { complete, check, rules: !aiOnly });
     if (!p.fixed.length) return { ...res, proposed: false, why: p.notes[0]?.why ?? 'no proposal' };
-    res.proposed = true; res.source = p.fixed[0].source;
+    res.proposed = true; res.source = p.fixed[0].source; res.round = p.fixed[0].round ?? 1; res.aiCalls = p.aiCalls;
     const fixed = compile(p.changed.get('c/Case.sol'));
     if (fixed.errors) return { ...res, compiles: false, compileError: fixed.errors[0].split('\n')[0] };
     res.compiles = true;
@@ -109,9 +112,9 @@ export async function runCase(c, { complete = null } = {}) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-export async function runBench({ complete = null, cases = [...CASES, ...VARIANTS] } = {}) {
+export async function runBench({ complete = null, aiOnly = false, cases = [...CASES, ...VARIANTS, ...INCIDENTS] } = {}) {
   const results = [];
-  for (const c of cases) results.push({ ...(await runCase(c, { complete })), set: VARIANTS.includes(c) ? 'held-out' : 'base' });
+  for (const c of cases) results.push({ ...(await runCase(c, { complete, aiOnly })), set: VARIANTS.includes(c) ? 'held-out' : INCIDENTS.includes(c) ? 'incident' : 'base' });
   const n = results.length;
   const fixed = results.filter((r) => r.fixed).length;
   const broke = results.filter((r) => r.compiles === false || (r.compiles && r.worksAfter !== true)).length;
@@ -124,15 +127,18 @@ async function main() {
     const provider = process.env.NEURO_AI_PROVIDER;
     const { complete: c } = await import('../../zetaphy-neuro/ai/providers.js');
     const settings = { provider, key: process.env.NEURO_AI_KEY ?? '', model: process.env.NEURO_AI_MODEL || undefined, baseUrl: process.env.NEURO_AI_BASE_URL || undefined };
+    if (!['anthropic', 'openai', 'ollama'].includes(provider)) throw new Error('--ai needs NEURO_AI_PROVIDER=anthropic|openai|ollama');
+    if (provider !== 'ollama' && !settings.key) throw new Error('--ai needs NEURO_AI_KEY');
     complete = (req) => c(settings, req);
   }
-  const b = await runBench({ complete });
+  // --ai-only: every case goes to the model, no rule is used (measures Neuro AI on its own)
+  const b = await runBench({ complete, aiOnly: process.argv.includes('--ai-only') });
   for (const r of b.results) {
     const mark = r.fixed ? 'FIXED' : r.proposed === false ? 'NO FIX' : 'FAILED';
     if (r.originalExploitable === false && r.name && !/already safe|returns nothing/.test(r.name) && r.originalWorks !== false) console.log(`CHECK   the original of "${r.name}" is not exploitable: the case is wrong`);
     console.log(`${mark.padEnd(7)} ${r.rule.padEnd(32)} ${r.name}${r.fixed ? '' : `  (${r.why ?? r.compileError ?? (r.exploitAfter ? 'attack still works' : r.worksAfter === false ? 'normal use broke' : r.error ?? '')})`}`);
   }
-  for (const set of ['base', 'held-out']) {
+  for (const set of ['base', 'held-out', 'incident']) {
     const r = b.results.filter((x) => x.set === set);
     console.log(`${set}: fixed ${r.filter((x) => x.fixed).length}/${r.length}`);
   }

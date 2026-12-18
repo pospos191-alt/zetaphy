@@ -223,11 +223,24 @@ changed, committed or pushed: the edits are made on a copy.
     becomes `msg.sender`, `a / b * c` becomes `a * c / b`.
 - **Benchmark** (`audit/bench/fix/cases.js`, run by `zetaphy-create/scripts/fix-bench.js` and its test): each case is a
   contract with an exploitable weakness, an attack and a normal-use check, run on a local EVM before and after the fix.
-  A case counts as fixed only when the patched code compiles, the attack fails and normal use still works. Rule-based
-  mode, 18 Dec 2026: base set 12/12, held-out variants 6/7 (the seventh has no owner to restrict to, so no rule
-  applies), 0 fixes that broke working code. Said plainly: the cases were written by the same author as the rules (one
-  held-out case was fixed after it was seen: an inherited `owner()`), the set is small, and real projects are messier.
-  Neuro AI mode is measured by the same script with `--ai` and a model key; it has not been measured yet.
+  A case counts as fixed only when the patched code compiles, the attack fails and normal use still works. Three sets:
+  - base (12 cases) and held-out variants (7): rule-based mode, 18 Dec 2026: 12/12 and 6/7 (the seventh has no owner
+    to restrict to, so no rule applies and none is proposed, which is the right answer);
+  - incidents (7): simplified recreations of the weakness behind public hacks (The DAO 2016, Parity multisig 2017,
+    Lendf.me/imBTC 2020, Force DAO 2021, Grim Finance 2021, Multichain/AnySwap 2022, Fei/Rari Fuse 2022), written for
+    the benchmark, not the original code. Scored before any rule was changed for them: **5/7**. Two rules were then
+    added (an init function that runs only once; the "with permit" variant of a caller-chosen `from`): **7/7**.
+  - In total 25/26, and 0 fixes that broke working code.
+  Said plainly: the cases were written by the same author as the rules, the sets are small, and real projects are
+  messier. Two scores were raised after the cases were seen (one held-out case, two incident rules); both numbers are
+  given above.
+- **More than one round**: with `verify-command` (or the automatic `forge build`), a change that makes the build or
+  the tests fail is dropped instead of shipped; with Neuro AI the model is asked again with the error, up to 3 answers
+  per finding (`--rounds`). An answer that breaks the output rules (not JSON, outside the lines it may change) is asked
+  for again the same way. "Not fixable" from the model is accepted, not argued with.
+- **Neuro AI score**: measured by the manual workflow `neuro-fix-bench` (Actions -> neuro-fix-bench -> Run workflow)
+  with the repository secret `NEURO_AI_KEY`; `ai-only` sends every case to the model with no rules. Not measured yet:
+  it needs the owner's key.
 - **Neuro AI** (`neuro-fix: ai`, composite action only): for the other open Medium-or-higher findings, the Neuro AI
   analyst's model proposes a replacement for at most 25 lines on each side of the flagged line. It is your own model:
   set `NEURO_AI_PROVIDER` (anthropic, openai or ollama) and `NEURO_AI_KEY` (a secret of your repository) in the step's

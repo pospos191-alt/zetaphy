@@ -1,0 +1,81 @@
+# Neuro fix benchmark with a real model (manual run only).
+#
+# Measures Neuro AI on audit/bench/fix: each case is attacked on a local EVM before and after the fix
+# (zetaphy-create/scripts/fix-bench.js). The rule-based score is checked on every PR by the zetaphy-create
+# tests; this workflow is for the model, which needs the owner's key.
+#
+# Setup, once: Settings -> Secrets and variables -> Actions -> New repository secret NEURO_AI_KEY
+# (the provider's API key). The key never leaves GitHub Actions; the benchmark contracts (written for
+# the benchmark, public in this repository) are the only code sent to the provider.
+
+name: neuro-fix-bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Model provider'
+        type: choice
+        options: [anthropic, openai]
+        default: anthropic
+      model:
+        description: 'Model id (empty: the provider default in zetaphy-neuro/ai/providers.js)'
+        type: string
+        default: ''
+      mode:
+        description: 'ai-only: every case goes to the model (no rules). ai-assisted: rules first, the model for the rest'
+        type: choice
+        options: [ai-only, ai-assisted]
+        default: ai-only
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neuro-fix-bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '20'
+      - name: Install
+        working-directory: zetaphy-create
+        run: npm ci --no-audit --no-fund
+      - name: Run the benchmark with the model
+        working-directory: zetaphy-create
+        env:
+          NEURO_AI_PROVIDER: ${{ inputs.provider }}
+          NEURO_AI_MODEL: ${{ inputs.model }}
+          NEURO_AI_KEY: ${{ secrets.NEURO_AI_KEY }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ -z "$NEURO_AI_KEY" ]; then
+            echo "::error::no NEURO_AI_KEY secret: add it under Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
+          flags="--ai"
+          [ "$MODE" = "ai-only" ] && flags="--ai --ai-only"
+          node scripts/fix-bench.js $flags --json "$RUNNER_TEMP/bench.json" | tee "$RUNNER_TEMP/bench.txt"
+          {
+            echo "## Neuro fix benchmark ($MODE, $NEURO_AI_PROVIDER ${NEURO_AI_MODEL:-default model})"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/bench.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: neuro-fix-bench
+          path: |
+            ${{ runner.temp }}/bench.json
+            ${{ runner.temp }}/bench.txt
+          if-no-files-found: ignore
