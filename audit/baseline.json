@@ -1,6 +1,22 @@
 {
  "_comment": "Open High/Critical findings a person has seen in a reviewed report (audit/README.md \"Baseline\"). NOT triage: they stay open in every report until triage.yml decides them. Only the weekly report PR (merged by a person) updates this file.",
- "commit": "6829beeb21bae9f1563e4b9de03551983ec5a71b",
- "generated": "2026-10-30T12:42:20Z",
- "ids": []
+ "commit": "4f72a6290b72b24419378739e5956751343d8cca",
+ "generated": "2026-12-20T08:43:27Z",
+ "ids": [
+  "govulncheck:GO-2026-4479:zetaphy-chain:go.mod:d20a96eb7ab3",
+  "govulncheck:GO-2026-5932:zetaphy-chain:go.mod:d77f120fc811",
+  "govulncheck:GO-2026-6974:zetaphy-chain:go.mod:8e5e73f9398d",
+  "govulncheck:GO-2026-6975:zetaphy-chain:go.mod:bc25f8b89689",
+  "govulncheck:GO-2026-7037:zetaphy-chain:go.mod:f6b4de655c0e",
+  "govulncheck:GO-2026-7039:zetaphy-chain:go.mod:89a7279056a4",
+  "govulncheck:GO-2026-7040:zetaphy-chain:go.mod:f41fce21352d",
+  "govulncheck:GO-2026-7049:zetaphy-chain:go.mod:0b9f292865b2",
+  "govulncheck:GO-2026-7051:zetaphy-chain:go.mod:f5430be7b9a9",
+  "govulncheck:GO-2026-7052:zetaphy-chain:go.mod:5d988f06f1cc",
+  "govulncheck:GO-2026-7056:zetaphy-chain:go.mod:aa1383dc1a98",
+  "govulncheck:GO-2026-7057:zetaphy-chain:go.mod:87bb3e3a49c0",
+  "govulncheck:GO-2026-7066:zetaphy-chain:go.mod:a06e215f018a",
+  "govulncheck:GO-2026-7068:zetaphy-chain:go.mod:79ce75b62d01",
+  "govulncheck:GO-2026-7069:zetaphy-chain:go.mod:57846d000f5f"
+ ]
 }
