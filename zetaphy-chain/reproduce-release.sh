@@ -32,7 +32,8 @@ else echo "--expect <zetaphyd file or its 64-hex sha256> is required" >&2; exit 
 fi
 for t in git go make gcc jq; do command -v "$t" >/dev/null || { echo "needs $t" >&2; exit 2; }; done
 
-pin() { sed -n "s/^$1=\"\\(.*\\)\"/\\1/p" "$SETUP"; }
+# the quoted value only: a pin line may end in a comment (GO_VERSION="1.26.11"   # why)
+pin() { sed -n "s/^$1=\"\\([^\"]*\\)\".*/\\1/p" "$SETUP" | head -1; }
 tag=$(pin COSMOS_EVM_TAG); commit=$(pin COSMOS_EVM_COMMIT); gov=$(pin GO_VERSION)
 [ -n "$tag" ] && [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "setup-node.sh pins no Cosmos EVM tag/commit" >&2; exit 2; }
 short=$(sha256sum "$SETUP" | cut -c1-12)
