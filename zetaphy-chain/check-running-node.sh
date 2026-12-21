@@ -79,7 +79,7 @@ fi
 [ "$(sha256sum "$SETUP_FILE" | cut -d' ' -f1)" = "$rsetup" ] \
   && ok "setup-node.sh at commit ${rcommit:0:12} is that file (sources: zetaphy-chain/setup-node.sh, which pins and patches Cosmos EVM)" \
   || bad "setup-node.sh at commit ${rcommit:0:12} is not the file the release names"
-pinned=$(sed -n 's/^COSMOS_EVM_COMMIT="\(.*\)"/\1/p' "$SETUP_FILE")
+pinned=$(sed -n 's/^COSMOS_EVM_COMMIT="\([^"]*\)".*/\1/p' "$SETUP_FILE" | head -1)
 [ -n "$pinned" ] && [ "$commit" = "$pinned" ] && ok "the node's commit is the Cosmos EVM commit that file pins" \
   || bad "the node's commit ($commit) is not the pinned Cosmos EVM commit ($pinned)"
 
