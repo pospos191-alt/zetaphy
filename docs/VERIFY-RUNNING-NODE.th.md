@@ -35,6 +35,9 @@ git checkout "$(curl -fsSL https://github.com/pospos191-alt/zetaphy/releases/dow
 bash zetaphy-chain/reproduce-release.sh --setup zetaphy-chain/setup-node.sh --expect zetaphyd-linux-amd64
 ```
 
+สคริปต์ build โดยใช้ Go module cache ที่ `/tmp/zetaphyd-release-gomod` เหมือน release build: wasmvm เขียน path เต็มนี้ลงใน binary
+(rpath) ถ้าใช้ path อื่น ไบต์จะไม่ตรงกัน
+
 บน node โดยผู้ดูแล:
 
 ```bash

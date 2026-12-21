@@ -11,16 +11,21 @@
 # setup-node.sh --patch-source, `make install` with the release's version flag (<upstream>-zetaphy.<12 hex of
 # setup-node.sh>). The release workflow (.github/workflows/release-zetaphyd.yml, job reproduce) runs this script on
 # every release and publishes nothing unless the two builds match.
+# The Go module cache is always RELEASE_GOMODCACHE below, as in the release build: wasmvm links with
+# -Wl,-rpath,${SRCDIR}, so the module cache's absolute path is written into the binary (-trimpath does not remove it)
+# and another path gives other bytes.
 # Exit: 0 same bytes, 1 different, 2 usage or build error.
 set -euo pipefail
 
+# The same path as .github/workflows/release-zetaphyd.yml (job build, env GOMODCACHE).
+RELEASE_GOMODCACHE=/tmp/zetaphyd-release-gomod
 SETUP=""; EXPECT=""; WORK=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --setup) SETUP=$2; shift 2 ;;
     --expect) EXPECT=$2; shift 2 ;;
     --work) WORK=$2; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -47,6 +52,7 @@ echo "source: cosmos/evm $tag ($commit) + setup-node.sh $short; version $version
 git clone -q --depth 1 --branch "$tag" https://github.com/cosmos/evm.git "$src" 2>/dev/null
 [ "$(git -C "$src" rev-parse HEAD)" = "$commit" ] || { echo "the tag $tag is not the pinned commit $commit" >&2; exit 2; }
 export GOTOOLCHAIN="go${gov:-$(go env GOVERSION | sed 's/^go//')}" GOBIN="$WORK/bin" GOFLAGS="${GOFLAGS:-}"
+export GOMODCACHE="$RELEASE_GOMODCACHE"   # the path ends up in the binary (rpath): the same as the release build
 bash "$SETUP" --patch-source "$src" >/dev/null
 (cd "$src" && make install LDFLAGS="-X github.com/cosmos/cosmos-sdk/version.Version=$version" >/dev/null) \
   || { echo "build failed" >&2; exit 2; }

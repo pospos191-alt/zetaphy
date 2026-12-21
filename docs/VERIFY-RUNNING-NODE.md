@@ -35,6 +35,9 @@ git checkout "$(curl -fsSL https://github.com/pospos191-alt/zetaphy/releases/dow
 bash zetaphy-chain/reproduce-release.sh --setup zetaphy-chain/setup-node.sh --expect zetaphyd-linux-amd64
 ```
 
+The script builds with the Go module cache at `/tmp/zetaphyd-release-gomod`, as the release build does: wasmvm writes
+that absolute path into the binary (rpath), so another path gives other bytes.
+
 On the node, by its operator:
 
 ```bash
