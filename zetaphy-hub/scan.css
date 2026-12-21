@@ -1,0 +1,8 @@
+/* scan.html: the free code scan (GitHub Action) */
+.steps li { margin: .3rem 0; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; overflow-wrap: anywhere; }
+pre#yaml { max-height: 32rem; }
+table { width: 100%; border-collapse: collapse; font-size: .92em; }
+td { text-align: left; vertical-align: top; padding: .35em .4em; border-bottom: 1px solid rgba(127, 127, 127, .25); }
+td:first-child { white-space: nowrap; }
+.risk ul { padding-left: 1.2rem; }

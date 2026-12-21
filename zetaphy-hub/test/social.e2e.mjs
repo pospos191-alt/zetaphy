@@ -160,8 +160,15 @@ test('social.html: the SWD-style studio — create, channels, post, schedule, au
       await page.click('#tabs [data-view="create"]');
       for (const c of ['telegram', 'discord']) await page.check(`#chans input[data-chan="${c}"]`);
       assert.equal(await page.isChecked('#chans input[data-chan="x"]'), true, 'X is on by default');
+      // X opens its share page from the click itself (a tab opened after an await would be blocked)
+      await ctx.route(/^https:\/\/x\.com\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>x</p>' }));
+      const xTab = ctx.waitForEvent('page');
       await page.click('#postNow');
+      const xPage = await xTab;
+      assert.ok(decodeURIComponent(new URL(xPage.url()).searchParams.get('text')).startsWith('ZETAPHY at block 1,234,567'), 'X opened with the post text');
+      await xPage.close();
       await page.waitForFunction(() => document.querySelectorAll('#results .r-ok').length === 2);
+      assert.equal(await page.textContent('#msg'), UI.en.openedNote.replace('{p}', 'X'));
       assert.equal(sent.telegram.length, 1);
       assert.equal(sent.telegram[0].method, 'sendPhoto');
       assert.ok(sent.telegram[0].body.includes(`ZETAPHY at block ${HEIGHT.toLocaleString('en-US')}`), 'the caption, with {{height}} filled');
@@ -170,8 +177,8 @@ test('social.html: the SWD-style studio — create, channels, post, schedule, au
       assert.ok(sent.discord[0].includes('"content":"ZETAPHY at block 1,234,567'));
       const xLink = await page.getAttribute('#results a[data-net="x"]', 'href');
       assert.ok(decodeURIComponent(new URL(xLink).searchParams.get('text')).startsWith('ZETAPHY at block 1,234,567'));
-      // My posts: "ready" until the share link is opened; the badge counts it
-      assert.equal(await page.textContent('#reviewCount'), '1');
+      // My posts: X was opened, so nothing waits for review (the link stays to open it again)
+      assert.equal(await page.textContent('#reviewCount'), '0');
 
       // Schedule: a time in the past is refused (says why); in two minutes it goes out by itself
       await page.fill('#at', '2020-01-01T10:00');

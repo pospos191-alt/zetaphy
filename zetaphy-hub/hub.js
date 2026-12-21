@@ -259,7 +259,8 @@ function renderHow(id) {
       el('span', { class: 'how-pic' }, flIcon(f.icons[i], 'fl-ic'), el('span', { class: 'how-n', text: String(i + 1) })),
       el('span', { class: 'how-t', text: t })))),
     el('nav', { class: 'how-next', 'aria-label': FL().related }, el('span', { class: 'how-k', text: FL().related }),
-      ...f.next.map((t) => el('a', { class: `chip${busy.has(t) ? ' busy' : ''}`, href: `?tab=${t}`, 'data-tab': t }, svg(t), el('span', { text: tabText(TABS.find((x) => x.id === t), LABEL) })))));
+      ...f.next.map((t) => el('a', { class: `chip${busy.has(t) ? ' busy' : ''}`, href: `?tab=${t}`, 'data-tab': t }, svg(t), el('span', { text: tabText(TABS.find((x) => x.id === t), LABEL) }))),
+      ...(f.pages ?? []).map(([href, icon, key]) => el('a', { class: 'chip', href }, flIcon(icon, 'fl-ic sm'), el('span', { text: FL()[key] ?? FLOW.en[key] })))));
 }
 // Jobs that keep running on other tabs (mining, useful work, bug hunts): pages send `hub:busy` {id, on};
 // the tab gets a pulsing dot, and a "Running" pill in the top bar leads back to it.

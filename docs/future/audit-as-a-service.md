@@ -162,6 +162,10 @@ with the hub), filters it by chain, state and text, and links every row to the l
 
 ## 6. The free GitHub Action (any repository)
 
+The web page https://app.sawasdeecoin.com/scan.html (linked from the hub's Neuro and Audit tabs, 8 languages) hands
+out the file below, pinned to a full commit, with the steps and the limits. The scan itself runs in your GitHub
+Actions: the tools cannot run in a browser and no server of ours receives your code.
+
 ```yaml
 # .github/workflows/zetaphy-audit.yml in YOUR repository
 on: [pull_request]

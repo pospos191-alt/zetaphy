@@ -71,7 +71,7 @@ export function icon(name, cls = 'fl-ic') {
   return s;
 }
 
-/** Per tab: an icon for each of its four steps, and the tabs to go to next. */
+/** Per tab: an icon for each of its four steps, the tabs to go to next, and pages of this site to go to next ([href, icon, FLOW text key]). */
 export const FLOWS = {
   home: { icons: ['wallet', 'faucet', 'swap', 'brain'], next: ['wallet', 'mine', 'neuro', 'ai'] },
   wallet: { icons: ['key', 'shield', 'search', 'lock'], next: ['mine', 'swap', 'stake'] },
@@ -83,7 +83,7 @@ export const FLOWS = {
   agents: { icons: ['robot', 'doc', 'play', 'fence'], next: ['wallet', 'ai', 'immune'] },
   nft: { icons: ['layers', 'image', 'tag', 'swap'], next: ['wallet', 'explorer'] },
   explorer: { icons: ['search', 'swap', 'shield', 'users'], next: ['analytics', 'leaderboard', 'immune'] },
-  neuro: { icons: ['paste', 'eye', 'play', 'report'], next: ['immune', 'swap', 'ai'] },
+  neuro: { icons: ['paste', 'eye', 'play', 'report'], next: ['immune', 'swap', 'ai'], pages: [['scan.html', 'bug', 'scanLink']] },
   analytics: { icons: ['chart', 'flame', 'pie', 'clock'], next: ['explorer', 'defi', 'leaderboard'] },
   defi: { icons: ['pool', 'coin', 'grid', 'swap'], next: ['swap', 'analytics', 'neuro'] },
   leaderboard: { icons: ['trophy', 'server', 'clock', 'users'], next: ['stake', 'analytics'] },
@@ -91,7 +91,7 @@ export const FLOWS = {
   immune: { icons: ['brain', 'shield', 'globe', 'lock'], next: ['neuro', 'gov', 'aichain'] },
   aichain: { icons: ['cube', 'eye', 'search', 'wallet'], next: ['ai', 'immune', 'gov'] },
   offline: { icons: ['link', 'pen', 'paste', 'coin'], next: ['swap', 'wallet', 'agents'] },
-  audit: { icons: ['search', 'lock', 'gavel', 'shield'], next: ['neuro', 'explorer', 'immune'] },
+  audit: { icons: ['search', 'lock', 'gavel', 'shield'], next: ['neuro', 'explorer', 'immune'], pages: [['scan.html', 'bug', 'scanLink']] },
   quantum: { icons: ['search', 'key', 'lock', 'shield'], next: ['wallet', 'explorer', 'saphan'] },
   dev: { icons: ['terminal', 'link', 'code', 'doc'], next: ['explorer', 'ai'] },
   social: { icons: ['grid', 'pen', 'image', 'globe'], next: ['ai', 'saphan'] },
