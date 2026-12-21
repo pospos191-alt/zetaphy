@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>Scan your code for bugs</title>
+<meta name="description" content="Free bug and vulnerability scan for smart-contract code (Slither, Aderyn, Semgrep, OSV) with Neuro fix proposals, run in your own GitHub repository. Copy one file, get a report and a patch to review.">
+<link rel="canonical" href="https://app.sawasdeecoin.com/scan.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZETAPHY">
+<meta property="og:title" content="Scan your code for bugs">
+<meta property="og:description" content="Free bug and vulnerability scan with Neuro fix proposals, in your own GitHub repository.">
+<meta property="og:url" content="https://app.sawasdeecoin.com/scan.html">
+<meta property="og:image" content="https://app.sawasdeecoin.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="got-ztphy.css">
+<link rel="stylesheet" href="scan.css">
+<script type="module" src="scan-page.js"></script>
+</head>
+<body>
+<main>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option><option value="zh">中文</option><option value="es">Español</option>
+    <option value="ko">한국어</option><option value="ja">日本語</option><option value="ru">Русский</option>
+    <option value="vi">Tiếng Việt</option><option value="th">ไทย</option>
+  </select>
+  <h1 data-t="title">Scan your code for bugs</h1>
+  <p class="lede" data-t="lede"></p>
+
+  <section aria-labelledby="h-what">
+    <h2 id="h-what" data-t="whatTitle"></h2>
+    <ul>
+      <li data-t="what1"></li>
+      <li data-t="what2"></li>
+      <li data-t="what3"></li>
+      <li data-t="what4"></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-steps">
+    <h2 id="h-steps" data-t="stepsTitle"></h2>
+    <ol class="steps">
+      <li data-t="step1"></li>
+      <li><span data-t="step2"></span> <code class="mono">.github/workflows/zetaphy-audit.yml</code></li>
+      <li data-t="step3"></li>
+      <li data-t="step4"></li>
+    </ol>
+    <div class="row">
+      <button type="button" id="copy" data-t="copy"></button>
+      <span id="copied" class="state ok" role="status" aria-live="polite"></span>
+    </div>
+    <pre id="yaml" class="mono" tabindex="0" aria-labelledby="h-steps"></pre>
+    <p class="note"><span data-t="pinNote"></span> <code id="pin" class="mono"></code></p>
+  </section>
+
+  <section aria-labelledby="h-opts">
+    <h2 id="h-opts" data-t="optsTitle"></h2>
+    <table>
+      <tbody>
+        <tr><td><code>path</code></td><td data-t="optPath"></td></tr>
+        <tr><td><code>tier</code></td><td data-t="optTier"></td></tr>
+        <tr><td><code>fail-on</code></td><td data-t="optFail"></td></tr>
+        <tr><td><code>neuro-fix</code></td><td data-t="optFix"></td></tr>
+        <tr><td><code>verify-command</code></td><td data-t="optVerify"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-out">
+    <h2 id="h-out" data-t="outTitle"></h2>
+    <ul>
+      <li><code>REPORT.md</code> — <span data-t="outReport"></span></li>
+      <li><code>fixes.patch</code>, <code>FIXES.md</code> — <span data-t="outFix"></span></li>
+      <li><code>audit.sarif</code> — <span data-t="outSarif"></span></li>
+      <li><code>findings.json</code>, <code>summary.json</code> — <span data-t="outJson"></span></li>
+    </ul>
+  </section>
+
+  <section class="risk" aria-labelledby="h-lim">
+    <h2 id="h-lim" data-t="limTitle"></h2>
+    <ul>
+      <li data-t="lim1"></li>
+      <li data-t="lim2"></li>
+      <li data-t="lim3"></li>
+      <li data-t="lim4"></li>
+    </ul>
+  </section>
+
+  <p>
+    <a id="docLink" data-t="docs"></a> ·
+    <a href="https://github.com/pospos191-alt/zetaphy/tree/main/.github/actions/zetaphy-audit" data-t="source"></a> ·
+    <a href="./?tab=neuro" data-t="neuro"></a> ·
+    <a href="./" data-t="back"></a>
+  </p>
+</main>
+</body>
+</html>

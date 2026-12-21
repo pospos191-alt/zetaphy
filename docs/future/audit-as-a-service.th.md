@@ -160,6 +160,10 @@ contract Router {
 
 ## 6. GitHub Action ฟรี (ใช้กับ repo ไหนก็ได้)
 
+หน้าเว็บ https://app.sawasdeecoin.com/scan.html (มีลิงก์จากแท็บ Neuro และแท็บตรวจสอบของ hub, 8 ภาษา) ให้ไฟล์ด้านล่าง
+ที่ตรึง commit เต็มไว้แล้ว พร้อมขั้นตอนและข้อจำกัด ตัวสแกนรันใน GitHub Actions ของคุณ: เครื่องมือรันในเบราว์เซอร์ไม่ได้
+และเราไม่มีเซิร์ฟเวอร์ที่รับโค้ดของคุณ
+
 ```yaml
 # .github/workflows/zetaphy-audit.yml ใน repository ของคุณ
 on: [pull_request]

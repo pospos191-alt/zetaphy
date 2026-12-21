@@ -21,6 +21,11 @@ test('every hub tab has a strip: four steps with icons, and next tabs that exist
     for (const i of f.icons) assert.ok(ICON[i], `${id}: icon ${i}`);
     assert.ok(f.next.length >= 2, id);
     for (const t of f.next) assert.ok(hubTabs.includes(t) && t !== id, `${id} -> ${t}`);
+    for (const [href, ic, key] of f.pages ?? []) {
+      assert.ok(existsSync(join(HERE, href)), `${id}: page ${href}`);
+      assert.ok(ICON[ic], `${id}: icon ${ic}`);
+      for (const l of LANG_CODES) assert.ok(FLOW[l][key]?.trim() && FLOW[l][key].length <= 30, `${l}.${key}`);
+    }
   }
 });
 
