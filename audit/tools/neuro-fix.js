@@ -13,6 +13,7 @@
 //   NEURO_AI_PROVIDER  anthropic | openai | ollama
 //   NEURO_AI_KEY       the provider key (a repository secret; not needed for ollama)
 //   NEURO_AI_MODEL     optional model id;  NEURO_AI_BASE_URL  optional (openai / ollama)
+//   NEURO_AI_TIMEOUT_MS  optional per-call limit in ms (a local model on a CPU is slow)
 // The source lines around each finding go to that provider and nowhere else.
 //
 // --recheck compares a second audit of the patched copy with the proposals: for each one, whether the
@@ -300,7 +301,8 @@ async function aiComplete() {
   const { complete } = await import(join(HERE, '../../zetaphy-neuro/ai/providers.js'));
   const settings = { provider, key: process.env.NEURO_AI_KEY ?? '', model: process.env.NEURO_AI_MODEL || undefined, baseUrl: process.env.NEURO_AI_BASE_URL || undefined };
   if (provider !== 'ollama' && !settings.key) throw new Error('--ai needs NEURO_AI_KEY for this provider');
-  return { provider, complete: (req) => complete(settings, req) };
+  const t = Number(process.env.NEURO_AI_TIMEOUT_MS) || 0; // per-call limit (slow local models)
+  return { provider, complete: (req) => complete(settings, t ? { ...req, timeoutMs: t } : req) };
 }
 
 async function main(argv) {

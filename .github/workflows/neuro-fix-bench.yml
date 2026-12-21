@@ -2,11 +2,15 @@
 #
 # Measures Neuro AI on audit/bench/fix: each case is attacked on a local EVM before and after the fix
 # (zetaphy-create/scripts/fix-bench.js). The rule-based score is checked on every PR by the zetaphy-create
-# tests; this workflow is for the model, which needs the owner's key.
+# tests; this workflow is for the model.
 #
-# Setup, once: Settings -> Secrets and variables -> Actions -> New repository secret NEURO_AI_KEY
-# (the provider's API key). The key never leaves GitHub Actions; the benchmark contracts (written for
-# the benchmark, public in this repository) are the only code sent to the provider.
+# provider ollama (the default): free, no key. An open-weight model (default qwen2.5-coder:7b) runs on the
+# GitHub runner itself in the Ollama server (container pinned by digest); nothing is sent to any outside AI
+# service. It runs on CPU, so it is slow (expect tens of minutes) and a small model scores lower than a large
+# hosted one.
+# provider anthropic / openai: paid; needs the repository secret NEURO_AI_KEY (Settings -> Secrets and
+# variables -> Actions). The key never leaves GitHub Actions; the benchmark contracts (written for the
+# benchmark, public in this repository) are the only code sent to the provider.
 
 name: neuro-fix-bench
 
@@ -16,10 +20,10 @@ on:
       provider:
         description: 'Model provider'
         type: choice
-        options: [anthropic, openai]
-        default: anthropic
+        options: [ollama, anthropic, openai]
+        default: ollama
       model:
-        description: 'Model id (empty: the provider default in zetaphy-neuro/ai/providers.js)'
+        description: 'Model id (empty: the provider default in zetaphy-neuro/ai/providers.js; ollama: qwen2.5-coder:7b)'
         type: string
         default: ''
       mode:
@@ -38,7 +42,7 @@ concurrency:
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
@@ -49,16 +53,29 @@ jobs:
       - name: Install
         working-directory: zetaphy-create
         run: npm ci --no-audit --no-fund
+      - name: Start the local model (ollama)
+        if: inputs.provider == 'ollama'
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 \
+            ollama/ollama@sha256:2ea3b768a8f2dcd4d910f838d79702bb952089414dd578146619c0a939647ac6
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull "${MODEL:-qwen2.5-coder:7b}"
       - name: Run the benchmark with the model
         working-directory: zetaphy-create
         env:
           NEURO_AI_PROVIDER: ${{ inputs.provider }}
           NEURO_AI_MODEL: ${{ inputs.model }}
           NEURO_AI_KEY: ${{ secrets.NEURO_AI_KEY }}
+          NEURO_AI_TIMEOUT_MS: '900000'
           MODE: ${{ inputs.mode }}
         run: |
-          if [ -z "$NEURO_AI_KEY" ]; then
-            echo "::error::no NEURO_AI_KEY secret: add it under Settings -> Secrets and variables -> Actions"
+          if [ "$NEURO_AI_PROVIDER" = "ollama" ]; then
+            NEURO_AI_MODEL="${NEURO_AI_MODEL:-qwen2.5-coder:7b}"; export NEURO_AI_MODEL
+            NEURO_AI_BASE_URL=http://127.0.0.1:11434/v1; export NEURO_AI_BASE_URL
+          elif [ -z "$NEURO_AI_KEY" ]; then
+            echo "::error::no NEURO_AI_KEY secret: add it under Settings -> Secrets and variables -> Actions (or pick provider ollama, free)"
             exit 1
           fi
           flags="--ai"

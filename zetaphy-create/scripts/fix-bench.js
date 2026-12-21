@@ -141,7 +141,9 @@ async function main() {
     const settings = { provider, key: process.env.NEURO_AI_KEY ?? '', model: process.env.NEURO_AI_MODEL || undefined, baseUrl: process.env.NEURO_AI_BASE_URL || undefined };
     if (!['anthropic', 'openai', 'ollama'].includes(provider)) throw new Error('--ai needs NEURO_AI_PROVIDER=anthropic|openai|ollama');
     if (provider !== 'ollama' && !settings.key) throw new Error('--ai needs NEURO_AI_KEY');
-    complete = (req) => c(settings, req);
+    // NEURO_AI_TIMEOUT_MS: per-call limit (a local model on a CPU runner is slow)
+    const t = Number(process.env.NEURO_AI_TIMEOUT_MS) || 0;
+    complete = (req) => c(settings, t ? { ...req, timeoutMs: t } : req);
   }
   // --ai-only: every case goes to the model, no rule is used (measures Neuro AI on its own)
   const b = await runBench({ complete, aiOnly: process.argv.includes('--ai-only'), slitherLines: process.argv.includes('--slither-lines') });

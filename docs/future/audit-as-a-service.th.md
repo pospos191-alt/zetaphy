@@ -243,8 +243,11 @@ Action จะติดตั้งเครื่องมือเวอร์�
 - **แก้ได้หลายรอบ**: เมื่อมี `verify-command` (หรือ `forge build` อัตโนมัติ) การแก้ที่ทำให้ build หรือเทสต์ล้มจะถูกตัดออก ไม่ส่งออกไป
   ในโหมด Neuro AI จะถามโมเดลใหม่พร้อม error สูงสุด 3 คำตอบต่อ finding (`--rounds`) คำตอบที่ผิดรูปแบบ (ไม่ใช่ JSON, อยู่นอกบรรทัดที่แก้ได้) ก็ถามใหม่แบบเดียวกัน
   ถ้าโมเดลตอบว่า "แก้ไม่ได้" จะยอมรับ ไม่ถามซ้ำ
-- **คะแนน Neuro AI**: วัดด้วย workflow แบบกดรันเอง `neuro-fix-bench` (Actions -> neuro-fix-bench -> Run workflow) โดยใช้ secret ของ repo ชื่อ `NEURO_AI_KEY`
-  โหมด `ai-only` ส่งทุกกรณีให้โมเดลโดยไม่ใช้กฎ ยังไม่ได้วัด เพราะต้องใช้ key ของเจ้าของ
+- **คะแนน Neuro AI**: วัดด้วย workflow แบบกดรันเอง `neuro-fix-bench` (Actions -> neuro-fix-bench -> Run workflow)
+  โหมด `ai-only` ส่งทุกกรณีให้โมเดลโดยไม่ใช้กฎ ผู้ให้บริการเริ่มต้นคือ `ollama`: ฟรี ไม่ต้องใช้ key เป็นโมเดล open-weight ของเราเอง
+  (ค่าเริ่มต้น `qwen2.5-coder:7b`) รันบนเครื่อง GitHub runner เองใน Ollama server (container ตรึงด้วย digest) โค้ดไม่ถูกส่งไปบริการ AI ภายนอก
+  รันบน CPU จึงช้า (หลายสิบนาที) และโมเดล 7B น่าจะได้คะแนนต่ำกว่าโมเดลใหญ่แบบเสียเงิน ส่วน `anthropic` / `openai` ต้องใช้ secret `NEURO_AI_KEY` (เสียเงิน)
+  `NEURO_AI_TIMEOUT_MS` ตั้งเวลาจำกัดต่อครั้งสำหรับโมเดลในเครื่องที่ช้า ยังไม่ได้วัด: รัน workflow ได้เมื่ออยู่บน `main` แล้ว
 - **Neuro AI** (`neuro-fix: ai` เฉพาะ composite action): สำหรับรายการ Medium ขึ้นไปที่เหลือ โมเดลของ Neuro AI analyst เสนอโค้ดแทน
   ไม่เกิน 25 บรรทัดรอบบรรทัดที่พบ เป็นโมเดลของคุณเอง: ตั้ง `NEURO_AI_PROVIDER` (anthropic, openai หรือ ollama) และ `NEURO_AI_KEY`
   (secret ของ repo คุณ) ใน `env` ของ step โค้ดส่วนนั้นส่งไปที่ผู้ให้บริการนั้นเท่านั้น คำตอบถูกตรวจ (อยู่ในช่วง รวมบรรทัดที่พบ

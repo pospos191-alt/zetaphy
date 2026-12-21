@@ -264,9 +264,13 @@ changed, committed or pushed: the edits are made on a copy.
   the tests fail is dropped instead of shipped; with Neuro AI the model is asked again with the error, up to 3 answers
   per finding (`--rounds`). An answer that breaks the output rules (not JSON, outside the lines it may change) is asked
   for again the same way. "Not fixable" from the model is accepted, not argued with.
-- **Neuro AI score**: measured by the manual workflow `neuro-fix-bench` (Actions -> neuro-fix-bench -> Run workflow)
-  with the repository secret `NEURO_AI_KEY`; `ai-only` sends every case to the model with no rules. Not measured yet:
-  it needs the owner's key.
+- **Neuro AI score**: measured by the manual workflow `neuro-fix-bench` (Actions -> neuro-fix-bench -> Run workflow);
+  `ai-only` sends every case to the model with no rules. The default provider is `ollama`: free, no key, our own
+  open-weight model (default `qwen2.5-coder:7b`) running on the GitHub runner itself in the Ollama server (container
+  pinned by digest), so no code goes to an outside AI service. It runs on CPU: slow (tens of minutes), and a 7B model
+  is expected to score below a large hosted model. `anthropic` / `openai` need the repository secret `NEURO_AI_KEY`
+  (paid). `NEURO_AI_TIMEOUT_MS` sets the per-call limit for slow local models. Not measured yet: the workflow can be
+  run once it is on `main`.
 - **Neuro AI** (`neuro-fix: ai`, composite action only): for the other open Medium-or-higher findings, the Neuro AI
   analyst's model proposes a replacement for at most 25 lines on each side of the flagged line. It is your own model:
   set `NEURO_AI_PROVIDER` (anthropic, openai or ollama) and `NEURO_AI_KEY` (a secret of your repository) in the step's
