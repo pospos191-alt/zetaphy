@@ -124,8 +124,10 @@ jobs:
           [ -n "$RPC" ] && [ -n "$ROUNDS" ] && A+=(--rpc "$RPC" --rounds "$ROUNDS")
           [ -n "$REGISTRY" ] && [ -n "$GOV" ] && [ -n "$ACTIVATION" ] && A+=(--registry "$REGISTRY" --gov-bech32 "$GOV" --activation "$ACTIVATION" \
             --uri "https://raw.githubusercontent.com/${{ github.repository }}/main/zetaphy-neuro/ml/manifest.json")
-          DEPLOYED=$(node -e 'const d=require("../zetaphy-neuro/ml/fl/deployment.json");console.log(/^0x[0-9a-fA-F]{40}$/.test(d.rounds??"")?"yes":"no")')
-          if [ -z "$ROUND" ] && [ "$DEPLOYED" != yes ] && { [ -z "$RPC" ] || [ -z "$ROUNDS" ]; }; then echo "FederatedRounds is not deployed yet (zetaphy-neuro/ml/fl/deployment.json) and no round was given: nothing to do"; echo "better=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # a record counts only for mainnet (chain 3659): the testnet record (77390) points at a network that was shut down on
+          # 2026-11-14, and its RPC now serves mainnet, where that address has no FederatedRounds (phaseAt answered 0x)
+          DEPLOYED=$(node -e 'const d=require("../zetaphy-neuro/ml/fl/deployment.json");console.log(/^0x[0-9a-fA-F]{40}$/.test(d.rounds??"")&&Number(d.chainId)===3659?"yes":"no")')
+          if [ -z "$ROUND" ] && [ "$DEPLOYED" != yes ] && { [ -z "$RPC" ] || [ -z "$ROUNDS" ]; }; then echo "No mainnet FederatedRounds record (zetaphy-neuro/ml/fl/deployment.json is for chain $(node -p 'require("../zetaphy-neuro/ml/fl/deployment.json").chainId')) and no round was given: nothing to do"; echo "better=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           node scripts/fl-aggregate.js "${A[@]}" | tee out.json
           echo "better=$(node -p "require('./out.json').better")" >> "$GITHUB_OUTPUT"
           echo "head=$(node -p "require('./out.json').candidate ?? ''")" >> "$GITHUB_OUTPUT"

@@ -120,6 +120,11 @@ test('missing contract and missing denom', async () => {
   assert.ok(ids(await readContract('osmosis', `factory/${ADMIN}/nope`, { api: fakeLcd({ [path]: new Error('all RPC endpoints failed: HTTP 400') }) })).includes('cw-not-found'), 'a 400 from the node is "no such denom"');
   // the endpoints being down is not "no token here": it is an error the caller shows as "not checked"
   await assert.rejects(readContract('osmosis', `factory/${ADMIN}/nope`, { api: fakeLcd({ [path]: new Error('all RPC endpoints failed: HTTP 503') }) }), /all RPC endpoints failed: HTTP 503/);
+  const cpath = `/cosmwasm/wasm/v1/contract/${CONTRACT}`;
+  assert.ok(ids(await readContract('osmosis', CONTRACT, { api: fakeLcd({ [cpath]: new Error('all RPC endpoints failed: HTTP 400') }) })).includes('cw-not-found'), 'a 400 from the node is "no such contract"');
+  // A throttled or broken source must not read as "no contract" (live check flake).
+  await assert.rejects(readContract('osmosis', CONTRACT, { api: fakeLcd({ [cpath]: new Error('all RPC endpoints failed: HTTP 429') }) }), /HTTP 429/);
+  await assert.rejects(readContract('osmosis', CONTRACT, { api: fakeLcd({ [cpath]: new Error('all RPC endpoints failed: HTTP 503') }) }), /HTTP 503/);
 });
 
 test('REST client: GET only and only the expected chain id', async () => {

@@ -1,0 +1,98 @@
+# Neuro fix benchmark with a real model (manual run only).
+#
+# Measures Neuro AI on audit/bench/fix: each case is attacked on a local EVM before and after the fix
+# (zetaphy-create/scripts/fix-bench.js). The rule-based score is checked on every PR by the zetaphy-create
+# tests; this workflow is for the model.
+#
+# provider ollama (the default): free, no key. An open-weight model (default qwen2.5-coder:7b) runs on the
+# GitHub runner itself in the Ollama server (container pinned by digest); nothing is sent to any outside AI
+# service. It runs on CPU, so it is slow (expect tens of minutes) and a small model scores lower than a large
+# hosted one.
+# provider anthropic / openai: paid; needs the repository secret NEURO_AI_KEY (Settings -> Secrets and
+# variables -> Actions). The key never leaves GitHub Actions; the benchmark contracts (written for the
+# benchmark, public in this repository) are the only code sent to the provider.
+
+name: neuro-fix-bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Model provider'
+        type: choice
+        options: [ollama, anthropic, openai]
+        default: ollama
+      model:
+        description: 'Model id (empty: the provider default in zetaphy-neuro/ai/providers.js; ollama: qwen2.5-coder:7b)'
+        type: string
+        default: ''
+      mode:
+        description: 'ai-only: every case goes to the model (no rules). ai-assisted: rules first, the model for the rest'
+        type: choice
+        options: [ai-only, ai-assisted]
+        default: ai-only
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neuro-fix-bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '20'
+      - name: Install
+        working-directory: zetaphy-create
+        run: npm ci --no-audit --no-fund
+      - name: Start the local model (ollama)
+        if: inputs.provider == 'ollama'
+        env:
+          MODEL: ${{ inputs.model }}
+        run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 \
+            ollama/ollama@sha256:2ea3b768a8f2dcd4d910f838d79702bb952089414dd578146619c0a939647ac6
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull "${MODEL:-qwen2.5-coder:7b}"
+      - name: Run the benchmark with the model
+        working-directory: zetaphy-create
+        env:
+          NEURO_AI_PROVIDER: ${{ inputs.provider }}
+          NEURO_AI_MODEL: ${{ inputs.model }}
+          NEURO_AI_KEY: ${{ secrets.NEURO_AI_KEY }}
+          NEURO_AI_TIMEOUT_MS: '900000'
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$NEURO_AI_PROVIDER" = "ollama" ]; then
+            NEURO_AI_MODEL="${NEURO_AI_MODEL:-qwen2.5-coder:7b}"; export NEURO_AI_MODEL
+            NEURO_AI_BASE_URL=http://127.0.0.1:11434/v1; export NEURO_AI_BASE_URL
+          elif [ -z "$NEURO_AI_KEY" ]; then
+            echo "::error::no NEURO_AI_KEY secret: add it under Settings -> Secrets and variables -> Actions (or pick provider ollama, free)"
+            exit 1
+          fi
+          flags="--ai"
+          [ "$MODE" = "ai-only" ] && flags="--ai --ai-only"
+          node scripts/fix-bench.js $flags --json "$RUNNER_TEMP/bench.json" | tee "$RUNNER_TEMP/bench.txt"
+          {
+            echo "## Neuro fix benchmark ($MODE, $NEURO_AI_PROVIDER ${NEURO_AI_MODEL:-default model})"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/bench.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: neuro-fix-bench
+          path: |
+            ${{ runner.temp }}/bench.json
+            ${{ runner.temp }}/bench.txt
+          if-no-files-found: ignore

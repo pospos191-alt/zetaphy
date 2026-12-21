@@ -4,11 +4,14 @@
 #   - looks up every package-lock.json and Cargo.lock in the repository in OSV.dev;
 #   - reads what ZETAPHY mainnet's public endpoints say about themselves: the EVM RPC's namespaces and accounts, the
 #     Cosmos node's whole Go dependency list (node_info build_deps, looked up in OSV.dev), the CometBFT RPC's route list
-#     (unsafe_* must not be there) and /net_info.
+#     (unsafe_* must not be there) and /net_info;
+#   - checks the on-chain invariants of our own deployed contracts on every chain they are on (airdrop campaigns pay at
+#     most their list and hold what they still owe, recorded code, safe tokens within their rules;
+#     zetaphy-neuro/scripts/onchain-invariants.js).
 # Read-only (GETs and read methods; nothing signed or sent; no attack, no port scan).
 #
 # When something rated high needs action (an advisory in the node's binary or in a runtime dependency, or an exposed
-# namespace or unsafe route), it opens one issue titled "ZETAPHY daily security check", or updates it; a later clean
+# namespace or unsafe route, or a broken on-chain invariant), it opens one issue titled "ZETAPHY daily security check", or updates it; a later clean
 # day comments and closes it. Development-only dependencies are listed, never alerted on.
 # The weekly deep tier (audit.yml) and Dependabot keep running; this is the daily, lighter look.
 #
@@ -47,7 +50,7 @@ jobs:
           node-version: "22"
 
       - name: Unit tests of the check
-        run: cd zetaphy-neuro && node --test test/chainsec.test.js test/selfscan.test.js
+        run: cd zetaphy-neuro && node --test test/chainsec.test.js test/selfscan.test.js test/invariants.test.js
 
       - name: Check
         run: |

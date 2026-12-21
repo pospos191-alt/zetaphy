@@ -2110,3 +2110,23 @@ findings:
     reason: "withdraw pays only msg.sender its own owed refunds (zeroed first, nonReentrant); no caller-supplied address."
     decided_by: pospos191 (owner, confirmed 2026-12-10; proposed by claude-agent, PR #264 triage by reading the code)
     date: 2026-12-10
+      - id: aderyn:reentrancy-state-change:zetaphy-create/contracts/portable/AirdropFactory.sol:aef3691cf9a0
+    status: false-positive
+    reason: "a token re-entering create() from transferFrom only makes its own campaign, funded with its own total; the outer campaign is still checked for exactly total; no third party's coins move (zetaphy-create/audit/invariants/Reentry.t.sol)."
+    decided_by: pospos191 (owner, confirmed 2026-12-21; proposed by claude-agent, PR #281 triage by reading the code)
+    date: 2026-12-21
+  - id: aderyn:reentrancy-state-change:zetaphy-create/contracts/portable/AirdropFactory.sol:6cbe4fd8b4f7
+    status: false-positive
+    reason: "same as aef3691cf9a0 (the second record written after transferFrom)."
+    decided_by: pospos191 (owner, confirmed 2026-12-21; proposed by claude-agent, PR #281 triage by reading the code)
+    date: 2026-12-21
+  - id: slither:arbitrary-send-eth:zetaphy-create/contracts/portable/AirdropCampaign.sol:d5b00183bbcb
+    status: false-positive
+    reason: "pays the leaf's account the amount proven against the root, once (bit set first), within totalAllocated; or the immutable creator after the deadline / an abort."
+    decided_by: pospos191 (owner, confirmed 2026-12-21; proposed by claude-agent, PR #281 triage by reading the code)
+    date: 2026-12-21
+  - id: slither:arbitrary-send-eth:zetaphy-create/contracts/portable/Multisend.sol:3f95a1812cc0
+    status: false-positive
+    reason: "sends the caller's own msg.value, split exactly as listed (sum must equal the value); holds nothing between calls."
+    decided_by: pospos191 (owner, confirmed 2026-12-21; proposed by claude-agent, PR #281 triage by reading the code)
+    date: 2026-12-21

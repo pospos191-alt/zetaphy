@@ -11,6 +11,7 @@ ZETAPHY เองทุกวัน
 | 1 | เทียบเวอร์ชันซอฟต์แวร์ของ node กับช่องโหว่ที่ประกาศแล้ว (OSV.dev) ทุกเชน | `src/chainsec.js` สแกนรายวันและสแกนสด | **ทำแล้ว** |
 | 2 | จุดเสี่ยงที่มองเห็นจากภายนอก: RPC เปิดคำสั่งเสี่ยง, node เก็บบัญชี, Nakamoto coefficient, เชนหยุด | `src/chainsec.js`, `src/chainscan.js` | **ทำแล้ว** |
 | 3 | เฉพาะ ZETAPHY: lockfile ทุกไฟล์ + dependency Go ทั้งหมดของ node ที่รันอยู่ + ค่าตั้ง node สาธารณะ ทุกวัน พร้อม issue | `scripts/zetaphy-selfscan.js`, `.github/workflows/zetaphy-security-daily.yml` | **ทำแล้ว** |
+| 4 | เฉพาะ ZETAPHY: หาบั๊ก**ใหม่**ในโค้ดของเราเอง (invariant, fuzzing) และตรวจ invariant ของสัญญาเราบนเชนจริงทุกวัน | ดูส่วนที่ 4 | **ทำแล้ว** (2026-12-17) |
 | — | ตรวจสัญญาสะพานและสัญญาหลักของเชนอื่นด้วยตัวตรวจสัญญาของ Neuro | — | ยังไม่ทำ: ทะเบียนเชนไม่มีที่อยู่สะพาน และถ้าทำรายการเอง ก็เท่ากับเดา |
 
 ## ขอบเขต: Neuro ทำอะไร และไม่ทำอะไร
@@ -92,12 +93,39 @@ endpoint ของเชนคนอื่นที่ตั้งค่าผ�
 ส่วนนี้ใช้เสริม ไม่ได้แทน การตรวจเชิงลึกรายสัปดาห์ของ `audit.yml` (npm audit, OSV-Scanner, govulncheck, Slither
 และอื่นๆ) และ Dependabot
 
+## ส่วนที่ 4: หาบั๊กใหม่ในโค้ดของ ZETAPHY เอง
+
+ส่วนที่ 1 ถึง 3 เจอได้เฉพาะปัญหาที่มีคนประกาศไว้แล้ว คำขอของเจ้าของ 2026-12-17: ให้หาปัญหาใหม่ได้ด้วย จึงเพิ่ม 4 อย่าง
+ทั้งหมดทำกับโค้ดของ ZETAPHY เอง (ไม่ทำกับเชนอื่น):
+
+| # | อะไร | อยู่ที่ | เมื่อไร |
+|---|---|---|---|
+| 1 | บริการแจกเหรียญ, โรงงานเหรียญปลอดภัย และ Multisend (`zetaphy-create`) เข้าระบบ audit (Slither, Aderyn, Semgrep, SMTChecker, mutation) และมีชุด invariant ของ Foundry: ไม่มีรายการไหนถูกจ่ายซ้ำหรือจ่ายผิด, ไม่จ่ายเกินรายการ, มีเงินพอจนกว่าจะ sweep, ทุกเหรียญมีที่มาที่ไป, supply ตรงกับบัญชี, Multisend ไม่ค้างเงิน, allowance ถูกใช้ตรงจำนวน, เหรียญที่เรียกกลับเข้ามา (re-entry) ทำให้โรงงานเสียไม่ได้ | `audit/scope.json`, `zetaphy-create/audit/invariants/*.t.sol` | ทุก PR ที่แตะไฟล์เหล่านี้; รอบลึก (1000 รอบ x ลึก 100) ทุกวันอาทิตย์ |
+| 2 | Go fuzzing แบบยาวกับเชนที่แพตช์แล้ว: เป้า `Fuzz*` ทุกตัวใน fork (การตรวจลายเซ็น ML-DSA และ precompile, ตัวถอด EVM call, ตัวอ่าน CometBFT และ WebSocket ของ RPC guard) หาเองอัตโนมัติ ตัวละ 10 นาที | `audit/tools/go-fuzz.js`, `.github/workflows/chain-fuzz.yml` | ทุกวันพุธ 03:41 UTC และกด Run workflow ได้ |
+| 3 | Fuzzing แบบกำหนด seed กับตัวอ่าน JavaScript ที่รับข้อมูลจากภายนอก: ตัวสแกน bytecode, ตัวถอด ABI และ log, bech32 ของ Neuro; รายชื่อแจก, ไฟล์รายชื่อ, Merkle proof, จำนวนเงิน, checksum, CSV/SQL/bech32 ของตัวค้นหากระเป๋า, ข้อมูลที่สัญญาตอบ, ลิงก์แคมเปญของ hub หลายข้อเทียบกับ ethers หรือกับโค้ดชุดที่สอง | `zetaphy-neuro/test/fuzz.test.js`, `zetaphy-hub/test/fuzz.test.mjs` | ทุกครั้งที่รันเทสต์; รันนานขึ้นด้วย `FUZZ_ITERS=20000` |
+| 4 | Invariant บนเชนจริงของสัญญาที่เรา deploy ในทุกเชนที่มี: hash ของโค้ดตรงกับที่บันทึก, ทุกแคมเปญเป็นของโรงงานจริง, จ่ายไม่เกินรายการ, แคมเปญที่ยกเลิกไม่เคยจ่ายใคร, แคมเปญที่เปิดอยู่มีเงินพอจ่ายส่วนที่ยังค้าง; Multisend ไม่ถือเหรียญ; เหรียญปลอดภัยทุกตัวเป็นของโรงงาน ไม่มีเจ้าของ และ supply ไม่เกินเพดาน | `zetaphy-neuro/scripts/onchain-invariants.js` (อยู่ในส่วนที่ 3) | ทุกวัน ใช้ issue เดียวกับส่วนที่ 3 |
+
+**เมื่อเจอแล้วเกิดอะไร** ข้อ 1: High หรือ Critical ใหม่ทำให้ audit gate ของ PR ไม่ผ่าน จนกว่าจะแก้ หรือเจ้าของ triage
+ข้อ 2: ถ้าโปรแกรมล่ม จะเปิด (หรืออัปเดต) issue "Chain fuzzing found a crash" พร้อม input ที่ทำให้ล่มเป็น artifact
+ข้อ 3: เทสต์ไม่ผ่าน และพิมพ์ `FUZZ_SEED` กับรอบที่ใช้เล่นซ้ำได้ ข้อ 4: กฎที่พังระดับสูงจะเปิด issue รายวัน
+ส่วนระดับกลาง (แคมเปญเหรียญ token ที่ยอดคงเหลือของเหรียญเปลี่ยนเอง, มีคนยัดเหรียญเข้า Multisend) จะแสดงไว้แต่ไม่เปิด issue
+
+**สิ่งที่เจอแล้ว (2026-12-17) แก้ในงานเดียวกันทั้งหมด:**
+- ตัวอ่าน log ของ Neuro อ่านที่อยู่จาก topic ที่ผิดรูป (มีตัวอักษรที่ไม่ใช่ hex) แทนที่จะข้าม log นั้น
+  (`zetaphy-neuro/src/tx.js`) ตอนนี้ log ที่ topic ไม่ใช่ word ขนาด 32 ไบต์จะถูกข้าม
+- ตัวอ่านไฟล์รายชื่อของ hub ยอมรับเลขลำดับที่มีศูนย์นำหน้า (`00`) ทั้งที่กฎของมันคือ "ต้องเป็นรูปแบบเดียวกับที่หน้าเว็บเขียน
+  เท่านั้น" (`zetaphy-hub/airdrop-service-core.js`) ผลคือได้ tree เดิม จึงไม่มีการเคลมใดเสี่ยง; ตอนนี้ปฏิเสธแล้ว
+- ตัววิเคราะห์อัตโนมัติแจ้ง High 4 ข้อในสัญญาแจกเหรียญแบบ portable อ่านทีละข้อแล้วเป็นการแจ้งผิดทั้ง 4 ข้อ (เหตุผลอยู่ใน
+  `audit/review-notes.md`) ต้องให้เจ้าของเพิ่มรายการ triage เอง เพราะสัญญาที่ deploy แล้วเปลี่ยนไม่ได้ถ้าไม่ deploy ใหม่
+
 ## ข้อจำกัดตามจริง
 
 - **"ไม่พบ" ไม่ได้แปลว่า "ปลอดภัย"** รู้ได้เฉพาะช่องโหว่ที่ประกาศแล้ว ปัญหาที่ยังไม่มีใครรายงานจะมองไม่เห็น
 - endpoint จำนวนมากซ่อนเวอร์ชัน หรืออยู่หลัง load balancer ที่ตอบแทนหลาย node
 - fork อาจแก้ปัญหาที่ประกาศไปแล้ว หรืออาจเพิ่มปัญหาใหม่ ซึ่งมองจากภายนอกไม่เห็นทั้งสองกรณี
 - นี่ไม่ใช่การ audit และหน้าเว็บเขียนบอกไว้ในทุกเชน
+- Fuzzing และ invariant เจอเฉพาะบั๊กที่ขัดกับคุณสมบัติที่เขียนไว้ ภายในเวลาที่รัน ไม่ได้พิสูจน์ว่าไม่มีบั๊กอื่น
+  และใช้แทน audit จากภายนอกไม่ได้
 - ZETAPHY เองมี validator รายเดียว และยังไม่เคยผ่าน audit จากภายนอก ที่ไหนที่อ่านรายชื่อ validator ของ ZETAPHY ได้
   ก็ให้ระดับเหมือนเชนอื่น (validator รายเดียว = สูง)
 
@@ -112,5 +140,9 @@ endpoint ของเชนคนอื่นที่ตั้งค่าผ�
 - `zetaphy-neuro/scripts/build-chains.js`: เพิ่ม `sec` ให้แต่ละเชน และ `advisories` ใน `chains.json`
 - `zetaphy-neuro/web/chains.*`: ส่วนความปลอดภัยในการ์ดของแต่ละเชน ตัวกรองความปลอดภัย และ 9 ภาษา
 - `zetaphy-neuro/scripts/zetaphy-selfscan.js`, `.github/workflows/zetaphy-security-daily.yml`: ส่วนที่ 3
+- ส่วนที่ 4: `zetaphy-create/audit/invariants/`, `zetaphy-create/foundry.toml`, `audit/scope.json`,
+  `audit/tools/go-fuzz.js` (+ `audit/test/go-fuzz.test.js`), `.github/workflows/chain-fuzz.yml`,
+  `zetaphy-neuro/test/fuzz.test.js`, `zetaphy-hub/test/fuzz.test.mjs`, `zetaphy-neuro/scripts/onchain-invariants.js`
+  (+ `test/invariants.test.js`)
 - เทสต์: `test/chainsec.test.js`, `test/selfscan.test.js`, `test/chainscan.test.js`, `test/chains.e2e.js` (ใช้ node และ OSV
   จำลอง ไม่ต่อเครือข่าย)

@@ -34,6 +34,26 @@
       "remappings": [],
       "settings": { "optimizer": { "enabled": true, "runs": 200 }, "evmVersion": "cancun" },
       "exclude": {}
+    },
+    {
+      "name": "zetaphy-create",
+      "root": "zetaphy-create",
+      "src": ["contracts"],
+      "remappings": [],
+      "settings": { "optimizer": { "enabled": true, "runs": 200 }, "evmVersion": "cancun" },
+      "exclude": {
+        "contracts/portable/AirdropFactory.sol": "audited in zetaphy-create-portable, built for paris (chains without PUSH0) as scripts/build.js does",
+        "contracts/portable/AirdropCampaign.sol": "audited in zetaphy-create-portable (paris)",
+        "contracts/portable/Multisend.sol": "audited in zetaphy-create-portable (paris)"
+      }
+    },
+    {
+      "name": "zetaphy-create-portable",
+      "root": "zetaphy-create",
+      "src": ["contracts/portable"],
+      "remappings": [],
+      "settings": { "optimizer": { "enabled": true, "runs": 200 }, "evmVersion": "paris" },
+      "exclude": {}
     }
   ],
   "core": {
@@ -49,24 +69,29 @@
       "zetaphy-network/contracts/HackInsurance.sol",
       "zetaphy-network/contracts/StableGateway.sol",
       "zetaphy-network/contracts/ZetaphyOfflineOrders.sol",
-      "zetaphy-nft/contracts/NFTMarketplace.sol"
+      "zetaphy-nft/contracts/NFTMarketplace.sol",
+      "zetaphy-create/contracts/portable/AirdropCampaign.sol",
+      "zetaphy-create/contracts/portable/Multisend.sol",
+      "zetaphy-create/contracts/SafeToken.sol"
     ],
     "mutation": [
       { "file": "zetaphy-dex/contracts/ZetaphyPair.sol", "test": "npm test" },
       { "file": "zetaphy-dex/contracts/dlmm/ZetaphyDlmmPair.sol", "test": "npm test" },
       { "file": "zetaphy-network/contracts/ZetaphyCheques.sol", "test": "npm test" },
       { "file": "zetaphy-network/contracts/RewardVault.sol", "test": "npm test" },
-      { "file": "zetaphy-nft/contracts/NFTMarketplace.sol", "test": "npm test" }
+      { "file": "zetaphy-nft/contracts/NFTMarketplace.sol", "test": "npm test" },
+      { "file": "zetaphy-create/contracts/portable/AirdropCampaign.sol", "test": "npm test" }
     ]
   },
   "invariants": {
     "_comment": "Invariant / property suites, written separately (one directory per project). The pipeline runs whatever is there: foundry.toml -> forge test (invariant_* and test*), halmos (check_* functions), echidna.yaml -> echidna, medusa.json -> medusa. A missing directory counts as notRun, never as passed.",
-    "dirs": ["zetaphy-network/audit/invariants", "zetaphy-dex/audit/invariants", "zetaphy-nft/audit/invariants"]
+    "dirs": ["zetaphy-network/audit/invariants", "zetaphy-dex/audit/invariants", "zetaphy-nft/audit/invariants", "zetaphy-create/audit/invariants"]
   },
   "lockfiles": [
     "zetaphy-network/package-lock.json",
     "zetaphy-dex/package-lock.json",
     "zetaphy-nft/package-lock.json",
+    "zetaphy-create/package-lock.json",
     "zetaphy-neuro/package-lock.json",
     "zetaphy-verify/package-lock.json",
     "zetaphy-wallet/package-lock.json",

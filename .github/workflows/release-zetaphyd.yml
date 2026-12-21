@@ -6,7 +6,11 @@
 # Small machines (1 GB RAM) need hours to compile, or never finish linking.
 # They can install this binary instead: setup-node.sh takes it through
 # ZETAPHYD_BIN=<file> (see zetaphy-chain/README.md, "Prebuilt chain binary").
-# Anyone can rebuild from the same sources and compare the hash.
+# Anyone can rebuild from the same sources and compare the hash: the reproduce job below builds every binary a
+# second time, from a fresh clone in another directory, and the release stops unless both builds are byte for byte
+# the same (zetaphy-chain/reproduce-release.sh does the same on any Ubuntu 24.04 machine). The version says which
+# release it is (<upstream>-zetaphy.<12 hex>), so a running node's public node_info names its release:
+# docs/VERIFY-RUNNING-NODE.md.
 # Signed (L1-3, docs/ANTI-ROLLBACK-OFFCHAIN.md): the sign job attests every binary, SHA256SUMS and RELEASE.json with
 # Sigstore (keyless, GitHub OIDC); nodes check them with zetaphy-chain/verify-release.sh before installing, which also
 # refuses a release older than the installed one.
@@ -59,7 +63,10 @@ jobs:
       - name: Build (make install, as on the server)
         working-directory: ${{ env.SRC }}
         run: |
-          make install
+          # the same version flag as setup-node.sh's source build (zetaphy_version)
+          setup="$GITHUB_WORKSPACE/zetaphy-chain/setup-node.sh"
+          tag=$(sed -n 's/^COSMOS_EVM_TAG="\(.*\)"/\1/p' "$setup")
+          make install LDFLAGS="-X github.com/cosmos/cosmos-sdk/version.Version=${tag#v}-zetaphy.$(sha256sum "$setup" | cut -c1-12)"
           mkdir -p "$RUNNER_TEMP/out"
           cp "$(go env GOPATH)/bin/evmd" "$RUNNER_TEMP/out/zetaphyd-linux-${{ matrix.arch }}"
           "$RUNNER_TEMP/out/zetaphyd-linux-${{ matrix.arch }}" version
@@ -74,13 +81,47 @@ jobs:
           path: ${{ runner.temp }}/out/zetaphyd-linux-${{ matrix.arch }}
           retention-days: 7
 
+  # Reproducibility: the same build again, from a fresh clone in a different directory with a clean Go cache, must
+  # give the same bytes; otherwise nothing is signed or published. zetaphy-chain/reproduce-release.sh runs these steps.
+  reproduce:
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00 # v6.0.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: zetaphyd-linux-${{ matrix.arch }}
+          path: first
+
+      - name: Build again elsewhere and compare
+        run: |
+          export GOCACHE="$RUNNER_TEMP/gocache-2" GOMODCACHE="$RUNNER_TEMP/gomod-2"
+          bash zetaphy-chain/reproduce-release.sh --setup zetaphy-chain/setup-node.sh \
+            --work "$RUNNER_TEMP/elsewhere/build-two" --expect "first/zetaphyd-linux-${{ matrix.arch }}"
+
   # Signing (L1-3, docs/ANTI-ROLLBACK-OFFCHAIN.md): its own job, the only one that may get a GitHub OIDC token.
   # It writes SHA256SUMS and RELEASE.json (what this release is: setup-node.sh fingerprint, commit, its position on
   # main, the chain-upgrade handlers it carries) and signs ONE Sigstore build-provenance attestation (keyless, free)
   # over every binary, SHA256SUMS and RELEASE.json. The bundle is published with the release, so a node can check it
   # offline-ish (cosign) or with gh: zetaphy-chain/verify-release.sh. It cannot publish anything (no contents: write).
   sign:
-    needs: build
+    needs: [build, reproduce]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -187,6 +228,9 @@ jobs:
             echo '```'
             cat SHA256SUMS
             echo '```'
+            echo
+            echo "Reproducible: built twice from fresh clones in different directories, byte-for-byte equal. Rebuild it yourself:"
+            echo "\`bash zetaphy-chain/reproduce-release.sh --setup zetaphy-chain/setup-node.sh --expect zetaphyd-linux-amd64\` (docs/VERIFY-RUNNING-NODE.md)"
             echo
             echo "Signed (Sigstore build provenance over the binaries, SHA256SUMS and RELEASE.json; bundle: zetaphyd-provenance.sigstore.json)."
             echo "Verify before installing (checks the signature is this repository's release workflow on main, the hashes, and refuses an older release):"
