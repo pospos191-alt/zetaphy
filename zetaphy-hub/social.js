@@ -504,7 +504,8 @@ function renderResults() {
 async function sendPost(p, list, { refresh = false } = {}) {
   if (refresh) live = await readLive().catch(() => live);
   const textOut = fillVars(p.text, live, p.link);
-  const image = await blobOf(p);
+  // the picture only for the channels that take it (drawing a PNG takes seconds on a slow device; share pages take text)
+  const image = list.some((c) => (c === 'telegram' && chans.telegram) || (c === 'discord' && chans.discord)) ? await blobOf(p) : null;
   const links = shareLinks(textOut, p.link);
   const now = Date.now();
   const out = [];
@@ -830,13 +831,21 @@ on('manage', () => showView('channels'));
 on('toAuto', () => showView('auto'));
 on('postNow', async () => {
   const btn = $('postNow');
-  btn.textContent = t('posting'); lock(btn, t('posting'));
   edited();
-  const res = await sendPost(post, S.chans.filter(connected));
+  const list = S.chans.filter(connected);
+  // A share page (X, Facebook, LINE, Threads) opens only from the click itself: a browser blocks a new tab opened after
+  // an await. So the first one opens now; the others (one click opens one tab) stay as links under the button.
+  const first = list.find((c) => SHARE_CHANNELS.includes(c));
+  if (first) window.open(shareLinks(fillVars(post.text, live, post.link), post.link)[first], '_blank', 'noopener,noreferrer');
+  btn.textContent = t('posting'); lock(btn, t('posting'));
+  const res = await sendPost(post, list);
+  const opened = res.find((r) => r.channel === first);
+  if (opened) { opened.opened = true; storePost(post); }
   dirty = false;
   btn.textContent = t('postNow');
   renderWhere();
-  flash(res.every((r) => r.ok), res.every((r) => r.ok) ? (res.some((r) => r.ready) ? t('readyNote') : t('posted')) : t('postFail'));
+  const ok = res.every((r) => r.ok);
+  flash(ok, !ok ? t('postFail') : first ? t('openedNote', { p: CHANNEL_NAME[first] }) : res.some((r) => r.ready) ? t('readyNote') : t('posted'));
 });
 $('at').addEventListener('input', renderWhere);
 on('schedule', () => {
