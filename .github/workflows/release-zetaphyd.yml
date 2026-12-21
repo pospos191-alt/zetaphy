@@ -42,6 +42,9 @@ jobs:
     timeout-minutes: 60
     env:
       SRC: ${{ github.workspace }}/../cosmos-evm
+      # A fixed module cache path: wasmvm links with -Wl,-rpath,${SRCDIR}, so this absolute path is in the binary
+      # (-trimpath does not remove it). zetaphy-chain/reproduce-release.sh uses the same one (RELEASE_GOMODCACHE).
+      GOMODCACHE: /tmp/zetaphyd-release-gomod
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
@@ -111,7 +114,8 @@ jobs:
 
       - name: Build again elsewhere and compare
         run: |
-          export GOCACHE="$RUNNER_TEMP/gocache-2" GOMODCACHE="$RUNNER_TEMP/gomod-2"
+          # a clean build cache of its own; the module cache path is fixed by the script (it is written into the binary)
+          export GOCACHE="$RUNNER_TEMP/gocache-2"
           bash zetaphy-chain/reproduce-release.sh --setup zetaphy-chain/setup-node.sh \
             --work "$RUNNER_TEMP/elsewhere/build-two" --expect "first/zetaphyd-linux-${{ matrix.arch }}"
 

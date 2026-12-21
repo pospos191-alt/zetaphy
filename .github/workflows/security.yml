@@ -862,6 +862,9 @@ jobs:
       - name: check-running-node.sh ties a node's version to its release and source
         run: bash zetaphy-chain/test-check-running-node.sh
 
+      - name: reproduce-release.sh builds like the release (same module cache path, pins without comments)
+        run: bash zetaphy-chain/test-reproduce-release.sh
+
       # docs/ZETAPHY-MAINNET-PROCEDURE.md step 12.1: MAINNET_FAUCET=1 refused on the validator / a node without a
       # public RPC / any validator signer, accepted on the public sentry (fresh key mode 600, limits 1/5/200, kept).
       - name: setup-node.sh mainnet faucet only on the public sentry (MAINNET_FAUCET)
