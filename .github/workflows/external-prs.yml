@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: 22
       - name: Show the change
+        env:
+          READ_TOKEN: ${{ github.token }}
         run: node integrations/swd-mcp/external-prs/open-pr.mjs "${{ inputs.target }}" --dry-run
       - name: Open the pull request
         if: ${{ !inputs.dry_run }}

@@ -22,6 +22,8 @@ if (!t) {
 }
 
 const TOKEN = process.env.EXTERNAL_PR_TOKEN || "";
+// The dry run reads with the workflow's own read-only token: anonymous calls from shared runner IPs hit the rate limit.
+const AUTH = TOKEN || process.env.READ_TOKEN || "";
 const api = async (path, init = {}) => {
   const r = await fetch(`https://api.github.com${path}`, {
     ...init,
@@ -29,7 +31,7 @@ const api = async (path, init = {}) => {
       accept: "application/vnd.github+json",
       "x-github-api-version": "2022-11-28",
       "user-agent": "swd-listing-pr",
-      ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}),
+      ...(AUTH ? { authorization: `Bearer ${AUTH}` } : {}),
       ...(init.body ? { "content-type": "application/json" } : {}),
     },
   });
