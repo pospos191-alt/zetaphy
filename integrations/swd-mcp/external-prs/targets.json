@@ -81,5 +81,28 @@
     "branch": "add-swd-audit",
     "title": "Add SWD Audit to 实用工具",
     "body": "在「实用工具」末尾新增一行（与 RugScreen、Honeypot Detector 同类）。\n\n**SWD Audit**：输入代币或合约地址，检查项目方还保留哪些权限（增发、冻结、黑名单、暂停、修改交易税、升级合约），并模拟一次买入和卖出，识别无法卖出的貔貅盘。免费、免注册、无需连接钱包，支持 Solana、以太坊、BSC 等 14 条链。\n\n- 工具：https://swd-zetaphy.sawasdeecoin.com/audit\n- 公开准确率测试（数据集与代码）：https://swd-zetaphy.sawasdeecoin.com/audit/accuracy\n\n说明：我参与 SWD 开发；链接无推荐码。\n\nAdds one line to 实用工具 (utility tools): SWD Audit, a free token/contract risk checker for 14 chains. Disclosure: I work on SWD."
+  },
+  {
+    "id": "osint-mcp",
+    "repo": "soxoj/awesome-osint-mcp-servers",
+    "file": "README.md",
+    "insertBefore": "## Market & Trading",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "- 🆓 [SWD Audit](https://swd-zetaphy.sawasdeecoin.com/developers) — Who controls a token or contract on Solana and 13 other chains (mint, freeze, blacklist, pause, fee and upgrade powers), with a simulated buy and sell to catch sell traps, plus what a transaction moved, to whom, and known scam patterns. 5 tools. No key. MCP: https://swd-zetaphy.sawasdeecoin.com/api/mcp",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit to Blockchain Intelligence",
+    "body": "Adds **SWD Audit** to Blockchain Intelligence (one line, at the end of the section).\n\n- Hosted MCP, Streamable HTTP, no key: `https://swd-zetaphy.sawasdeecoin.com/api/mcp` (answers `initialize`)\n- `tools/list` returns **5** tools today. On-topic: **2** of them.\n  - `swd_audit_contract`: who controls a token or contract (mint, freeze, blacklist, pause, fee and upgrade powers) plus a simulated buy and sell, on Solana and 13 other chains\n  - `swd_check_transaction`: what one transaction moved, to whom, and known scam patterns (approval drains, address poisoning), on 6 chains\n  - The other 3: `swd_token_info` (token facts), `swd_swap_quote` (Solana quote only, nothing is built or signed), `swd_info`\n- Docs: https://swd-zetaphy.sawasdeecoin.com/developers\n- Not marked 📦: the public repo holds only a README and a registry manifest, not the implementation.\n\nDisclosure: I work on SWD. I have submitted SWD Audit to a few other MCP and crypto-security lists."
+  },
+  {
+    "id": "public-apis-mcp",
+    "repo": "public-apis/public-apis",
+    "file": "README.md",
+    "afterLine": "## MCP Servers",
+    "insertBeforePrefix": "| [TextKit](",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "| [SWD Audit](https://swd-zetaphy.sawasdeecoin.com/developers) | Token, contract and transaction scam checks on Solana and 13 other chains | No | `HTTP` | – |",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit MCP server",
+    "body": "Adds **SWD Audit** to the MCP Servers table.\n\n- Docs: https://swd-zetaphy.sawasdeecoin.com/developers\n- Endpoint (Streamable HTTP, no auth, read-only): `https://swd-zetaphy.sawasdeecoin.com/api/mcp`\n- Tools: `swd_audit_contract` (owner powers such as mint, freeze, blacklist, pause, fees and upgrade, plus a buy/sell simulation), `swd_check_transaction` (scam patterns in one transaction), `swd_token_info`, `swd_swap_quote` (quote only), `swd_info`\n- Install column is `–`: I am only linking marketplace pages I could check.\n\n- [x] My submission is formatted according to the guidelines in the contributing guide\n- [x] My addition is ordered alphabetically\n- [x] My submission has a useful description\n- [x] The description does not have more than 100 characters\n- [x] The description does not end with punctuation\n- [x] Each table column is padded with one space on either side\n- [x] I have searched the repository for any relevant issues or pull requests\n- [x] Any category I am creating has the minimum requirement of 3 items (no new category)\n- [x] All changes have been squashed into a single commit\n\nDisclosure: I work on SWD."
   }
 ]
