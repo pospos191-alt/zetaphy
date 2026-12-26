@@ -46,5 +46,40 @@
     "branch": "add-swd-audit",
     "title": "Add SWD Audit (Security)",
     "body": "Adds **SWD Audit** to Security.\n\n- Remote MCP server (Streamable HTTP, no key): `https://swd-zetaphy.sawasdeecoin.com/api/mcp`\n- Tools: `swd_audit_contract`, `swd_check_transaction`, `swd_token_info`, `swd_swap_quote`, `swd_info`\n- MCP Registry: `io.github.pospos191-alt/swd-audit` · Glama: https://glama.ai/mcp/connectors/io.github.pospos191-alt/swd-audit\n- Source (MIT): https://github.com/pospos191-alt/zetaphy/tree/main/integrations/swd-mcp\n\nSearched the repo: not listed yet."
+  },
+  {
+    "id": "sagargupta-mcp",
+    "repo": "Sagargupta16/awesome-mcp-servers",
+    "file": "README.md",
+    "afterLine": "### Security",
+    "insertBeforePrefix": "| [The Network Tools](",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "| [SWD Audit](https://swd-zetaphy.sawasdeecoin.com/developers) | Token, contract and transaction scam checks on Solana and 13 other chains | Remote |",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit to Security",
+    "body": "## What this adds\n\n- **Name**: SWD Audit\n- **URL**: https://swd-zetaphy.sawasdeecoin.com/developers\n- **Category**: Security\n- **Language**: Remote\n- **Section** (Servers / Frameworks & Libraries / Clients / Official / Tutorials & Articles / Videos / Community): Servers\n\n## Affiliation\n\nAre you the author, maintainer, employer, or otherwise connected to this project?\n\n- [x] Yes -- I am connected to this project\n- [ ] No -- I am not connected to this project\n\n## Quality standards\n\nHosted server with no public source (Language `Remote`), so the hosted-server rules apply:\n\n- [x] The link is the operator's own documentation, not a registry listing\n- [x] That documentation names the endpoint URL, the authentication and the tools\n- [x] The endpoint is live\n- [x] It is not already listed, and not a second server for a product already covered\n- [x] It is not a fork of another project\n\n## Format\n\n- [x] Description is 80 characters or fewer, starts with a capital, has no trailing period, and uses `--` rather than an em-dash\n- [x] Description states what it does rather than selling it\n- [x] Added in alphabetical order within its table (preferred, but it will not fail any check)\n- [ ] `python scripts/validate.py` passes locally (not run locally; relying on CI)\n- [ ] I have starred the repository (required before a pull request merges itself)\n- [x] I have not changed any unrelated entry\n\n## Anything else\n\n- Endpoint (Streamable HTTP, no API key, read-only): `https://swd-zetaphy.sawasdeecoin.com/api/mcp` -- answers `initialize`\n- Tools: `swd_audit_contract` (owner powers such as mint, freeze, blacklist, pause, fees, upgrade, plus a buy/sell simulation), `swd_check_transaction` (scam patterns in a transaction), `swd_token_info`, `swd_swap_quote` (quote only, nothing is signed), `swd_info`\n- Also in the official MCP Registry as `io.github.pospos191-alt/swd-audit`\n",
+    "star": true
+  },
+  {
+    "id": "awesome-ethereum",
+    "repo": "bekatom/awesome-ethereum",
+    "file": "README.md",
+    "insertBefore": "#### Ethereum Clients",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "- [SWD Audit: Free token and contract risk checker for Ethereum and 13 other chains](https://swd-zetaphy.sawasdeecoin.com/audit)",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit to Tools",
+    "body": "Adds one line to **Tools**, next to Address Checker.\n\n**SWD Audit** checks an Ethereum (or BNB, Base, Arbitrum, Solana and other) token or contract before you buy: what the owner can still do (mint, pause, blacklist, change fees, upgrade) and a simulated buy and sell to catch sell traps. Free, no login, no wallet connection.\n\n- Tool: https://swd-zetaphy.sawasdeecoin.com/audit\n- Public accuracy benchmark (dataset + code): https://swd-zetaphy.sawasdeecoin.com/audit/accuracy\n\nDisclosure: I work on SWD. No referral links."
+  },
+  {
+    "id": "itgoyo-crypto",
+    "repo": "itgoyo/awesome-crypto",
+    "file": "README.md",
+    "insertBefore": "### 巨鲸追踪",
+    "skipIfContains": "swd-zetaphy.sawasdeecoin.com",
+    "entry": "- [SWD Audit](https://swd-zetaphy.sawasdeecoin.com/audit) - 代币/合约风险检测：增发、冻结、黑名单、暂停、改税等权限，并模拟买入卖出识别貔貅盘，支持 Solana、以太坊、BSC 等 14 条链，免注册",
+    "branch": "add-swd-audit",
+    "title": "Add SWD Audit to 实用工具",
+    "body": "在「实用工具」末尾新增一行（与 RugScreen、Honeypot Detector 同类）。\n\n**SWD Audit**：输入代币或合约地址，检查项目方还保留哪些权限（增发、冻结、黑名单、暂停、修改交易税、升级合约），并模拟一次买入和卖出，识别无法卖出的貔貅盘。免费、免注册、无需连接钱包，支持 Solana、以太坊、BSC 等 14 条链。\n\n- 工具：https://swd-zetaphy.sawasdeecoin.com/audit\n- 公开准确率测试（数据集与代码）：https://swd-zetaphy.sawasdeecoin.com/audit/accuracy\n\n说明：我参与 SWD 开发；链接无推荐码。\n\nAdds one line to 实用工具 (utility tools): SWD Audit, a free token/contract risk checker for 14 chains. Disclosure: I work on SWD."
   }
 ]

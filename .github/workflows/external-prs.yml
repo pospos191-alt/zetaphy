@@ -10,7 +10,7 @@ on:
       target:
         description: "Which list (see integrations/swd-mcp/external-prs/targets.json)"
         type: choice
-        options: [awesome-solana-ai, awesome-remote-mcp-servers, crypto-tools-directory, tensorblock-mcp]
+        options: [awesome-solana-ai, awesome-remote-mcp-servers, crypto-tools-directory, tensorblock-mcp, sagargupta-mcp, awesome-ethereum, itgoyo-crypto]
         default: awesome-solana-ai
       dry_run:
         description: "Dry run (show the change only)"
@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: 22
       - name: Show the change
+        env:
+          READ_TOKEN: ${{ github.token }}
         run: node integrations/swd-mcp/external-prs/open-pr.mjs "${{ inputs.target }}" --dry-run
       - name: Open the pull request
         if: ${{ !inputs.dry_run }}

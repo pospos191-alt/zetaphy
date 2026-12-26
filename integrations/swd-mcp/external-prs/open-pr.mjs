@@ -22,6 +22,8 @@ if (!t) {
 }
 
 const TOKEN = process.env.EXTERNAL_PR_TOKEN || "";
+// The dry run reads with the workflow's own read-only token: anonymous calls from shared runner IPs hit the rate limit.
+const AUTH = TOKEN || process.env.READ_TOKEN || "";
 const api = async (path, init = {}) => {
   const r = await fetch(`https://api.github.com${path}`, {
     ...init,
@@ -29,7 +31,7 @@ const api = async (path, init = {}) => {
       accept: "application/vnd.github+json",
       "x-github-api-version": "2022-11-28",
       "user-agent": "swd-listing-pr",
-      ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}),
+      ...(AUTH ? { authorization: `Bearer ${AUTH}` } : {}),
       ...(init.body ? { "content-type": "application/json" } : {}),
     },
   });
@@ -97,14 +99,18 @@ if (!TOKEN) {
 }
 
 const me = (await api("/user")).data.login;
+// some lists only merge PRs from accounts that starred them (the list's own rule); done before the open-PR check so
+// re-running a target whose PR is already open still adds the star
+if (t.star) {
+  await api(`/user/starred/${t.repo}`, { method: "PUT" });
+  console.log(`starred ${t.repo}`);
+}
 const open = await api(`/repos/${t.repo}/pulls?state=open&head=${me}:${t.branch}`);
 if (open.data?.length) {
   console.log(`skip: PR already open: ${open.data[0].html_url}`);
   process.exit(0);
 }
 
-// some lists only merge PRs from accounts that starred them (the list's own rule)
-if (t.star) await api(`/user/starred/${t.repo}`, { method: "PUT" });
 
 // fork (returns the existing fork when there is one), then wait until it answers
 const fork = (await api(`/repos/${t.repo}/forks`, { method: "POST", body: JSON.stringify({ default_branch_only: true }) })).data;
