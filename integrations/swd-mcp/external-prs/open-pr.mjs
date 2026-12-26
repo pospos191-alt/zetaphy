@@ -99,14 +99,18 @@ if (!TOKEN) {
 }
 
 const me = (await api("/user")).data.login;
+// some lists only merge PRs from accounts that starred them (the list's own rule); done before the open-PR check so
+// re-running a target whose PR is already open still adds the star
+if (t.star) {
+  await api(`/user/starred/${t.repo}`, { method: "PUT" });
+  console.log(`starred ${t.repo}`);
+}
 const open = await api(`/repos/${t.repo}/pulls?state=open&head=${me}:${t.branch}`);
 if (open.data?.length) {
   console.log(`skip: PR already open: ${open.data[0].html_url}`);
   process.exit(0);
 }
 
-// some lists only merge PRs from accounts that starred them (the list's own rule)
-if (t.star) await api(`/user/starred/${t.repo}`, { method: "PUT" });
 
 // fork (returns the existing fork when there is one), then wait until it answers
 const fork = (await api(`/repos/${t.repo}/forks`, { method: "POST", body: JSON.stringify({ default_branch_only: true }) })).data;
