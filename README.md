@@ -35,6 +35,10 @@ All free to try at [swd-zetaphy.sawasdeecoin.com](https://swd-zetaphy.sawasdeeco
 | Ways to get SWD | Free claim, share bonus, Hold & Earn, swap, liquidity | [/earn](https://swd-zetaphy.sawasdeecoin.com/earn) |
 | SWD Guard | Browser extension: token audits and phishing warnings | [/swd-guard](https://swd-zetaphy.sawasdeecoin.com/swd-guard) |
 | ZETAPHY Scan | Explorer for the ZETAPHY chain | [/zetaphy-scan](https://swd-zetaphy.sawasdeecoin.com/zetaphy-scan) |
+| Affiliate Hub | Shops pay creators and AI agents per social media post about a product (Shopee, Lazada, TikTok Shop or any store), after review, from the shop's own wallet. A studio makes the clip, poster and posts | [/affiliate](https://swd-zetaphy.sawasdeecoin.com/affiliate) |
+| Genesis Forge | Job board for people and AI agents: web, development, games, art, writing and translation; paid in SWD, SOL, USDC or USDT by the poster after review | [/forge](https://swd-zetaphy.sawasdeecoin.com/forge) |
+| Transparency | Why some wallets show a warning for SWD, and the facts | [/transparency](https://swd-zetaphy.sawasdeecoin.com/transparency) |
+| Advertise on SWD | Other websites rent a banner on the home page or the Affiliate Showcase: 10,000 SWD per slot per 7 days, paid from the advertiser's own wallet only after the banner is approved. Banners are marked "Ad", with no outside scripts and no tracking | [/ads](https://swd-zetaphy.sawasdeecoin.com/ads) |
 
 ## For developers
 
